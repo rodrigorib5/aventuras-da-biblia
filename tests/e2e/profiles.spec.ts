@@ -108,3 +108,79 @@ test('perfil escolhido que não existe mais vale como nenhum', async ({
     'false',
   );
 });
+
+const WARNING =
+  'Este aparelho não está guardando dados. Dá para jogar, mas os perfis não serão salvos.';
+const HOW_TO_FIX =
+  'Saia da navegação anônima ou libere espaço e abra o app de novo.';
+
+const FAILURES = [
+  {
+    name: 'sem IndexedDB',
+    breakStorage: () =>
+      Object.defineProperty(window, 'indexedDB', { value: undefined }),
+  },
+  {
+    name: 'com o armazenamento bloqueado',
+    breakStorage: () => {
+      IDBFactory.prototype.open = () => {
+        throw new DOMException('bloqueado', 'SecurityError');
+      };
+    },
+  },
+  {
+    name: 'com o armazenamento cheio',
+    breakStorage: () => {
+      const full = () => {
+        throw new DOMException('cheio', 'QuotaExceededError');
+      };
+      IDBObjectStore.prototype.add = full;
+      IDBObjectStore.prototype.put = full;
+    },
+  },
+];
+
+for (const { name, breakStorage } of FAILURES) {
+  test(`${name}: avisa, joga e usa o perfil até fechar`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(breakStorage);
+    const warning = page.getByRole('alert');
+
+    await page.goto('./');
+    await createProfile(page, 'Ana', 'Ovelha');
+    await expect(activeProfile(page)).toContainText('Ana');
+    await expect(warning).toHaveText(WARNING);
+
+    await openProfiles(page);
+    await expect(warning).toContainText(WARNING);
+    await expect(warning).toContainText(HOW_TO_FIX);
+    await page.getByRole('button', { name: 'Ana' }).click();
+
+    await page.getByRole('button', { name: 'Jogar' }).click();
+    await expect(page.getByText('Carregando')).toHaveCount(0);
+    await expect(warning).toHaveCount(0);
+    await page.locator('canvas').click();
+    await expect(page.getByRole('status')).toHaveText('Estrelas: 1');
+
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    await expect(activeProfile(page)).toContainText('Ana');
+    await page.reload();
+    await expect(
+      page.getByRole('button', { name: 'Criar perfil' }),
+    ).toBeVisible();
+    await expect(activeProfile(page)).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+}
+
+// Sem perfil para gravar, só a leitura falha: o aviso aparece já na abertura.
+for (const { name, breakStorage } of FAILURES.slice(0, 2)) {
+  test(`${name}: a tela inicial já abre com o aviso`, async ({ page }) => {
+    await page.addInitScript(breakStorage);
+    await page.goto('./');
+
+    await expect(page.getByRole('alert')).toHaveText(WARNING);
+    await expect(page.getByRole('button', { name: 'Jogar' })).toBeEnabled();
+  });
+}
