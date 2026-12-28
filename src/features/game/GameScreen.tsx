@@ -14,8 +14,17 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
     let handle: GameHandle | undefined;
 
     function handleEvent(event: GameEvent) {
-      if (event.type === 'SCENE_READY') setLoadState('ready');
-      else setStars(event.total);
+      switch (event.type) {
+        case 'SCENE_READY':
+          setLoadState('ready');
+          break;
+        case 'SCENE_FAILED':
+          setLoadState('failed');
+          break;
+        case 'STAR_TAPPED':
+          setStars(event.total);
+          break;
+      }
     }
 
     // import() dinâmico: o Phaser não pesa na tela inicial.
@@ -49,9 +58,14 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
         <p role="status">Estrelas: {stars}</p>
         {loadState === 'loading' && <p>Carregando…</p>}
         {loadState === 'failed' && (
-          <p role="alert">
-            Não foi possível abrir o jogo. Volte e tente de novo.
-          </p>
+          // Depois de um deploy, o arquivo antigo pode não existir mais: só
+          // recarregar resolve. A recarga acontece apenas pelo toque.
+          <div role="alert" className="game-error">
+            <p>Não foi possível abrir o jogo.</p>
+            <button type="button" onClick={() => location.reload()}>
+              Recarregar
+            </button>
+          </div>
         )}
       </header>
       <div className="game-area" ref={areaRef} />

@@ -61,6 +61,7 @@ test('joga, toca a estrela e volta várias vezes sem vazar canvas', async ({
 });
 
 const PHASER_CHUNK = '**/phaser-*.js';
+const SCENE_CHUNK = '**/test-*.js';
 
 /** O canvas 4:3 cabe na área de jogo, encosta em um eixo, fica no centro e nada rola. */
 async function expectFits(page: Page): Promise<void> {
@@ -143,8 +144,8 @@ test.describe('com o Service Worker bloqueado', () => {
 
     await page.goto('./');
     await play.click();
-    await expect(page.getByRole('alert')).toHaveText(
-      'Não foi possível abrir o jogo. Volte e tente de novo.',
+    await expect(page.getByRole('alert')).toContainText(
+      'Não foi possível abrir o jogo.',
     );
     await expect(page.getByText('Carregando')).toHaveCount(0);
 
@@ -153,5 +154,61 @@ test.describe('com o Service Worker bloqueado', () => {
     await play.click();
     await expect(page.locator('canvas')).toHaveCount(1);
     await expect(page.getByText('Carregando')).toHaveCount(0);
+  });
+
+  test('cena que falha ao iniciar avisa e não vaza canvas', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const messages: string[] = [];
+    page.on('console', (message) => messages.push(message.text()));
+    let replaced = false;
+    await page.route(SCENE_CHUNK, async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      const broken = body.replace(
+        'create(){',
+        "create(){throw new Error('falha de teste');",
+      );
+      replaced = broken !== body;
+      await route.fulfill({ response, body: broken });
+    });
+    const canvas = page.locator('canvas');
+    const alert = page.getByRole('alert');
+
+    await page.goto('./');
+    for (let cycle = 1; cycle <= CYCLES; cycle++) {
+      await page.getByRole('button', { name: 'Jogar' }).click();
+      await expect(alert).toContainText('Não foi possível abrir o jogo.');
+      await expect(page.getByText('Carregando')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Voltar' }).click();
+      await expect(canvas).toHaveCount(0);
+    }
+
+    expect(replaced).toBe(true);
+    expect(messages.join('\n')).toContain('falha de teste');
+    expect(messages.join('\n')).not.toContain('Too many active WebGL contexts');
+  });
+
+  test('arquivo que sumiu do servidor: "Recarregar" recupera o app', async ({
+    page,
+  }) => {
+    await page.route(SCENE_CHUNK, (route) => route.fulfill({ status: 404 }));
+    const play = page.getByRole('button', { name: 'Jogar' });
+    const reload = page.getByRole('button', { name: 'Recarregar' });
+
+    await page.goto('./');
+    await play.click();
+    await expect(page.getByRole('alert')).toContainText(
+      'Não foi possível abrir o jogo.',
+    );
+    await expect(reload).toBeVisible();
+
+    await page.unroute(SCENE_CHUNK);
+    await reload.click();
+    await play.click();
+    await expect(page.locator('canvas')).toHaveCount(1);
+    await expect(page.getByText('Carregando')).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveCount(0);
   });
 });

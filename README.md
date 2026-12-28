@@ -5,11 +5,24 @@ Aventuras bíblicas em 2D para crianças de 4 a 6 anos, usadas com um adulto.
 Endereço público: <https://rodrigorib5.github.io/aventuras-da-biblia/>
 
 Hoje o app tem a tela inicial e uma cena de teste: toque na estrela e a contagem
-aparece na interface. Ainda não há conteúdo bíblico, e o app **ainda não
-funciona offline**.
+aparece na interface. Ainda não há conteúdo bíblico.
 
 O [PROJECT.md](PROJECT.md) é o documento mestre: produto, requisitos, diretrizes
 teológicas, identidade visual e arquitetura.
+
+## Instalação e uso sem internet
+
+- **Android (Chrome):** toque em "Instalar app" na tela do app. Se o botão não
+  aparecer, use o menu de três pontos e "Adicionar à tela inicial" ou "Instalar
+  app".
+- **iPhone ou iPad (Safari):** toque em Compartilhar e depois em "Adicionar à
+  Tela de Início".
+
+Depois de instalar, abra o app uma vez com internet e espere aparecer "Pronto
+para usar sem internet". O aparelho guarda o app inteiro (páginas, código e
+imagens), e nada é buscado na rede para jogar. Uma versão nova é baixada em
+segundo plano e entra quando o app é fechado e aberto de novo; nada recarrega
+sozinho.
 
 ## Requisitos
 
@@ -26,6 +39,7 @@ npm ci
 | `npm run dev`      | Servidor de desenvolvimento                              |
 | `npm run check`    | Lint, formatação, tipos, testes, build e orçamento       |
 | `npm run test:e2e` | Testes no Chromium, em retrato e paisagem, sobre o build |
+| `npm run icons`    | Gera os ícones em `public/icons` a partir do favicon     |
 
 Antes do primeiro teste E2E, instale o navegador:
 
@@ -58,11 +72,14 @@ O resumo de cada execução mostra os tamanhos comparados ao orçamento.
 public/          arquivos copiados como estão
 scripts/         orçamento de tamanho
 src/app/         raiz do app React
-src/features/    telas (home, game)
+src/features/    telas (home, game, parents, install, offline)
 src/game/        Phaser: adapter, eventos e módulos de jogo
+src/offline/     Service Worker e registro
+src/stores/      estado compartilhado (Zustand)
 src/styles/      CSS global
 tests/unit/      Vitest
 tests/e2e/       Playwright
+tests/e2e/pwa/   instalação e uso sem internet
 ```
 
 ## Contrato entre React e Phaser
@@ -73,7 +90,8 @@ O React controla a navegação; o Phaser só cuida do que acontece dentro do can
   `startGame(parent, module, onEvent)` cria o jogo e devolve um `GameHandle`, com
   `destroy()`.
 - `GameEvent` (`src/game/gameEvents.ts`): união tipada do que a cena pode avisar
-  ao React. Hoje, `SCENE_READY` e `STAR_TAPPED`.
+  ao React. Hoje, `SCENE_READY`, `SCENE_FAILED` (o adapter avisa quando `init`,
+  `preload` ou `create` lançam erro) e `STAR_TAPPED`.
 
 A cena não acessa dados nem a interface: ela só emite eventos. O lint garante
 isso, barrando em `src/game` os imports de serviços, stores, banco, telas, React,
