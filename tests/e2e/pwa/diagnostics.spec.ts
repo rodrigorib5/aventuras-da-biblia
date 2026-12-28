@@ -203,7 +203,7 @@ test.describe('cache incompleto', () => {
   });
 
   // O app pode estar aberto também em uma aba do navegador.
-  test('"Preparar de novo" funciona com o app aberto em outra aba', async ({
+  test('com o app aberto em outra aba, pede para fechá-la antes', async ({
     page,
     context,
   }) => {
@@ -213,9 +213,16 @@ test.describe('cache incompleto', () => {
     await removePhaser(page);
     await page.reload();
     await openParents(page);
+    const before = await cacheEntries(page);
 
     await prepareAgain(page).click();
+    await expect(page.getByRole('alert')).toHaveText(
+      'Feche as outras abas e janelas do app e tente de novo.',
+    );
+    expect(await cacheEntries(page)).toEqual(before);
 
+    await other.close();
+    await prepareAgain(page).click();
     await expect(page.getByRole('status')).toHaveText(READY, {
       timeout: 60_000,
     });

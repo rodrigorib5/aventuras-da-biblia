@@ -9,6 +9,99 @@ function fail(error: unknown): void {
   setStatus('failed');
 }
 
+export interface CacheReport {
+  total: number;
+  missing: string[];
+}
+
+const ANSWER_TIMEOUT = 5_000;
+
+/** Só o registro deste app: a origem é compartilhada com outros projetos. */
+async function ownRegistration(): Promise<
+  ServiceWorkerRegistration | undefined
+> {
+  const base = import.meta.env.BASE_URL;
+  const registration = await navigator.serviceWorker?.getRegistration(base);
+  // Sem registro nosso, o navegador devolveria o de um escopo acima.
+  return registration?.scope === new URL(base, location.href).href
+    ? registration
+    : undefined;
+}
+
+/** Pergunta ao worker e espera a resposta; null se ela não vier. */
+function ask<T>(worker: ServiceWorker, type: string): Promise<T | null> {
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    const finish = (answer: T | null) => {
+      clearTimeout(timer);
+      port1.close();
+      resolve(answer);
+    };
+    const timer = setTimeout(() => finish(null), ANSWER_TIMEOUT);
+    port1.onmessage = (event) => finish(event.data as T);
+    worker.postMessage({ type }, [port2]);
+  });
+}
+
+/**
+ * Pergunta ao worker ativo o que está guardado e atualiza o estado mostrado.
+ * null quando não há resposta. Nunca rejeita.
+ */
+export async function checkCache(): Promise<CacheReport | null> {
+  try {
+    const worker = (await ownRegistration())?.active;
+    if (!worker) return null;
+    const report = await ask<CacheReport>(worker, 'CHECK_CACHE');
+    if (report) setStatus(report.missing.length ? 'incomplete' : 'ready');
+    return report;
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
+async function siteIsReachable(url: string): Promise<boolean> {
+  try {
+    const response = await fetch(url, { cache: 'no-store' });
+    // Uma rede com página de login responde 200 com HTML: não serve.
+    const type = response.headers.get('content-type') ?? '';
+    return response.ok && type.includes('javascript');
+  } catch {
+    return false;
+  }
+}
+
+export type RebuildResult = 'reloading' | 'unreachable' | 'other-windows';
+
+/**
+ * Apaga a cópia guardada e recarrega, para o app ser baixado inteiro de novo.
+ * Repor só o que falta misturaria arquivos de versões diferentes. Os perfis
+ * (IndexedDB) não são tocados. Nos outros resultados, nada foi apagado.
+ */
+export async function rebuildOffline(): Promise<RebuildResult> {
+  const base = import.meta.env.BASE_URL;
+  if (!(await siteIsReachable(`${base}sw.js`))) return 'unreachable';
+
+  const registration = await ownRegistration();
+  // Com outra aba aberta, o navegador reaproveita o registro antigo na recarga
+  // e não baixa nada: o cache ficaria vazio.
+  const worker = registration?.active;
+  if (worker && ((await ask<number>(worker, 'COUNT_WINDOWS')) ?? 1) > 1) {
+    return 'other-windows';
+  }
+
+  await registration?.unregister();
+  const scope = new URL(base, location.href).href;
+  const names = await caches.keys();
+  await Promise.all(
+    names
+      .filter((name) => name.includes(scope))
+      .map((name) => caches.delete(name)),
+  );
+  location.reload();
+  return 'reloading';
+}
+
 /**
  * Registra o Service Worker e acompanha a preparação para uso sem internet.
  * Usa a API nativa: o módulo virtual do plugin recarrega todas as abas quando
@@ -31,7 +124,9 @@ export async function startServiceWorker(): Promise<void> {
     // Há navegadores e ferramentas que bloqueiam o registro sem lançar erro.
     if (!registration) throw new Error('Service Worker não registrado');
     if (registration.active) {
-      setStatus('ready');
+      // A instalação só termina com o cache completo, mas o navegador pode ter
+      // apagado arquivos depois. Sem resposta, vale a instalação.
+      if (!(await checkCache())) setStatus('ready');
       return;
     }
 

@@ -1,6 +1,7 @@
 import { useInstallStore } from '../../stores/installStore';
 import { InstallHelp } from '../install/InstallHelp';
-import { OfflineStatusLine } from '../offline/OfflineStatusLine';
+import { OfflinePanel } from './OfflinePanel';
+import { StoragePanel } from './StoragePanel';
 
 /** Área dos responsáveis provisória, sem bloqueio (o bloqueio é da Phase 3). */
 export function ParentsScreen({ onExit }: { onExit: () => void }) {
@@ -18,10 +19,8 @@ export function ParentsScreen({ onExit }: { onExit: () => void }) {
           <InstallHelp />
         </section>
       )}
-      <section>
-        <h2>Uso sem internet</h2>
-        <OfflineStatusLine />
-      </section>
+      <OfflinePanel />
+      <StoragePanel />
       <section>
         <h2>Versão</h2>
         <p>{import.meta.env.VITE_APP_VERSION}</p>

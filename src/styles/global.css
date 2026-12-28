@@ -75,6 +75,10 @@ button:focus-visible {
   line-height: 1.5;
 }
 
+.missing-files {
+  overflow-wrap: anywhere;
+}
+
 .home-profile {
   display: flex;
   align-items: center;
