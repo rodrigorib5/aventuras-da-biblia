@@ -332,6 +332,60 @@ button:focus-visible {
   line-height: 1.45;
 }
 
+.noe-text p {
+  margin: 0.5rem 0;
+}
+
+/* Borda e rótulo: a encenação não depende só de cor. */
+.noe-text .noe-drama {
+  padding: 0.25rem 0.75rem;
+  border: 2px dashed #244c67;
+  border-radius: 0.75rem;
+  background: #ffffff;
+}
+
+.noe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  font-weight: 700;
+}
+
+.noe-actions p {
+  margin: 0.25rem 0;
+}
+
+.noe-calls {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.noe-calls button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 80px;
+  min-width: 0;
+  padding: 0.25rem 0;
+  background: #f6cf65;
+  font-size: 0.8rem;
+}
+
+/* Já chamado: borda tracejada e marca, não só a cor. */
+.noe-calls button[aria-disabled='true'] {
+  border-style: dashed;
+  background: #ffffff;
+  opacity: 0.6;
+}
+
+.noe-calls button[aria-disabled='true']::after {
+  content: '✓';
+}
+
 .noe-progress {
   margin: 0;
   color: #244c67;
@@ -394,6 +448,20 @@ button:focus-visible {
     font-size: 1.125rem;
   }
 
+  .noe-calls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .noe-calls button {
+    min-height: 64px;
+    font-size: 0.8rem;
+  }
+
+  .noe-calls svg {
+    width: 30px;
+    height: 30px;
+  }
+
   .noe-text {
     margin: 0.5rem 0;
     font-size: 1rem;
@@ -407,5 +475,37 @@ button:focus-visible {
 
   .noe-nav button {
     padding: 0 0.6rem;
+  }
+
+  /* No mapa, o título sai da vista (o leitor de tela ainda o lê) para a fala
+     caber junto dos botões. */
+  .noe-map-panel h1,
+  .noe-map-panel .noe-reference {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .noe-map-panel .noe-actions button {
+    min-height: 52px;
+    font-size: 1rem;
+  }
+
+  .noe-map-panel .noe-calls {
+    margin-top: 0.25rem;
+  }
+
+  .noe-map-panel .noe-drama {
+    padding: 0 0.5rem;
+  }
+
+  .noe-map-panel .noe-text {
+    line-height: 1.3;
+  }
+
+  .noe-map-panel .noe-audio {
+    padding: 0.25rem 0;
   }
 }

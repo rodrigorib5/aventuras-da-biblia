@@ -1,70 +1,9 @@
 import * as Phaser from 'phaser';
 import type { NoeSceneId } from '../../../content/noe';
 import type { EmitGameEvent } from '../../gameEvents';
-import { INK, NOAH, animal, ark, cloud, dove, hill, person, sky } from './art';
-
-abstract class NoeBase extends Phaser.Scene {
-  protected readonly emit: EmitGameEvent;
-  protected calm = false;
-
-  constructor(id: NoeSceneId, emit: EmitGameEvent) {
-    super(id);
-    this.emit = emit;
-  }
-
-  create(): void {
-    this.calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.draw();
-    this.emit({ type: 'SCENE_READY' });
-  }
-
-  protected abstract draw(): void;
-
-  /** Tempo de animação; quase instantâneo com "reduzir movimento". */
-  protected ms(value: number): number {
-    return this.calm ? 1 : value;
-  }
-
-  /** Alvo redondo e grande, com um anel que chama atenção. */
-  protected hotspot(x: number, y: number, radius: number, onTap: () => void) {
-    const ring = this.add
-      .circle(x, y, radius)
-      .setStrokeStyle(10, 0xffffff)
-      .setDepth(20);
-    if (!this.calm) {
-      this.tweens.add({
-        targets: ring,
-        scale: 1.08,
-        alpha: 0.5,
-        duration: 700,
-        yoyo: true,
-        repeat: -1,
-      });
-    }
-    const zone = this.add
-      .zone(x, y, radius * 2, radius * 2)
-      .setInteractive({
-        hitArea: new Phaser.Geom.Circle(radius, radius, radius),
-        hitAreaCallback: Phaser.Geom.Circle.Contains,
-        useHandCursor: true,
-      })
-      .setDepth(21)
-      .on('pointerdown', onTap);
-    return {
-      show: (visible: boolean) => {
-        ring.setVisible(visible);
-        if (zone.input) zone.input.enabled = visible;
-      },
-    };
-  }
-
-  protected ground(color = 0x70b77e): void {
-    const g = this.add.graphics();
-    hill(g, 180, 640, 900, 300, 0x8cc795);
-    hill(g, 860, 650, 960, 340, 0x8cc795);
-    g.fillStyle(color).fillRect(0, 610, 1024, 158);
-  }
-}
+import { FAMILY, INK, NOAH, ark, cloud, dove, person, sky } from './art';
+import { NoeBase } from './base';
+import { MapScene } from './map';
 
 class GodSawScene extends NoeBase {
   draw(): void {
@@ -82,7 +21,7 @@ class GodSawScene extends NoeBase {
       g.fillStyle(0xb9a58c).fillRect(x, y, 80, 60);
       g.fillStyle(0x7d6a57).fillTriangle(x - 10, y, x + 40, y - 45, x + 90, y);
     }
-    person(this, 300, 690, { ...NOAH, serious: true }, 1.7);
+    person(this, 300, 690, NOAH, 1.7, true);
   }
 }
 
@@ -150,62 +89,6 @@ class ArkScene extends NoeBase {
           duration: this.ms(900),
           ease: 'Sine.InOut',
         });
-      });
-    });
-  }
-}
-
-class EnterScene extends NoeBase {
-  draw(): void {
-    sky(this, 0x9fc6d8, 0xe8e6da);
-    cloud(this, 180, 110, 0xb8c2cc, 1.2);
-    cloud(this, 860, 130, 0xb8c2cc);
-    this.ground();
-    ark(this, 620, 560, true);
-    const ramp = this.add.graphics().fillStyle(0x8a5a33);
-    ramp
-      .fillTriangle(460, 640, 575, 560, 665, 560)
-      .fillTriangle(460, 640, 665, 560, 600, 640);
-    const door = this.add
-      .rectangle(620, 492, 110, 135, 0x8a5a33)
-      .setStrokeStyle(7, INK)
-      .setVisible(false);
-
-    const colors = [0xef927c, 0x244c67, 0x70b77e, 0xf6cf65, 0x8e6bb0, 0x4f9a94];
-    const family = [
-      person(this, 70, 750, NOAH, 0.9),
-      person(this, 150, 750, { robe: 0xa25d7a, long: true }, 0.88),
-      ...colors.map((robe, i) =>
-        person(
-          this,
-          235 + i * 80,
-          752,
-          { robe, long: i % 2 === 1, beard: i % 2 === 0 },
-          0.8,
-        ),
-      ),
-    ];
-    const animals = (['elefante', 'girafa', 'ovelha', 'leao'] as const).flatMap(
-      (kind, i) =>
-        [0, 1].map((pair) =>
-          animal(this, 60 + i * 95 + pair * 30, 560 + pair * 55, kind, 0.85),
-        ),
-    );
-    // Os animais vão até a arca sozinhos; a criança só observa.
-    const walkers = [...animals, ...family];
-    // A porta só se fecha depois que o último entrou.
-    walkers.forEach((walker, i) => {
-      this.tweens.add({
-        targets: walker,
-        x: 620,
-        y: 555,
-        scale: 0.3,
-        alpha: 0,
-        delay: 3500 + i * 450,
-        duration: this.ms(1800),
-        onComplete: () => {
-          if (i === walkers.length - 1) door.setVisible(true);
-        },
       });
     });
   }
@@ -332,16 +215,10 @@ class CovenantScene extends NoeBase {
     g.fillStyle(0xef927c).fillTriangle(505, 600, 530, 535, 558, 600);
     g.fillStyle(0xf6cf65).fillTriangle(518, 600, 532, 563, 546, 600);
     person(this, 370, 700, NOAH, 1.1);
-    person(this, 270, 710, { robe: 0xa25d7a, long: true });
-    [0xef927c, 0x244c67, 0x4f9a94].forEach((robe, i) => {
-      person(this, 660 + i * 80, 715, { robe, beard: true }, 0.9);
-      person(
-        this,
-        40 + i * 75,
-        720,
-        { robe: [0x70b77e, 0xf6cf65, 0x8e6bb0][i], long: true },
-        0.85,
-      );
+    person(this, 285, 712, FAMILY.esposa);
+    (['sem', 'cam', 'jafe'] as const).forEach((son, i) => {
+      person(this, 660 + i * 85, 718, FAMILY[son], 0.9);
+      person(this, 60 + i * 75, 722, FAMILY[`esposa-${son}`], 0.85);
     });
 
     const spot = this.hotspot(512, 250, 170, () => {
@@ -358,7 +235,7 @@ export const SCENES: Record<
 > = {
   'deus-viu': GodSawScene,
   arca: ArkScene,
-  entrada: EnterScene,
+  entrada: MapScene,
   diluvio: FloodScene,
   pomba: DoveScene,
   alianca: CovenantScene,

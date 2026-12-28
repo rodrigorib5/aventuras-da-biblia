@@ -1,31 +1,45 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { NoeScene } from '../../content/noe';
 import type { GameHandle } from '../../game/adapters/gameAdapter';
-import type { GameEvent } from '../../game/gameEvents';
+import type { GameCommand, GameEvent } from '../../game/gameEvents';
 
 interface NoeStageProps {
   scene: NoeScene;
   onTap: (id: string) => void;
+  onDoorClosed?: () => void;
+  /** Recebe a função que manda pedidos à cena, quando ela está pronta. */
+  sendRef?: RefObject<((command: GameCommand) => void) | null>;
 }
 
 /** O desenho de uma cena. Quem usa troca de cena mudando a `key`. */
-export function NoeStage({ scene, onTap }: NoeStageProps) {
+export function NoeStage({
+  scene,
+  onTap,
+  onDoorClosed,
+  sendRef,
+}: NoeStageProps) {
   const areaRef = useRef<HTMLDivElement>(null);
   const tapRef = useRef(onTap);
+  const doorRef = useRef(onDoorClosed);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>(
     'loading',
   );
 
   useEffect(() => {
     tapRef.current = onTap;
-  }, [onTap]);
+    doorRef.current = onDoorClosed;
+  }, [onTap, onDoorClosed]);
 
   useEffect(() => {
     let cancelled = false;
     let handle: GameHandle | undefined;
 
     function handleEvent(event: GameEvent) {
-      if (event.type === 'SCENE_READY') setLoadState('ready');
+      if (event.type === 'SCENE_READY') {
+        if (sendRef) sendRef.current = handle?.send ?? null;
+        setLoadState('ready');
+      }
+      if (event.type === 'DOOR_CLOSED') doorRef.current?.();
       if (event.type === 'SCENE_FAILED') setLoadState('failed');
       if (event.type === 'HOTSPOT_TAPPED') tapRef.current(event.id);
     }
@@ -37,6 +51,8 @@ export function NoeStage({ scene, onTap }: NoeStageProps) {
       ]);
       if (cancelled) return;
       handle = startGame(areaRef.current!, noeModule(scene.id), handleEvent);
+      // A cena pode ficar pronta antes de startGame devolver o handle.
+      if (sendRef) sendRef.current = handle.send;
     }
 
     open().catch((error: unknown) => {
@@ -46,9 +62,10 @@ export function NoeStage({ scene, onTap }: NoeStageProps) {
 
     return () => {
       cancelled = true;
+      if (sendRef) sendRef.current = null;
       handle?.destroy();
     };
-  }, [scene.id]);
+  }, [scene.id, sendRef]);
 
   return (
     <div className="noe-stage" data-state={loadState}>

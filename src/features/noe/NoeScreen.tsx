@@ -1,23 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  introLines,
-  noeStory,
-  tapLines,
-  type NoeScene,
-} from '../../content/noe';
+import { introLines, noeStory, tapLines } from '../../content/noe';
 import { NoeStage } from './NoeStage';
 import { useNarration } from './useNarration';
+import { MapView } from './MapView';
+import { Audio, Lines, Nav, type SceneViewProps } from './parts';
 
 export function NoeScreen({ onExit }: { onExit: () => void }) {
   const [index, setIndex] = useState(0);
   const scene = noeStory.scenes[index];
   const last = index === noeStory.scenes.length - 1;
 
+  const View = scene.map ? MapView : SceneView;
+
   return (
     <main className="noe-screen">
       <p className="draft-banner">Rascunho – aguardando revisão bíblica</p>
       {/* A key zera o progresso e o desenho a cada troca de cena. */}
-      <SceneView
+      <View
         key={scene.id}
         scene={scene}
         position={`${index + 1} de ${noeStory.scenes.length}`}
@@ -28,15 +27,6 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
       />
     </main>
   );
-}
-
-interface SceneViewProps {
-  scene: NoeScene;
-  position: string;
-  onExit: () => void;
-  onBack?: () => void;
-  onNext?: () => void;
-  onRestart: () => void;
 }
 
 function SceneView({
@@ -58,8 +48,6 @@ function SceneView({
     () => (latest ? tapLines(scene, latest, complete) : introLines(scene)),
     [scene, latest, complete],
   );
-  const current = lines.map((line) => line.text).join(' ');
-
   // Ao trocar de cena este componente sai, e useNarration para o áudio.
   useEffect(() => {
     play(introLines(scene));
@@ -85,9 +73,7 @@ function SceneView({
         <p className="noe-reference">
           {scene.reference} · cena {position}
         </p>
-        <p className="noe-text" aria-live="polite">
-          {current}
-        </p>
+        <Lines lines={lines} />
         {activity && found.length > 0 && !complete && (
           <p className="noe-hint">{activity.instruction}</p>
         )}
@@ -103,19 +89,11 @@ function SceneView({
             ))}
           </p>
         )}
-        {unavailable && (
-          <p className="noe-hint">
-            Não foi possível tocar a narração. Um adulto pode ler o texto.
-          </p>
-        )}
-        <div className="noe-audio">
-          <button type="button" onClick={() => play(lines)}>
-            ♪ Ouvir de novo
-          </button>
-          <button type="button" className="small-button" onClick={stop}>
-            Parar
-          </button>
-        </div>
+        <Audio
+          unavailable={unavailable}
+          onRepeat={() => play(lines)}
+          onStop={stop}
+        />
         {!onNext && (
           <details className="noe-parents">
             <summary>Para o adulto</summary>
@@ -129,29 +107,13 @@ function SceneView({
           </details>
         )}
       </section>
-      <nav className="noe-nav">
-        <button type="button" onClick={onExit}>
-          Início
-        </button>
-        {onBack && (
-          <button type="button" onClick={onBack}>
-            ◀ Voltar
-          </button>
-        )}
-        {onNext ? (
-          <button
-            type="button"
-            className={complete ? 'noe-next' : undefined}
-            onClick={onNext}
-          >
-            Próximo ▶
-          </button>
-        ) : (
-          <button type="button" onClick={onRestart}>
-            Ver de novo
-          </button>
-        )}
-      </nav>
+      <Nav
+        complete={complete}
+        onExit={onExit}
+        onBack={onBack}
+        onNext={onNext}
+        onRestart={onRestart}
+      />
     </div>
   );
 }

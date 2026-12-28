@@ -12,6 +12,31 @@ export interface NoeHotspot {
   say: string;
 }
 
+/** Fala criada para a brincadeira. Nunca é citação da Bíblia. */
+export interface DialogueLine {
+  characterId: 'noe';
+  kind: 'dramatization';
+  text: string;
+}
+
+export interface NoeCall {
+  id: 'leao' | 'elefante' | 'girafa' | 'ovelha' | 'passaro';
+  label: string;
+  noah: DialogueLine;
+  say: string;
+}
+
+export interface NoeMap {
+  noah: DialogueLine;
+  instruction: string;
+  family: NoeHotspot[];
+  animalsText: string;
+  animalsNoah: DialogueLine;
+  animalsInstruction: string;
+  calls: NoeCall[];
+  door: string;
+}
+
 export interface NoeScene {
   id: NoeSceneId;
   title: string;
@@ -19,6 +44,7 @@ export interface NoeScene {
   /** Descrição do desenho, para leitores de tela. */
   picture: string;
   narratorText: string;
+  map?: NoeMap;
   activity?: {
     instruction: string;
     /** 'qualquer': em qualquer ordem. 'sequencia': o mesmo alvo, passo a passo. */
@@ -82,11 +108,90 @@ export const noeStory = {
     {
       id: 'entrada',
       title: 'Entrando na arca',
-      reference: 'Gênesis 7.1–16',
+      reference: 'Gênesis 6.20; 7.1–16',
       picture:
-        'Noé, sua esposa, os três filhos e as esposas deles, e animais indo para a porta da arca.',
+        'Um mapa com tendas e árvores, a arca com a porta aberta, Noé e sua família.',
       narratorText:
-        'Chegou o dia. Noé entrou na arca com sua esposa, seus filhos Sem, Cam e Jafé, e as esposas deles. Eram oito pessoas. Os animais foram até Noé e entraram, machos e fêmeas, como Deus tinha dito. Então o Senhor fechou a porta.',
+        'Chegou o dia. Deus mandou Noé entrar na arca com sua família: sua esposa, seus filhos Sem, Cam e Jafé, e as esposas deles.',
+      map: {
+        noah: {
+          characterId: 'noe',
+          kind: 'dramatization',
+          text: 'Venham comigo, família! Vamos para a arca.',
+        },
+        instruction:
+          'Toque em cada pessoa para Noé ir buscá-la. Toque no chão para andar.',
+        family: [
+          { id: 'esposa', say: 'A esposa de Noé vai junto.' },
+          { id: 'sem', say: 'Sem, filho de Noé.' },
+          { id: 'esposa-sem', say: 'A esposa de Sem.' },
+          { id: 'cam', say: 'Cam, filho de Noé.' },
+          { id: 'esposa-cam', say: 'A esposa de Cam.' },
+          { id: 'jafe', say: 'Jafé, filho de Noé.' },
+          { id: 'esposa-jafe', say: 'A esposa de Jafé.' },
+        ],
+        animalsText:
+          'Agora são oito pessoas. Foi Deus quem trouxe os animais até Noé, como tinha dito. Eles vieram aos pares, macho e fêmea. Dos animais puros e das aves, Deus mandou levar mais.',
+        animalsNoah: {
+          characterId: 'noe',
+          kind: 'dramatization',
+          text: 'Você quer brincar de chamar os animais comigo?',
+        },
+        animalsInstruction: 'Toque nos botões para chamar cada animal.',
+        calls: [
+          {
+            id: 'leao',
+            label: 'Leões',
+            noah: {
+              characterId: 'noe',
+              kind: 'dramatization',
+              text: 'Venham, leões!',
+            },
+            say: 'Lá vêm os leões!',
+          },
+          {
+            id: 'elefante',
+            label: 'Elefantes',
+            noah: {
+              characterId: 'noe',
+              kind: 'dramatization',
+              text: 'Venham, elefantes!',
+            },
+            say: 'Lá vêm os elefantes!',
+          },
+          {
+            id: 'girafa',
+            label: 'Girafas',
+            noah: {
+              characterId: 'noe',
+              kind: 'dramatization',
+              text: 'Venham, girafas!',
+            },
+            say: 'Lá vêm as girafas!',
+          },
+          {
+            id: 'ovelha',
+            label: 'Ovelhas',
+            noah: {
+              characterId: 'noe',
+              kind: 'dramatization',
+              text: 'Venham, ovelhas!',
+            },
+            say: 'Lá vêm as ovelhas!',
+          },
+          {
+            id: 'passaro',
+            label: 'Pássaros',
+            noah: {
+              characterId: 'noe',
+              kind: 'dramatization',
+              text: 'Venham, passarinhos!',
+            },
+            say: 'Lá vêm os pássaros, voando!',
+          },
+        ],
+        door: 'Noé, sua família e os animais entraram na arca. Então o Senhor fechou a porta.',
+      },
     },
     {
       id: 'diluvio',
@@ -149,16 +254,32 @@ export const noeStory = {
 export interface NarrationLine {
   id: string;
   text: string;
+  kind: 'narration' | 'dramatization';
 }
+
+const narration = (id: string, text: string): NarrationLine => ({
+  id,
+  text,
+  kind: 'narration',
+});
+
+const drama = (id: string, line: DialogueLine): NarrationLine => ({
+  id,
+  text: line.text,
+  kind: line.kind,
+});
 
 /** O que se ouve e se lê ao abrir a cena. */
 export function introLines(scene: NoeScene): NarrationLine[] {
-  const lines = [{ id: `${scene.id}-narracao`, text: scene.narratorText }];
+  const lines = [narration(`${scene.id}-narracao`, scene.narratorText)];
   if (scene.activity) {
-    lines.push({
-      id: `${scene.id}-instrucao`,
-      text: scene.activity.instruction,
-    });
+    lines.push(narration(`${scene.id}-instrucao`, scene.activity.instruction));
+  }
+  if (scene.map) {
+    lines.push(
+      drama(`${scene.id}-noe`, scene.map.noah),
+      narration(`${scene.id}-instrucao`, scene.map.instruction),
+    );
   }
   return lines;
 }
@@ -169,22 +290,46 @@ export function tapLines(
   hotspot: NoeHotspot,
   complete: boolean,
 ): NarrationLine[] {
-  const lines = [{ id: hotspot.id, text: hotspot.say }];
+  const lines = [narration(hotspot.id, hotspot.say)];
   if (complete && scene.activity) {
-    lines.push({ id: `${scene.id}-fim`, text: scene.activity.done });
+    lines.push(narration(`${scene.id}-fim`, scene.activity.done));
   }
   return lines;
 }
 
+export const memberLine = (member: NoeHotspot) =>
+  narration(`familia-${member.id}`, member.say);
+
+export const animalsLines = (map: NoeMap): NarrationLine[] => [
+  narration('entrada-animais', map.animalsText),
+  drama('entrada-animais-noe', map.animalsNoah),
+  narration('entrada-animais-instrucao', map.animalsInstruction),
+];
+
+export const callLines = (call: NoeCall): NarrationLine[] => [
+  drama(`chamar-${call.id}-noe`, call.noah),
+  narration(`chamar-${call.id}`, call.say),
+];
+
+export const doorLine = (map: NoeMap) => narration('entrada-porta', map.door);
+
 /** Todos os trechos, para o gerador de áudio e para os testes. */
 export function allLines(): NarrationLine[] {
-  return noeStory.scenes.flatMap((scene) => [
-    ...introLines(scene),
-    ...(scene.activity?.hotspots.flatMap((spot) =>
-      tapLines(scene, spot, false),
-    ) ?? []),
-    ...(scene.activity
-      ? [{ id: `${scene.id}-fim`, text: scene.activity.done }]
-      : []),
-  ]);
+  return noeStory.scenes.flatMap((scene: NoeScene) => {
+    const { activity, map } = scene;
+    return [
+      ...introLines(scene),
+      ...(activity?.hotspots.flatMap((spot) => tapLines(scene, spot, false)) ??
+        []),
+      ...(activity ? [narration(`${scene.id}-fim`, activity.done)] : []),
+      ...(map
+        ? [
+            ...map.family.map(memberLine),
+            ...animalsLines(map),
+            ...map.calls.flatMap(callLines),
+            doorLine(map),
+          ]
+        : []),
+    ];
+  });
 }

@@ -41,55 +41,161 @@ export function cloud(
 
 export interface PersonLook {
   robe: number;
-  hair?: number;
-  beard?: boolean;
-  long?: boolean;
-  serious?: boolean;
+  trim: number;
+  skin?: number;
+  hair: number;
+  style:
+    'elder' | 'short' | 'curly' | 'band' | 'scarf' | 'bun' | 'braid' | 'long';
 }
 
-/** (x, y) são os pés. Altura aproximada: 170. */
+export const FAMILY = {
+  noe: { robe: 0x9c6b4e, trim: 0xf6cf65, hair: 0xd9d4cc, style: 'elder' },
+  esposa: { robe: 0xa25d7a, trim: 0xf2c6d4, hair: 0xb9b2a8, style: 'scarf' },
+  sem: { robe: 0x2f6f9f, trim: 0xbfe0f2, hair: 0x2b1d16, style: 'short' },
+  'esposa-sem': {
+    robe: 0x6fb3d9,
+    trim: 0x244c67,
+    hair: 0x3b2418,
+    style: 'bun',
+  },
+  cam: {
+    robe: 0xd9653f,
+    trim: 0xffd9a0,
+    hair: 0x1f140f,
+    style: 'curly',
+    skin: 0xa86f48,
+  },
+  'esposa-cam': {
+    robe: 0xf0a94a,
+    trim: 0x8a3b22,
+    hair: 0x24170f,
+    style: 'braid',
+    skin: 0xb47b52,
+  },
+  jafe: {
+    robe: 0x4f8a52,
+    trim: 0xf6cf65,
+    hair: 0x7a4a24,
+    style: 'band',
+    skin: 0xd6a074,
+  },
+  'esposa-jafe': {
+    robe: 0x8e6bb0,
+    trim: 0xe7d6f5,
+    hair: 0x6b3d1f,
+    style: 'long',
+    skin: 0xd6a074,
+  },
+} satisfies Record<string, PersonLook>;
+
+export const NOAH: PersonLook = FAMILY.noe;
+
+/** (x, y) são os pés. Altura aproximada: 185. */
 export function person(
   scene: Scene,
   x: number,
   y: number,
   look: PersonLook,
   s = 1,
+  serious = false,
 ) {
-  const {
-    robe,
-    hair = 0x3b2a20,
-    beard = false,
-    long = false,
-    serious = false,
-  } = look;
-  const g = scene.add.graphics({ x, y }).setScale(s);
-  g.lineStyle(5, INK);
-  g.fillStyle(INK).fillEllipse(-18, -2, 30, 14).fillEllipse(18, -2, 30, 14);
-  g.fillStyle(robe);
-  const body = [
-    new Phaser.Math.Vector2(-28, -108),
-    new Phaser.Math.Vector2(28, -108),
-    new Phaser.Math.Vector2(44, -6),
-    new Phaser.Math.Vector2(-44, -6),
-  ];
-  g.fillPoints(body, true).strokePoints(body, true);
-  if (long) g.fillStyle(hair).fillRoundedRect(-38, -172, 76, 82, 30);
-  g.fillStyle(SKIN).fillCircle(0, -136, 32).strokeCircle(0, -136, 32);
-  g.fillStyle(hair).slice(0, -140, 34, Math.PI, 0).fillPath();
-  if (beard) {
-    g.fillStyle(hair).slice(0, -128, 29, 0, Math.PI).fillPath();
+  const { robe, trim, hair, style, skin = SKIN } = look;
+  const shadow = scene.add.ellipse(0, 0, 96, 24, 0x000000, 0.18);
+  const leg = (side: number) => {
+    const g = scene.add.graphics({ x: side * 17, y: -22 });
+    g.fillStyle(skin).fillRoundedRect(-8, 0, 16, 20, 6);
+    g.fillStyle(INK).fillEllipse(side * 4, 20, 32, 14);
+    return g;
+  };
+  const legs = [leg(-1), leg(1)];
+
+  const b = scene.add.graphics().lineStyle(5, INK);
+  // Cabelo comprido e véu ficam atrás da cabeça e do corpo.
+  if (style === 'long')
+    b.fillStyle(hair).fillRoundedRect(-46, -178, 92, 108, 40);
+  if (style === 'scarf') {
+    b.fillStyle(trim).fillRoundedRect(-47, -186, 94, 112, 42);
+    b.strokeRoundedRect(-47, -186, 94, 112, 42);
   }
-  g.fillStyle(INK).fillCircle(-11, -140, 4).fillCircle(11, -140, 4);
-  g.lineStyle(4, beard ? 0xffffff : INK);
-  if (serious) g.lineBetween(-9, -119, 9, -119);
+  for (const side of [-1, 1]) {
+    b.fillStyle(robe)
+      .fillEllipse(side * 40, -70, 26, 56)
+      .strokeEllipse(side * 40, -70, 26, 56);
+    b.fillStyle(skin)
+      .fillCircle(side * 43, -43, 10)
+      .strokeCircle(side * 43, -43, 10);
+  }
+  const body = [
+    new Phaser.Math.Vector2(-27, -104),
+    new Phaser.Math.Vector2(27, -104),
+    new Phaser.Math.Vector2(44, -14),
+    new Phaser.Math.Vector2(-44, -14),
+  ];
+  b.fillStyle(robe).fillPoints(body, true).strokePoints(body, true);
+  b.fillStyle(trim).fillRect(-35, -62, 70, 12);
+  b.fillRect(-42, -26, 84, 8);
+
+  const h = scene.add.graphics().lineStyle(5, INK);
+  h.fillStyle(skin).fillCircle(0, -132, 40).strokeCircle(0, -132, 40);
+  h.fillStyle(hair);
+  if (style === 'curly') {
+    for (let a = 180; a <= 360; a += 30) {
+      const r = Phaser.Math.DegToRad(a);
+      h.fillCircle(Math.cos(r) * 37, -134 + Math.sin(r) * 37, 16);
+    }
+  } else if (style !== 'scarf') {
+    h.slice(0, -140, 41, Math.PI, 0).fillPath();
+  } else {
+    h.fillStyle(trim).slice(0, -138, 43, Math.PI, 0).fillPath();
+  }
+  if (style === 'bun')
+    h.fillStyle(hair).fillCircle(0, -184, 19).strokeCircle(0, -184, 19);
+  if (style === 'band') h.fillStyle(trim).fillRect(-40, -158, 80, 11);
+  if (style === 'braid') {
+    for (let i = 0; i < 4; i++)
+      h.fillStyle(hair).fillCircle(40, -122 + i * 18, 12 - i);
+  }
+  if (style === 'elder') {
+    h.fillStyle(hair).fillEllipse(0, -98, 66, 50);
+    h.fillEllipse(-15, -116, 34, 14).fillEllipse(15, -116, 34, 14);
+  }
+  // Olhos grandes com brilho e bochechas: rostos amigáveis.
+  for (const side of [-1, 1]) {
+    h.fillStyle(0xffffff).fillCircle(side * 14, -136, 10);
+    h.fillStyle(INK).fillCircle(side * 14, -135, 6);
+    h.fillStyle(0xffffff).fillCircle(side * 14 + 2, -138, 2);
+    h.fillStyle(0xef7f72, 0.55).fillCircle(side * 26, -121, 7);
+  }
+  h.lineStyle(4, INK);
+  const mouth = style === 'elder' ? -110 : -118;
+  if (serious) h.lineBetween(-9, mouth + 4, 9, mouth + 4);
   else
-    g.beginPath()
-      .arc(0, -128, 10, 0.3, Math.PI - 0.3)
+    h.beginPath()
+      .arc(0, mouth - 4, 11, 0.35, Math.PI - 0.35)
       .strokePath();
-  return g;
+
+  const figure = scene.add.container(0, 0, [...legs, b, h]);
+  return scene.add
+    .container(x, y, [shadow, figure])
+    .setScale(s)
+    .setData({ figure, legs });
 }
 
-export const NOAH: PersonLook = { robe: 0x9c6b4e, hair: 0x8a8580, beard: true };
+/** Passo: balança o corpo e alterna os pés. Parado, volta ao lugar. */
+export function step(
+  walker: Phaser.GameObjects.Container,
+  time: number,
+  moving: boolean,
+) {
+  const figure = walker.getData('figure') as Phaser.GameObjects.Container;
+  const legs = walker.getData('legs') as Phaser.GameObjects.Graphics[];
+  const swing = moving ? Math.sin(time / 80) : 0;
+  figure.setAngle(swing * 3);
+  figure.y = -Math.abs(swing) * 7;
+  legs.forEach((leg, i) => {
+    leg.y = -22 - Math.max(0, i ? swing : -swing) * 12;
+  });
+}
 
 /** Arca: (x, y) é o meio da base do casco. Largura 560. */
 export function ark(scene: Scene, x: number, y: number, doorOpen = false) {
@@ -125,7 +231,7 @@ export function ark(scene: Scene, x: number, y: number, doorOpen = false) {
   return scene.add.container(x, y, [g]);
 }
 
-export type Animal = 'elefante' | 'girafa' | 'ovelha' | 'leao';
+export type Animal = 'elefante' | 'girafa' | 'ovelha' | 'leao' | 'passaro';
 
 /** (x, y) são os pés; virado para a direita. */
 export function animal(
@@ -141,7 +247,17 @@ export function animal(
     girafa: 0xf0c25a,
     ovelha: 0xf7f2e8,
     leao: 0xe0a04a,
+    passaro: 0x4aa3d8,
   }[kind];
+  if (kind === 'passaro') {
+    g.fillStyle(color).fillEllipse(0, -30, 62, 40).fillCircle(30, -46, 19);
+    g.fillTriangle(-26, -32, -58, -52, -52, -16);
+    g.fillStyle(0x2f6f9f).fillEllipse(-6, -42, 36, 22);
+    g.fillStyle(0xf6a13c).fillTriangle(46, -52, 66, -45, 46, -38);
+    g.fillStyle(0xffffff).fillCircle(35, -49, 7);
+    g.fillStyle(INK).fillCircle(36, -49, 4);
+    return scene.add.container(x, y, [g]).setScale(s);
+  }
   g.fillStyle(INK);
   for (const lx of [-34, -14, 14, 32]) g.fillRect(lx - 6, -34, 12, 34);
   g.fillStyle(color).fillEllipse(0, -52, 100, 58);

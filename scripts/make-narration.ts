@@ -8,7 +8,15 @@
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,11 +45,20 @@ open(sys.argv[2], 'wb').write(data)
 const root = fileURLToPath(new URL('../', import.meta.url));
 const outDir = join(root, 'public/audio/noe');
 const temp = mkdtempSync(join(tmpdir(), 'narracao-'));
-rmSync(outDir, { recursive: true, force: true });
+const manifestFile = join(root, 'src/content/noe-audio.json');
+const previous = JSON.parse(readFileSync(manifestFile, 'utf8')) as Record<
+  string,
+  string
+>;
 mkdirSync(outDir, { recursive: true });
 
 const manifest: Record<string, string> = {};
 for (const { id, text } of allLines()) {
+  // Do texto da tela: o teste acusa áudio velho quando o texto muda.
+  manifest[id] = createHash('sha256').update(text).digest('hex');
+  const file = join(outDir, `${id}.mp3`);
+  // Mudou só a pronúncia? Apague o arquivo para refazer.
+  if (previous[id] === manifest[id] && existsSync(file)) continue;
   const input = Object.entries(PRONUNCIATION).reduce(
     (result, [word, spoken]) => result.replaceAll(word, spoken),
     text,
@@ -56,14 +73,12 @@ for (const { id, text } of allLines()) {
     { input, stdio: ['pipe', 'ignore', 'inherit'] },
   );
   execFileSync(join(PIPER_VENV, 'bin/python'), [
-    ...['-I', '-c', TO_MP3, wav, join(outDir, `${id}.mp3`)],
+    ...['-I', '-c', TO_MP3, wav, file],
   ]);
-  // Do texto da tela: o teste acusa áudio velho quando o texto muda.
-  manifest[id] = createHash('sha256').update(text).digest('hex');
   console.log(id);
 }
 rmSync(temp, { recursive: true });
-writeFileSync(
-  join(root, 'src/content/noe-audio.json'),
-  `${JSON.stringify(manifest, null, 2)}\n`,
-);
+for (const name of readdirSync(outDir)) {
+  if (!(name.replace('.mp3', '') in manifest)) rmSync(join(outDir, name));
+}
+writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);

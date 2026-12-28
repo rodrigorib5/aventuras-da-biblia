@@ -23,3 +23,11 @@ describe('áudio da narração de Noé', () => {
     );
   });
 });
+
+describe('falas encenadas', () => {
+  it('não usam aspas, que fariam parecer citação', () => {
+    const drama = allLines().filter((line) => line.kind === 'dramatization');
+    expect(drama.length).toBeGreaterThan(0);
+    for (const { text } of drama) expect(text).not.toMatch(/["'“”«»]/);
+  });
+});
