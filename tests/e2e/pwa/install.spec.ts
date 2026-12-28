@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -66,5 +66,109 @@ test('é instalável e, com o navegador fechado e sem rede, abre e joga', async 
     );
   } finally {
     await offline.close();
+  }
+});
+
+const INSTALL = 'Instalar app';
+const HOW_TO = 'Como instalar no celular';
+const PARENTS = 'Área dos responsáveis';
+const IOS_STEPS = /iPhone ou iPad: .*Adicionar à Tela de Início/;
+const ANDROID_STEPS = /Android: abra no Chrome/;
+
+/** Imita a oferta do navegador e conta as chamadas a prompt(). */
+async function offerInstall(page: Page) {
+  const prevented = await page.evaluate(() => {
+    const state = window as unknown as { promptCalls: number };
+    state.promptCalls = 0;
+    const event = Object.assign(
+      new Event('beforeinstallprompt', { cancelable: true }),
+      { prompt: async () => void (state.promptCalls += 1) },
+    );
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(prevented).toBe(true);
+}
+
+test('mostra "Instalar app" quando o Chromium oferece a instalação', async ({
+  baseURL,
+}) => {
+  test.setTimeout(60_000);
+  const context = await openApp(dir);
+  try {
+    const page = await firstPage(context);
+    await page.goto(baseURL!);
+    const install = page.getByRole('button', { name: INSTALL });
+    await expect(install).toBeVisible({ timeout: 15_000 });
+
+    await page.getByRole('button', { name: PARENTS }).click();
+    await expect(install).toBeVisible();
+    await expect(page.getByText(IOS_STEPS)).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test('o botão pede a instalação uma vez; instalado, os passos somem', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: PARENTS }).click();
+  await offerInstall(page);
+
+  const install = page.getByRole('button', { name: INSTALL });
+  await install.click();
+  await expect(install).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { promptCalls: number }).promptCalls,
+    ),
+  ).toBe(1);
+  await expect(page.getByText(IOS_STEPS)).toBeVisible();
+
+  await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+  await expect(page.getByText(IOS_STEPS)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await expect(page.getByRole('button', { name: PARENTS })).toBeVisible();
+  await expect(page.getByRole('button', { name: HOW_TO })).toHaveCount(0);
+});
+
+test('sem a oferta do navegador, explica como instalar', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByRole('button', { name: INSTALL })).toHaveCount(0);
+
+  await page.getByRole('button', { name: HOW_TO }).click();
+  await expect(page.getByRole('heading', { name: PARENTS })).toBeVisible();
+  await expect(page.getByText(IOS_STEPS)).toBeVisible();
+  await expect(page.getByText(ANDROID_STEPS)).toBeVisible();
+});
+
+test('no app instalado não há botão nem passos', async ({ baseURL }) => {
+  const context = await openApp(dir, { appUrl: baseURL });
+  try {
+    const page = await firstPage(context);
+    await page.waitForURL(baseURL!);
+    expect(
+      await page.evaluate(
+        () => matchMedia('(display-mode: standalone)').matches,
+      ),
+    ).toBe(true);
+    const version = await page
+      .locator('meta[name="app-version"]')
+      .getAttribute('content');
+
+    await page.getByRole('button', { name: PARENTS }).click();
+    await expect(page.getByRole('heading', { name: 'Versão' })).toBeVisible();
+    await expect(page.getByText(version!, { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: INSTALL })).toHaveCount(0);
+    await expect(page.getByText(IOS_STEPS)).toHaveCount(0);
+    await expect(page.getByText(ANDROID_STEPS)).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    await expect(page.getByRole('button', { name: 'Jogar' })).toBeVisible();
+    await expect(page.getByRole('button', { name: INSTALL })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: HOW_TO })).toHaveCount(0);
+  } finally {
+    await context.close();
   }
 });

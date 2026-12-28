@@ -54,6 +54,27 @@ button:focus-visible {
   font-size: 0.875rem;
 }
 
+.small-button {
+  min-height: 48px;
+  border-width: 2px;
+  font-size: 1rem;
+}
+
+.home-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.parents-screen {
+  box-sizing: border-box;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1rem;
+  line-height: 1.5;
+}
+
 .game-screen {
   display: flex;
   flex-direction: column;

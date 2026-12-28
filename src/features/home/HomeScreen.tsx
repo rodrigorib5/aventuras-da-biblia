@@ -1,14 +1,14 @@
-import { useOfflineStore, type OfflineStatus } from '../../stores/offlineStore';
+import { askToInstall, useInstallStore } from '../../stores/installStore';
+import { OfflineStatusLine } from '../offline/OfflineStatusLine';
 
-const OFFLINE_TEXT: Record<OfflineStatus, string> = {
-  preparing: 'Preparando para usar sem internet…',
-  ready: 'Pronto para usar sem internet',
-  failed: 'Ainda não funciona sem internet. Conecte-se e abra o app de novo.',
-  unsupported: 'Este navegador não abre o app sem internet.',
-};
+interface HomeScreenProps {
+  onPlay: () => void;
+  onParents: () => void;
+}
 
-export function HomeScreen({ onPlay }: { onPlay: () => void }) {
-  const offline = useOfflineStore((state) => state.status);
+export function HomeScreen({ onPlay, onParents }: HomeScreenProps) {
+  const prompt = useInstallStore((state) => state.prompt);
+  const installed = useInstallStore((state) => state.installed);
 
   return (
     <main className="home-screen">
@@ -16,9 +16,21 @@ export function HomeScreen({ onPlay }: { onPlay: () => void }) {
       <button type="button" className="play-button" onClick={onPlay}>
         Jogar
       </button>
-      <p role="status" className="offline-status">
-        {OFFLINE_TEXT[offline]}
-      </p>
+      <div className="home-links">
+        {!installed && (
+          <button
+            type="button"
+            className="small-button"
+            onClick={prompt ? () => void askToInstall() : onParents}
+          >
+            {prompt ? 'Instalar app' : 'Como instalar no celular'}
+          </button>
+        )}
+        <button type="button" className="small-button" onClick={onParents}>
+          Área dos responsáveis
+        </button>
+      </div>
+      <OfflineStatusLine />
     </main>
   );
 }

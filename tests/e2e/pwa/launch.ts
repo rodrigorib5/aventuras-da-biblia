@@ -24,5 +24,8 @@ export function openApp(
     channel: 'chromium',
     viewport: devices['Pixel 7'].viewport,
     args,
+    // Com o isMobile herdado do projeto, o Playwright fecha a primeira janela
+    // e abre uma aba comum, perdendo a janela do --app.
+    ...(appUrl && { isMobile: false }),
   });
 }
