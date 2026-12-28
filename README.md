@@ -22,9 +22,41 @@ teológicas, identidade visual e arquitetura.
 
 Depois de instalar, abra o app uma vez com internet e espere aparecer "Pronto
 para usar sem internet". O aparelho guarda o app inteiro (páginas, código e
-imagens), e nada é buscado na rede para jogar. Uma versão nova é baixada em
-segundo plano e entra quando o app é fechado e aberto de novo; nada recarrega
-sozinho.
+imagens), e nada é buscado na rede para jogar.
+
+## Atualização
+
+Uma versão nova é baixada em segundo plano e fica esperando. Ela chega ao
+aparelho de duas formas, e nenhuma apaga os perfis:
+
+- na Área dos responsáveis aparece "Há uma versão nova do app."; o botão
+  "Atualizar" troca a versão e recarrega só aquela janela;
+- sem tocar em nada, ela entra quando o app é fechado por completo e aberto de
+  novo. A primeira abertura depois de uma publicação ainda mostra a versão
+  antiga, enquanto baixa a nova.
+
+Nada recarrega sozinho: o aviso só existe na Área dos responsáveis, e uma outra
+aba com o jogo aberto continua como está. O app procura versão nova ao abrir
+essa área e quando volta a ficar visível.
+
+## Diagnóstico
+
+A Área dos responsáveis mostra:
+
+- **Uso sem internet:** se o app está pronto, quantos arquivos estão guardados e
+  o nome dos que faltam;
+- **Dados neste aparelho:** se os perfis estão sendo guardados, o espaço usado e
+  se há proteção contra a limpeza automática do navegador;
+- **Versão:** a versão aberta.
+
+Se faltar algum arquivo, o app deixa de dizer "Pronto" e oferece **Preparar de
+novo**, que apaga a cópia guardada e baixa o app inteiro outra vez. Os perfis
+ficam. O botão não apaga nada se o site não responder ou se o app estiver aberto
+em outra aba ou janela.
+
+O app não repõe só o arquivo que falta: depois de uma publicação, o servidor já
+tem outra versão, e um arquivo novo dentro da cópia antiga misturaria as duas.
+No protótipo, isso deixou o app sem abrir quando estava sem internet.
 
 ## Perfis
 
@@ -71,6 +103,10 @@ precisa terminar em `/`):
 E2E_BASE_URL=https://rodrigorib5.github.io/aventuras-da-biblia/ npm run test:e2e
 ```
 
+Os testes que precisam trocar ou quebrar o servidor (preparação, cache
+incompleto e atualização entre duas versões) só rodam localmente e são pulados
+com `E2E_BASE_URL`.
+
 ## Publicação
 
 O workflow [deploy.yml](.github/workflows/deploy.yml) roda em cada push na
@@ -108,7 +144,7 @@ src/stores/      estado compartilhado (Zustand)
 src/styles/      CSS global
 tests/unit/      Vitest
 tests/e2e/       Playwright
-tests/e2e/pwa/   instalação e uso sem internet
+tests/e2e/pwa/   instalação, uso sem internet, diagnóstico e atualização
 ```
 
 ## Contrato entre React e Phaser
