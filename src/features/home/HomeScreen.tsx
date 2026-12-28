@@ -6,11 +6,17 @@ import { StorageWarning } from '../profiles/StorageWarning';
 
 interface HomeScreenProps {
   onPlay: () => void;
+  onNoe: () => void;
   onProfiles: () => void;
   onParents: () => void;
 }
 
-export function HomeScreen({ onPlay, onProfiles, onParents }: HomeScreenProps) {
+export function HomeScreen({
+  onPlay,
+  onNoe,
+  onProfiles,
+  onParents,
+}: HomeScreenProps) {
   const loading = useProfileStore((state) => state.storage === 'loading');
   const active = useProfileStore((state) =>
     state.profiles.find((profile) => profile.id === state.activeProfileId),
@@ -24,6 +30,9 @@ export function HomeScreen({ onPlay, onProfiles, onParents }: HomeScreenProps) {
       <StorageWarning />
       <button type="button" className="play-button" onClick={onPlay}>
         Jogar
+      </button>
+      <button type="button" className="story-button" onClick={onNoe}>
+        Noé e a arca (RASCUNHO)
       </button>
       {/* A altura fica reservada: nada pula quando os perfis chegam. */}
       <div className="home-profile">
