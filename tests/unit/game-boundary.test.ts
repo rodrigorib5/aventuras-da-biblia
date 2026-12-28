@@ -31,6 +31,17 @@ describe('fronteira de src/game', () => {
     'sessionStorage.clear();',
     "indexedDB.open('a');",
     "globalThis.indexedDB.open('a');",
+    "import '../../../app/App';",
+    "import '../../../offline/serviceWorker';",
+    "import '../../../main';",
+    "import '../../../main.tsx';",
+    "void import('../../../app/App');",
+    'void import(`dexie`);',
+    "const path = 'dexie'; void import(path);",
+    "fetch('/a');",
+    "window.fetch('/a');",
+    "caches.open('a');",
+    "self.caches.open('a');",
   ])('barra %s', async (code) => {
     expect(await violations(code)).toHaveLength(1);
   });
@@ -39,10 +50,19 @@ describe('fronteira de src/game', () => {
     expect(await violations("import 'react';", 'Probe.tsx')).toHaveLength(1);
   });
 
+  // O JSX importa o React sozinho, sem nenhum import no arquivo.
+  it.each(['export const a = <div />;', 'export const a = <></>;'])(
+    'barra JSX: %s',
+    async (code) => {
+      expect(await violations(code, 'Probe.tsx')).toHaveLength(1);
+    },
+  );
+
   it.each([
     "import 'phaser';",
     "import '../../gameEvents';",
     "void import('./TestScene');",
+    "import './mainScene';",
   ])('permite %s', async (code) => {
     expect(await violations(code)).toEqual([]);
   });

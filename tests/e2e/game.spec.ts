@@ -87,6 +87,26 @@ test('o canvas continua encaixado depois de girar o aparelho', async ({
   await expect(status).toHaveText('Estrelas: 2');
 });
 
+test('tocar ao lado da estrela não conta', async ({ page }) => {
+  const canvas = page.locator('canvas');
+  const status = page.getByRole('status');
+
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Jogar' }).click();
+  await expect(page.getByText('Carregando')).toHaveCount(0);
+  await expect(canvas).toHaveCount(1);
+  const { width, height } = (await canvas.boundingBox())!;
+
+  // Fundo azul, a 255 unidades do centro de uma estrela de raio 190, mas dentro
+  // do quadrado de 380 que a contorna. A cena tem 1024 x 768.
+  await canvas.click({
+    position: { x: (332 / 1024) * width, y: (204 / 768) * height },
+  });
+  await canvas.click();
+
+  await expect(status).toHaveText('Estrelas: 1');
+});
+
 // page.route não vê o que o Service Worker atende: aqui ele fica bloqueado.
 test.describe('com o Service Worker bloqueado', () => {
   test.use({ serviceWorkers: 'block' });

@@ -17,6 +17,7 @@ const metrics: Metrics = {
   images: 100,
   spritesheets: 100,
   audio: 100,
+  other: 10,
   total: 400,
 };
 
@@ -27,6 +28,7 @@ const budget: Budget = {
   images: 4096,
   spritesheets: 4096,
   audio: 10240,
+  other: 64,
   total: 20480,
 };
 
@@ -119,6 +121,45 @@ describe('measureDist', () => {
     expect(result.spritesheets).toBe(2);
     expect(result.images).toBe(7);
     expect(result.audio).toBe(5);
+    expect(result.other).toBe(1);
     expect(result.total).toBe(15);
+  });
+
+  it('reconhece o spritesheet importado, com o hash do Vite no nome', () => {
+    const dir = makeDist({
+      'index.html': '',
+      'assets/noe-sheet-Bx3k9aQz.png': kib(2),
+      'assets/arca-sheet-_a-9Z0b1.webp': kib(3),
+      'assets/sheet-music-Bx3k9aQz.png': kib(4),
+    });
+
+    const result = measureDist(dir);
+
+    expect(result.spritesheets).toBe(5);
+    expect(result.images).toBe(4);
+  });
+
+  it('não deixa nenhuma extensão fora de uma categoria', () => {
+    const script = 'console.log("módulo");'.repeat(50);
+    const dir = makeDist({
+      'index.html': kib(1),
+      'foto.jpeg': kib(2),
+      'anim.gif': kib(3),
+      'voz.aac': kib(4),
+      'voz.opus': kib(5),
+      'voz.webm': kib(6),
+      'voz.flac': kib(7),
+      'assets/modulo.mjs': script,
+      'manifest.webmanifest': kib(8),
+      'dados.json': kib(9),
+      'sem-extensao': kib(10),
+    });
+
+    const result = measureDist(dir);
+
+    expect(result.images).toBe(5);
+    expect(result.audio).toBe(22);
+    expect(result.jsGzip).toBeCloseTo(gzipKiB(script));
+    expect(result.other).toBe(28);
   });
 });
