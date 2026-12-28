@@ -18,7 +18,8 @@ export function InstallHelp() {
         <ul>
           <li>
             iPhone ou iPad: abra este endereço no Safari, toque em Compartilhar
-            e depois em Adicionar à Tela de Início.
+            e depois em Adicionar à Tela de Início. Crie os perfis já no app
+            instalado: ele não enxerga os que foram criados no Safari.
           </li>
           <li>
             Android: abra no Chrome, toque no menu de três pontos e depois em

@@ -75,6 +75,115 @@ button:focus-visible {
   line-height: 1.5;
 }
 
+.home-profile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+}
+
+.home-profile [role='group'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.nickname {
+  font-size: 1.25rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.avatar {
+  width: 64px;
+  height: 64px;
+}
+
+.profiles-screen {
+  box-sizing: border-box;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1rem;
+  line-height: 1.5;
+}
+
+.profile-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 112px;
+  max-width: 14rem;
+  padding: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+/* Borda grossa e fundo: o escolhido não depende só de cor. */
+.profile-button[aria-pressed='true'] {
+  border-width: 8px;
+  background: #f6cf65;
+}
+
+/* 16px ou mais: o iPhone não dá zoom ao focar o campo. */
+.profiles-screen input[type='text'] {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 0.75rem;
+  border: 2px solid #244c67;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 1.25rem;
+}
+
+.field-error {
+  font-weight: 700;
+}
+
+.profiles-screen fieldset {
+  min-width: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.avatar-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.avatar-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border: 2px solid #244c67;
+  border-radius: 1rem;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.avatar-option:has(:checked) {
+  box-shadow: 0 0 0 4px #244c67;
+}
+
+.avatar-option input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 .game-screen {
   display: flex;
   flex-direction: column;
