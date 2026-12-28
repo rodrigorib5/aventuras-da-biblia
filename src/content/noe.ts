@@ -144,3 +144,47 @@ export const noeStory = {
     },
   ] satisfies NoeScene[] as NoeScene[],
 };
+
+/** Um trecho narrado: um arquivo em public/audio/noe/<id>.mp3. */
+export interface NarrationLine {
+  id: string;
+  text: string;
+}
+
+/** O que se ouve e se lê ao abrir a cena. */
+export function introLines(scene: NoeScene): NarrationLine[] {
+  const lines = [{ id: `${scene.id}-narracao`, text: scene.narratorText }];
+  if (scene.activity) {
+    lines.push({
+      id: `${scene.id}-instrucao`,
+      text: scene.activity.instruction,
+    });
+  }
+  return lines;
+}
+
+/** Depois de um toque; `complete` acrescenta o fecho da atividade. */
+export function tapLines(
+  scene: NoeScene,
+  hotspot: NoeHotspot,
+  complete: boolean,
+): NarrationLine[] {
+  const lines = [{ id: hotspot.id, text: hotspot.say }];
+  if (complete && scene.activity) {
+    lines.push({ id: `${scene.id}-fim`, text: scene.activity.done });
+  }
+  return lines;
+}
+
+/** Todos os trechos, para o gerador de áudio e para os testes. */
+export function allLines(): NarrationLine[] {
+  return noeStory.scenes.flatMap((scene) => [
+    ...introLines(scene),
+    ...(scene.activity?.hotspots.flatMap((spot) =>
+      tapLines(scene, spot, false),
+    ) ?? []),
+    ...(scene.activity
+      ? [{ id: `${scene.id}-fim`, text: scene.activity.done }]
+      : []),
+  ]);
+}

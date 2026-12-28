@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { GameScreen } from '../features/game/GameScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
+import { unlockAudio } from '../features/noe/narrationPlayer';
 import { NoeScreen } from '../features/noe/NoeScreen';
 import { ParentsScreen } from '../features/parents/ParentsScreen';
 import { ProfilesScreen } from '../features/profiles/ProfilesScreen';
@@ -18,7 +19,10 @@ export function App() {
   return (
     <HomeScreen
       onPlay={() => setScreen('game')}
-      onNoe={() => setScreen('noe')}
+      onNoe={() => {
+        unlockAudio();
+        setScreen('noe');
+      }}
       onProfiles={() => setScreen('profiles')}
       onParents={() => setScreen('parents')}
     />

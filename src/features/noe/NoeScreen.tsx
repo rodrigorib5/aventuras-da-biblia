@@ -1,5 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { noeStory, type NoeScene } from '../../content/noe';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  introLines,
+  noeStory,
+  tapLines,
+  type NoeScene,
+} from '../../content/noe';
 import { NoeStage } from './NoeStage';
 import { useNarration } from './useNarration';
 
@@ -44,21 +49,21 @@ function SceneView({
 }: SceneViewProps) {
   const [found, setFound] = useState<string[]>([]);
   const foundRef = useRef<string[]>([]);
-  const { speak, stop, unavailable } = useNarration();
+  const { play, stop, unavailable } = useNarration();
   const { activity } = scene;
 
   const complete = !activity || found.length === activity.hotspots.length;
   const latest = activity?.hotspots.find((spot) => spot.id === found.at(-1));
-  const intro = activity
-    ? `${scene.narratorText} ${activity.instruction}`
-    : scene.narratorText;
-  const current = latest
-    ? `${latest.say}${complete ? ` ${activity!.done}` : ''}`
-    : intro;
+  const lines = useMemo(
+    () => (latest ? tapLines(scene, latest, complete) : introLines(scene)),
+    [scene, latest, complete],
+  );
+  const current = lines.map((line) => line.text).join(' ');
 
+  // Ao trocar de cena este componente sai, e useNarration para o áudio.
   useEffect(() => {
-    speak(intro);
-  }, [intro, speak]);
+    play(introLines(scene));
+  }, [scene, play]);
 
   const tap = useCallback(
     (id: string) => {
@@ -67,9 +72,9 @@ function SceneView({
       foundRef.current = [...foundRef.current, id];
       setFound(foundRef.current);
       const finished = foundRef.current.length === activity!.hotspots.length;
-      speak(finished ? `${spot.say} ${activity!.done}` : spot.say);
+      play(tapLines(scene, spot, finished));
     },
-    [activity, speak],
+    [scene, activity, play],
   );
 
   return (
@@ -100,11 +105,11 @@ function SceneView({
         )}
         {unavailable && (
           <p className="noe-hint">
-            Este aparelho não tem voz em português. Um adulto pode ler o texto.
+            Não foi possível tocar a narração. Um adulto pode ler o texto.
           </p>
         )}
         <div className="noe-audio">
-          <button type="button" onClick={() => speak(current)}>
+          <button type="button" onClick={() => play(lines)}>
             ♪ Ouvir de novo
           </button>
           <button type="button" className="small-button" onClick={stop}>
