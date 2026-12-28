@@ -11,6 +11,7 @@ import {
   useProfileStore,
 } from '../../stores/profileStore';
 import { AVATARS } from './avatars';
+import { StorageWarning } from './StorageWarning';
 
 /** Escolher ou criar perfil. Editar e remover ficam para a Phase 3. */
 export function ProfilesScreen({ onDone }: { onDone: () => void }) {
@@ -42,6 +43,9 @@ export function ProfilesScreen({ onDone }: { onDone: () => void }) {
         Voltar
       </button>
       <h1>Quem vai jogar?</h1>
+      <StorageWarning>
+        <p>Saia da navegação anônima ou libere espaço e abra o app de novo.</p>
+      </StorageWarning>
 
       {profiles.length > 0 && (
         <ul className="profile-list">

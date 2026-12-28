@@ -19,19 +19,31 @@ export const useProfileStore = create<ProfileState>(() => ({
   activeProfileId: null,
 }));
 
+// Qualquer falha, inclusive do import() do banco. O app segue com o que está em
+// memória, e a tela avisa que nada será salvo.
+function unavailable(error: unknown): void {
+  console.error(error);
+  useProfileStore.setState({ storage: 'unavailable' });
+}
+
 export async function initProfiles(): Promise<void> {
-  const loaded = await loadProfiles();
-  // O que foi criado ou escolhido durante a leitura continua valendo.
-  useProfileStore.setState((state) => ({
-    storage: 'available',
-    profiles: [
-      ...loaded.profiles,
-      ...state.profiles.filter(
-        (added) => !loaded.profiles.some((saved) => saved.id === added.id),
-      ),
-    ],
-    activeProfileId: state.activeProfileId ?? loaded.activeProfileId,
-  }));
+  try {
+    const loaded = await loadProfiles();
+    // O que foi criado ou escolhido durante a leitura continua valendo.
+    useProfileStore.setState((state) => ({
+      // Uma gravação pode ter falhado enquanto a leitura não terminava.
+      storage: state.storage === 'unavailable' ? 'unavailable' : 'available',
+      profiles: [
+        ...loaded.profiles,
+        ...state.profiles.filter(
+          (added) => !loaded.profiles.some((saved) => saved.id === added.id),
+        ),
+      ],
+      activeProfileId: state.activeProfileId ?? loaded.activeProfileId,
+    }));
+  } catch (error) {
+    unavailable(error);
+  }
 }
 
 /** A memória muda primeiro: a tela não espera o armazenamento. */
@@ -48,10 +60,10 @@ export async function addProfile(input: {
     profiles: [...state.profiles, profile],
     activeProfileId: profile.id,
   }));
-  await saveProfile(profile);
+  await saveProfile(profile).catch(unavailable);
 }
 
 export async function chooseProfile(id: string): Promise<void> {
   useProfileStore.setState({ activeProfileId: id });
-  await saveActiveProfile(id);
+  await saveActiveProfile(id).catch(unavailable);
 }

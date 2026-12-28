@@ -2,6 +2,7 @@ import { askToInstall, useInstallStore } from '../../stores/installStore';
 import { useProfileStore } from '../../stores/profileStore';
 import { OfflineStatusLine } from '../offline/OfflineStatusLine';
 import { AVATARS } from '../profiles/avatars';
+import { StorageWarning } from '../profiles/StorageWarning';
 
 interface HomeScreenProps {
   onPlay: () => void;
@@ -20,6 +21,7 @@ export function HomeScreen({ onPlay, onProfiles, onParents }: HomeScreenProps) {
   return (
     <main className="home-screen">
       <h1>Aventuras da Bíblia</h1>
+      <StorageWarning />
       <button type="button" className="play-button" onClick={onPlay}>
         Jogar
       </button>

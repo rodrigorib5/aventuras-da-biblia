@@ -101,6 +101,15 @@ button:focus-visible {
   height: 64px;
 }
 
+.storage-warning {
+  max-width: 30rem;
+  padding: 0 1rem;
+  border: 3px solid #59483d;
+  border-radius: 1rem;
+  background: #ffffff;
+  font-weight: 700;
+}
+
 .profiles-screen {
   box-sizing: border-box;
   max-width: 34rem;
