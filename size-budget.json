@@ -5,5 +5,6 @@
   "images": 4096,
   "spritesheets": 4096,
   "audio": 10240,
+  "other": 64,
   "total": 20480
 }

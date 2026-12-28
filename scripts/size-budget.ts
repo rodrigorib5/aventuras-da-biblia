@@ -10,6 +10,7 @@ export interface Metrics {
   images: number;
   spritesheets: number;
   audio: number;
+  other: number;
   total: number;
 }
 
@@ -23,8 +24,29 @@ export interface BudgetRow {
   ok: boolean;
 }
 
-const IMAGES = new Set(['.svg', '.png', '.jpg', '.webp', '.avif']);
-const AUDIO = new Set(['.mp3', '.ogg', '.m4a', '.wav']);
+const SCRIPTS = new Set(['.js', '.mjs']);
+const IMAGES = new Set([
+  '.svg',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.webp',
+  '.avif',
+]);
+const AUDIO = new Set([
+  '.mp3',
+  '.ogg',
+  '.opus',
+  '.m4a',
+  '.aac',
+  '.wav',
+  '.webm',
+  '.flac',
+]);
+// Terminado em -sheet. O Vite acrescenta um hash de 8 caracteres aos arquivos
+// importados. O nome já chega em minúsculas.
+const SHEET = /-sheet(-[a-z0-9_-]{8})?$/;
 
 export function measureDist(distDir: string): Metrics {
   const html = readFileSync(join(distDir, 'index.html'), 'utf8');
@@ -38,6 +60,7 @@ export function measureDist(distDir: string): Metrics {
     images: 0,
     spritesheets: 0,
     audio: 0,
+    other: 0,
     total: 0,
   };
 
@@ -55,9 +78,9 @@ export function measureDist(distDir: string): Metrics {
 
     metrics.total += size;
 
-    if (ext === '.js' || ext === '.css') {
+    if (SCRIPTS.has(ext) || ext === '.css') {
       const gzip = gzipSync(content).length / 1024;
-      metrics[ext === '.js' ? 'jsGzip' : 'cssGzip'] += gzip;
+      metrics[ext === '.css' ? 'cssGzip' : 'jsGzip'] += gzip;
       // O index.html cita com o base do Vite na frente.
       if (
         references.some(
@@ -67,9 +90,12 @@ export function measureDist(distDir: string): Metrics {
         metrics.initialGzip += gzip;
       }
     } else if (IMAGES.has(ext)) {
-      metrics[name.endsWith('-sheet') ? 'spritesheets' : 'images'] += size;
+      metrics[SHEET.test(name) ? 'spritesheets' : 'images'] += size;
     } else if (AUDIO.has(ext)) {
       metrics.audio += size;
+    } else {
+      // HTML, manifest e qualquer extensão nova: nada passa sem ser medido.
+      metrics.other += size;
     }
   }
 

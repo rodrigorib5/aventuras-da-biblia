@@ -14,6 +14,7 @@ const LABELS: Record<Metric, string> = {
   images: 'Imagens',
   spritesheets: 'Spritesheets',
   audio: 'Áudio',
+  other: 'Outros arquivos',
   total: 'Total sem compressão',
 };
 

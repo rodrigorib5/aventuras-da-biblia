@@ -10,9 +10,9 @@ const BOUNDARY_MESSAGE =
   'src/game não acessa dados nem a interface: emita um GameEvent e trate-o no app React (NFR-008).';
 
 // Pega o pacote ou a pasta em qualquer posição do caminho, inclusive em imports
-// relativos como ../../services/x.
+// relativos como ../../services/x, e a raiz do React (main).
 const BOUNDARY_IMPORTS =
-  '(^|/)(services|stores|database|features)(/|$)|^(dexie|zustand|react|react-dom)(/|$)';
+  '(^|/)(app|services|stores|database|features|offline)(/|$)|(^|/)main(\\.tsx)?$|^(dexie|zustand|react|react-dom)(/|$)';
 
 export default defineConfig(
   globalIgnores(['dist', 'coverage', 'playwright-report', 'test-results']),
@@ -43,13 +43,25 @@ export default defineConfig(
           selector: `ImportExpression[source.value=/${BOUNDARY_IMPORTS.replaceAll('/', '\\u002F')}/]`,
           message: BOUNDARY_MESSAGE,
         },
+        // Com o caminho montado na hora, não há como conferir o destino.
+        {
+          selector: "ImportExpression[source.type!='Literal']",
+          message: BOUNDARY_MESSAGE,
+        },
+        // O JSX importa o React sem nenhum import no arquivo.
+        { selector: 'JSXElement, JSXFragment', message: BOUNDARY_MESSAGE },
       ],
       'no-restricted-globals': [
         'error',
         {
-          globals: ['indexedDB', 'localStorage', 'sessionStorage'].map(
-            (name) => ({ name, message: BOUNDARY_MESSAGE }),
-          ),
+          // O carregador do Phaser continua valendo para os assets.
+          globals: [
+            'indexedDB',
+            'localStorage',
+            'sessionStorage',
+            'caches',
+            'fetch',
+          ].map((name) => ({ name, message: BOUNDARY_MESSAGE })),
           // Também barra window.localStorage e globalThis.indexedDB.
           checkGlobalObject: true,
         },
