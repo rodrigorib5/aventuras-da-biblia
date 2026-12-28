@@ -25,7 +25,17 @@ test.beforeAll(() => {
   next = mkdtempSync(join(tmpdir(), 'aventuras-nova-'));
   execFileSync(
     'npx',
-    ['vite', 'build', '--outDir', next, '--emptyOutDir', '--logLevel', 'warn'],
+    [
+      'vite',
+      'build',
+      '--outDir',
+      next,
+      '--emptyOutDir',
+      // O Vite recusa dois builds do projeto ao mesmo tempo; a pasta é só desta.
+      '--bypass-lock',
+      '--logLevel',
+      'warn',
+    ],
     { cwd: ROOT, env: { ...process.env, VITE_APP_VERSION: NEW_VERSION } },
   );
 });
