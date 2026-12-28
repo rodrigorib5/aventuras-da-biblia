@@ -28,7 +28,19 @@ export function startGame(
     scene: module.createScene(onEvent),
   });
 
+  // Ao girar o aparelho, o Phaser 3.90 atualiza com o tamanho antigo do pai
+  // (orientationchange) e não corrige depois. Medimos de novo e só então atualizamos.
+  const observer = new ResizeObserver(() => {
+    if (!game.isBooted) return;
+    game.scale.getParentBounds();
+    game.scale.refresh();
+  });
+  observer.observe(parent);
+
   return {
-    destroy: () => game.destroy(true),
+    destroy: () => {
+      observer.disconnect();
+      game.destroy(true);
+    },
   };
 }

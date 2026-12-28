@@ -4,7 +4,7 @@ import type { GameEvent } from '../../game/gameEvents';
 
 export function GameScreen({ onExit }: { onExit: () => void }) {
   const areaRef = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [stars, setStars] = useState(0);
 
   useEffect(() => {
@@ -12,7 +12,7 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
     let handle: GameHandle | undefined;
 
     function handleEvent(event: GameEvent) {
-      if (event.type === 'SCENE_READY') setReady(true);
+      if (event.type === 'SCENE_READY') setLoadState('ready');
       else setStars(event.total);
     }
 
@@ -27,7 +27,10 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
       handle = startGame(areaRef.current!, testModule, handleEvent);
     }
 
-    void open();
+    open().catch((error: unknown) => {
+      console.error(error);
+      if (!cancelled) setLoadState('failed');
+    });
 
     return () => {
       cancelled = true;
@@ -42,7 +45,10 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
           Voltar
         </button>
         <p role="status">Estrelas: {stars}</p>
-        {!ready && <p>Carregando…</p>}
+        {loadState === 'loading' && <p>Carregando…</p>}
+        {loadState === 'failed' && (
+          <p role="alert">Não foi possível abrir o jogo. Volte e tente de novo.</p>
+        )}
       </header>
       <div className="game-area" ref={areaRef} />
     </main>

@@ -1,6 +1,52 @@
+/* Estilos simples; o design system é da Phase 3. */
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
+  background: #fff4df;
+  color: #59483d;
+}
+
+h1 {
+  color: #244c67;
+}
+
+button {
+  min-width: 64px;
+  min-height: 64px;
+  padding: 0 1.25rem;
+  border: 3px solid #244c67;
+  border-radius: 1rem;
+  background: #ffffff;
+  color: #244c67;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 4px solid #244c67;
+  outline-offset: 4px;
+}
+
+.home-screen {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  min-height: 100dvh;
+  padding: 1rem;
+  text-align: center;
+}
+
+.play-button {
+  min-width: 220px;
+  min-height: 104px;
+  background: #244c67;
+  color: #ffffff;
+  font-size: 2rem;
 }
 
 .game-screen {
@@ -9,9 +55,31 @@ body {
   height: 100dvh;
 }
 
+.game-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  padding: 0.5rem;
+}
+
 .game-area {
   flex: 1;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+
+/* Celular deitado: a barra vai para a lateral e o canvas usa a altura toda. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .game-screen {
+    flex-direction: row;
+  }
+
+  .game-bar {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    width: 8rem;
+  }
 }

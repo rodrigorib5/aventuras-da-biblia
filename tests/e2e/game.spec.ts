@@ -53,3 +53,87 @@ test('joga, toca a estrela e volta várias vezes sem vazar canvas', async ({ pag
 
   expect(problems).toEqual([]);
 });
+
+const PHASER_CHUNK = '**/phaser-*.js';
+
+/** O canvas 4:3 cabe na área de jogo, encosta em um eixo, fica no centro e nada rola. */
+async function expectFits(page: Page): Promise<void> {
+  await expect(async () => {
+    const area = (await page.locator('.game-area').boundingBox())!;
+    const canvas = (await page.locator('canvas').boundingBox())!;
+    const freeX = area.width - canvas.width;
+    const freeY = area.height - canvas.height;
+
+    expect(Math.abs(canvas.width / canvas.height - 4 / 3)).toBeLessThan(0.01);
+    expect(freeX).toBeGreaterThan(-1);
+    expect(freeY).toBeGreaterThan(-1);
+    expect(Math.min(freeX, freeY)).toBeLessThan(2);
+    expect(Math.abs(canvas.x - area.x - freeX / 2)).toBeLessThan(2);
+    expect(Math.abs(canvas.y - area.y - freeY / 2)).toBeLessThan(2);
+
+    const overflow = await page.evaluate(() => {
+      const root = document.documentElement;
+      return [root.scrollWidth - root.clientWidth, root.scrollHeight - root.clientHeight];
+    });
+    expect(overflow).toEqual([0, 0]);
+  }).toPass({ timeout: 5_000 });
+}
+
+test('o canvas continua encaixado depois de girar o aparelho', async ({ page }) => {
+  const status = page.getByRole('status');
+  const canvas = page.locator('canvas');
+  const { width, height } = page.viewportSize()!;
+
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Jogar' }).click();
+  await expect(page.getByText('Carregando')).toHaveCount(0);
+  await expectFits(page);
+
+  await page.setViewportSize({ width: height, height: width });
+  await expectFits(page);
+  await canvas.click();
+  await expect(status).toHaveText('Estrelas: 1');
+
+  await page.setViewportSize({ width, height });
+  await expectFits(page);
+  await canvas.click();
+  await expect(status).toHaveText('Estrelas: 2');
+});
+
+test('sair durante o carregamento não duplica o canvas', async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(PHASER_CHUNK, async (route) => {
+    await held;
+    await route.continue();
+  });
+  const play = page.getByRole('button', { name: 'Jogar' });
+
+  await page.goto('./');
+  await play.click();
+  await expect(page.getByText('Carregando')).toBeVisible();
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  release();
+  await play.click();
+
+  await expect(page.getByText('Carregando')).toHaveCount(0);
+  await expect(page.locator('canvas')).toHaveCount(1);
+});
+
+test('avisa quando o jogo não carrega e permite tentar de novo', async ({ page }) => {
+  await page.route(PHASER_CHUNK, (route) => route.abort());
+  const play = page.getByRole('button', { name: 'Jogar' });
+
+  await page.goto('./');
+  await play.click();
+  await expect(page.getByRole('alert')).toHaveText(
+    'Não foi possível abrir o jogo. Volte e tente de novo.',
+  );
+  await expect(page.getByText('Carregando')).toHaveCount(0);
+
+  await page.unroute(PHASER_CHUNK);
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await play.click();
+  await expect(page.locator('canvas')).toHaveCount(1);
+  await expect(page.getByText('Carregando')).toHaveCount(0);
+});
