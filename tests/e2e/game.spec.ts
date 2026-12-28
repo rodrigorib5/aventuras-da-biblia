@@ -16,7 +16,8 @@ function collectProblems(page: Page, baseURL: string): string[] {
   });
   page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
   page.on('response', (response) => {
-    if (response.status() >= 400) problems.push(`${response.status()}: ${response.url()}`);
+    if (response.status() >= 400)
+      problems.push(`${response.status()}: ${response.url()}`);
   });
   page.on('request', (request) => {
     const url = new URL(request.url());
@@ -28,7 +29,10 @@ function collectProblems(page: Page, baseURL: string): string[] {
   return problems;
 }
 
-test('joga, toca a estrela e volta várias vezes sem vazar canvas', async ({ page, baseURL }) => {
+test('joga, toca a estrela e volta várias vezes sem vazar canvas', async ({
+  page,
+  baseURL,
+}) => {
   test.setTimeout(120_000);
   const problems = collectProblems(page, baseURL!);
   const canvas = page.locator('canvas');
@@ -36,7 +40,9 @@ test('joga, toca a estrela e volta várias vezes sem vazar canvas', async ({ pag
   const play = page.getByRole('button', { name: 'Jogar' });
 
   await page.goto('./');
-  await expect(page.getByRole('heading', { name: 'Aventuras da Bíblia' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Aventuras da Bíblia' }),
+  ).toBeVisible();
   await expect(play).toBeVisible();
 
   for (let cycle = 1; cycle <= CYCLES; cycle++) {
@@ -73,13 +79,18 @@ async function expectFits(page: Page): Promise<void> {
 
     const overflow = await page.evaluate(() => {
       const root = document.documentElement;
-      return [root.scrollWidth - root.clientWidth, root.scrollHeight - root.clientHeight];
+      return [
+        root.scrollWidth - root.clientWidth,
+        root.scrollHeight - root.clientHeight,
+      ];
     });
     expect(overflow).toEqual([0, 0]);
   }).toPass({ timeout: 5_000 });
 }
 
-test('o canvas continua encaixado depois de girar o aparelho', async ({ page }) => {
+test('o canvas continua encaixado depois de girar o aparelho', async ({
+  page,
+}) => {
   const status = page.getByRole('status');
   const canvas = page.locator('canvas');
   const { width, height } = page.viewportSize()!;
@@ -120,7 +131,9 @@ test('sair durante o carregamento não duplica o canvas', async ({ page }) => {
   await expect(page.locator('canvas')).toHaveCount(1);
 });
 
-test('avisa quando o jogo não carrega e permite tentar de novo', async ({ page }) => {
+test('avisa quando o jogo não carrega e permite tentar de novo', async ({
+  page,
+}) => {
   await page.route(PHASER_CHUNK, (route) => route.abort());
   const play = page.getByRole('button', { name: 'Jogar' });
 

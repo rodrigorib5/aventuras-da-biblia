@@ -1,4 +1,5 @@
 /** Eventos que as cenas Phaser enviam ao app React. */
-export type GameEvent = { type: 'SCENE_READY' } | { type: 'STAR_TAPPED'; total: number };
+export type GameEvent =
+  { type: 'SCENE_READY' } | { type: 'STAR_TAPPED'; total: number };
 
 export type EmitGameEvent = (event: GameEvent) => void;

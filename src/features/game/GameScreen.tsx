@@ -4,7 +4,9 @@ import type { GameEvent } from '../../game/gameEvents';
 
 export function GameScreen({ onExit }: { onExit: () => void }) {
   const areaRef = useRef<HTMLDivElement>(null);
-  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>(
+    'loading',
+  );
   const [stars, setStars] = useState(0);
 
   useEffect(() => {
@@ -47,7 +49,9 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
         <p role="status">Estrelas: {stars}</p>
         {loadState === 'loading' && <p>Carregando…</p>}
         {loadState === 'failed' && (
-          <p role="alert">Não foi possível abrir o jogo. Volte e tente de novo.</p>
+          <p role="alert">
+            Não foi possível abrir o jogo. Volte e tente de novo.
+          </p>
         )}
       </header>
       <div className="game-area" ref={areaRef} />

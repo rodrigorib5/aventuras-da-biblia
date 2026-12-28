@@ -1,0 +1,9 @@
+{
+  "initialGzip": 110,
+  "jsGzip": 500,
+  "cssGzip": 20,
+  "images": 4096,
+  "spritesheets": 4096,
+  "audio": 10240,
+  "total": 20480
+}

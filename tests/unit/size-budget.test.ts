@@ -3,7 +3,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
-import { evaluateBudget, measureDist, type Budget, type Metrics } from '../../scripts/size-budget.ts';
+import {
+  evaluateBudget,
+  measureDist,
+  type Budget,
+  type Metrics,
+} from '../../scripts/size-budget.ts';
 
 const metrics: Metrics = {
   initialGzip: 10,
@@ -55,7 +60,8 @@ describe('measureDist', () => {
   const dirs: string[] = [];
 
   afterEach(() => {
-    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+    for (const dir of dirs.splice(0))
+      rmSync(dir, { recursive: true, force: true });
   });
 
   function makeDist(files: Record<string, string>): string {
@@ -90,8 +96,12 @@ describe('measureDist', () => {
 
     const result = measureDist(dir);
 
-    expect(result.initialGzip).toBeCloseTo(gzipKiB(entry) + gzipKiB(preload) + gzipKiB(style));
-    expect(result.jsGzip).toBeCloseTo(gzipKiB(entry) + gzipKiB(preload) + gzipKiB(lazy));
+    expect(result.initialGzip).toBeCloseTo(
+      gzipKiB(entry) + gzipKiB(preload) + gzipKiB(style),
+    );
+    expect(result.jsGzip).toBeCloseTo(
+      gzipKiB(entry) + gzipKiB(preload) + gzipKiB(lazy),
+    );
     expect(result.cssGzip).toBeCloseTo(gzipKiB(style));
   });
 
