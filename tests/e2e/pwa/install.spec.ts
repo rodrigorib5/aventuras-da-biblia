@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { activeProfile, createProfile, waitForStored } from '../profiles';
 import { openApp } from './launch';
 
 const READY = 'Pronto para usar sem internet';
@@ -64,6 +65,36 @@ test('é instalável e, com o navegador fechado e sem rede, abre e joga', async 
     await expect(page.goto(new URL('/', baseURL).href)).rejects.toThrow(
       'ERR_NAME_NOT_RESOLVED',
     );
+  } finally {
+    await offline.close();
+  }
+});
+
+test('o perfil criado continua ativo ao reabrir sem rede', async ({
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+
+  const online = await openApp(dir);
+  try {
+    const page = await firstPage(online);
+    await page.goto(baseURL!);
+    await expect(page.getByRole('status')).toHaveText(READY, {
+      timeout: 60_000,
+    });
+    await createProfile(page, 'Ana', 'Ovelha');
+    await waitForStored(page, 'Ana');
+  } finally {
+    await online.close();
+  }
+
+  const offline = await openApp(dir, { offline: true });
+  try {
+    const page = await firstPage(offline);
+    await page.goto(baseURL!);
+    const active = activeProfile(page);
+    await expect(active).toContainText('Ana');
+    await expect(active.getByRole('img', { name: 'Ovelha' })).toBeVisible();
   } finally {
     await offline.close();
   }
@@ -140,6 +171,10 @@ test('sem a oferta do navegador, explica como instalar', async ({ page }) => {
   await page.getByRole('button', { name: HOW_TO }).click();
   await expect(page.getByRole('heading', { name: PARENTS })).toBeVisible();
   await expect(page.getByText(IOS_STEPS)).toBeVisible();
+  // O app instalado no iPhone não enxerga os dados do Safari.
+  await expect(page.getByText(IOS_STEPS)).toContainText(
+    'Crie os perfis já no app instalado',
+  );
   await expect(page.getByText(ANDROID_STEPS)).toBeVisible();
 });
 
