@@ -102,6 +102,55 @@ export async function rebuildOffline(): Promise<RebuildResult> {
   return 'reloading';
 }
 
+/** Marca updateReady quando uma versão nova termina de baixar e fica à espera. */
+function watchUpdate(registration: ServiceWorkerRegistration): void {
+  const check = () => {
+    // Sem worker ativo é a primeira instalação, não uma atualização.
+    if (registration.active && registration.waiting) {
+      useOfflineStore.setState({ updateReady: true });
+    }
+  };
+  const follow = () =>
+    registration.installing?.addEventListener('statechange', check);
+
+  registration.addEventListener('updatefound', follow);
+  // O download pode ter começado ou terminado antes de chegarmos aqui.
+  follow();
+  check();
+}
+
+/** Procura uma versão nova sem esperar o navegador. Nunca rejeita. */
+export async function checkForUpdate(): Promise<void> {
+  try {
+    await (await ownRegistration())?.update();
+  } catch {
+    // Sem rede não há o que fazer: a próxima procura tenta de novo.
+  }
+}
+
+/**
+ * Ativa a versão que está à espera e recarrega só esta aba. Fora daqui, nada
+ * recarrega quando o worker muda: outra aba pode estar com o jogo aberto.
+ */
+export function applyUpdate(): void {
+  void ownRegistration()
+    .then((registration) => {
+      const waiting = registration?.waiting;
+      // Outra aba já atualizou: falta só carregar a versão nova.
+      if (!waiting) {
+        location.reload();
+        return;
+      }
+      navigator.serviceWorker.addEventListener(
+        'controllerchange',
+        () => location.reload(),
+        { once: true },
+      );
+      waiting.postMessage({ type: 'SKIP_WAITING' });
+    })
+    .catch(console.error);
+}
+
 /**
  * Registra o Service Worker e acompanha a preparação para uso sem internet.
  * Usa a API nativa: o módulo virtual do plugin recarrega todas as abas quando
@@ -123,6 +172,11 @@ export async function startServiceWorker(): Promise<void> {
     );
     // Há navegadores e ferramentas que bloqueiam o registro sem lançar erro.
     if (!registration) throw new Error('Service Worker não registrado');
+    watchUpdate(registration);
+    // No celular o app instalado costuma ser retomado, não reaberto.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void checkForUpdate();
+    });
     if (registration.active) {
       // A instalação só termina com o cache completo, mas o navegador pode ter
       // apagado arquivos depois. Sem resposta, vale a instalação.

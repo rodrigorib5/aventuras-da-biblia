@@ -18,8 +18,8 @@ const manifest = self.__WB_MANIFEST;
 precacheAndRoute(manifest);
 cleanupOutdatedCaches();
 registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
-// A primeira visita já fica controlada. Sem skipWaiting de propósito: uma versão
-// nova espera o app ser fechado e nunca recarrega a tela no meio do uso.
+// A primeira visita já fica controlada. Uma versão nova espera o app ser fechado
+// ou o toque em "Atualizar" (SKIP_WAITING), e nunca recarrega a tela sozinha.
 clientsClaim();
 
 /** Confere, contra a lista desta versão, o que ainda está guardado. */
@@ -52,6 +52,11 @@ const ANSWERS: Record<string, () => Promise<unknown>> = {
 };
 
 self.addEventListener('message', (event) => {
+  // Só o botão "Atualizar" antecipa a versão nova.
+  if (event.data?.type === 'SKIP_WAITING') {
+    void self.skipWaiting();
+    return;
+  }
   const answer = ANSWERS[event.data?.type];
   if (!answer) return;
   const [port] = event.ports;

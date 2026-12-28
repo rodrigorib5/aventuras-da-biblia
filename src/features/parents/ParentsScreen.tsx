@@ -1,11 +1,18 @@
+import { useEffect } from 'react';
+import { checkForUpdate } from '../../offline/serviceWorker';
 import { useInstallStore } from '../../stores/installStore';
 import { InstallHelp } from '../install/InstallHelp';
 import { OfflinePanel } from './OfflinePanel';
 import { StoragePanel } from './StoragePanel';
+import { UpdateNotice } from './UpdateNotice';
 
 /** Área dos responsáveis provisória, sem bloqueio (o bloqueio é da Phase 3). */
 export function ParentsScreen({ onExit }: { onExit: () => void }) {
   const installed = useInstallStore((state) => state.installed);
+
+  useEffect(() => {
+    void checkForUpdate();
+  }, []);
 
   return (
     <main className="parents-screen">
@@ -13,6 +20,7 @@ export function ParentsScreen({ onExit }: { onExit: () => void }) {
         Voltar
       </button>
       <h1>Área dos responsáveis</h1>
+      <UpdateNotice />
       {!installed && (
         <section>
           <h2>Instalar no aparelho</h2>

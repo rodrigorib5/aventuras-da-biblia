@@ -75,6 +75,22 @@ button:focus-visible {
   line-height: 1.5;
 }
 
+.update-notice {
+  padding: 1rem;
+  border: 3px solid #244c67;
+  border-radius: 1rem;
+  background: #f6cf65;
+  font-weight: 700;
+}
+
+.update-notice p:first-child {
+  margin-top: 0;
+}
+
+.update-notice p:last-child {
+  margin-bottom: 0;
+}
+
 .missing-files {
   overflow-wrap: anywhere;
 }
