@@ -198,7 +198,11 @@ export class MapScene extends NoeBase {
     if (command.type === 'GATHER_NEXT') {
       const next = this.waiting.keys().next().value;
       if (next) this.fetch(next);
-    } else if (this.spots && !this.called.has(command.id)) {
+    } else if (
+      command.type === 'CALL_ANIMAL' &&
+      this.spots &&
+      !this.called.has(command.id)
+    ) {
       this.called.add(command.id);
       this.pair(command.id as Animal);
     }

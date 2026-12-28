@@ -1,11 +1,12 @@
 import * as Phaser from 'phaser';
 import type { NoeSceneId } from '../../../content/noe';
-import type { EmitGameEvent } from '../../gameEvents';
+import type { EmitGameEvent, GameCommand } from '../../gameEvents';
 import { hill } from './art';
 
 export abstract class NoeBase extends Phaser.Scene {
   protected readonly emit: EmitGameEvent;
   protected calm = false;
+  private taps: { visible: boolean; onTap: () => void }[] = [];
 
   constructor(id: NoeSceneId, emit: EmitGameEvent) {
     super(id);
@@ -14,7 +15,14 @@ export abstract class NoeBase extends Phaser.Scene {
 
   create(): void {
     this.calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.taps = [];
     this.draw();
+    // O botão "Ajudar" do app faz o toque por quem usa o teclado.
+    this.game.events.on('command', (command: GameCommand) => {
+      if (command.type === 'TAP_NEXT') {
+        this.taps.find((tap) => tap.visible)?.onTap();
+      }
+    });
     this.emit({ type: 'SCENE_READY' });
   }
 
@@ -50,8 +58,11 @@ export abstract class NoeBase extends Phaser.Scene {
       })
       .setDepth(21)
       .on('pointerdown', onTap);
+    const tap = { visible: true, onTap };
+    this.taps.push(tap);
     return {
       show: (visible: boolean) => {
+        tap.visible = visible;
         ring.setVisible(visible);
         if (zone.input) zone.input.enabled = visible;
       },

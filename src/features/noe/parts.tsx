@@ -3,10 +3,9 @@ import type { NarrationLine, NoeScene } from '../../content/noe';
 export interface SceneViewProps {
   scene: NoeScene;
   position: string;
-  onExit: () => void;
-  onBack?: () => void;
-  onNext?: () => void;
-  onRestart: () => void;
+  /** Volta ao mapa sem concluir. */
+  onMap: () => void;
+  onFinish: () => void;
 }
 
 /** O texto narrado. As falas encenadas vêm sempre marcadas, sem aspas. */
@@ -56,37 +55,23 @@ export function Audio({
 
 export function Nav({
   complete,
-  onExit,
-  onBack,
-  onNext,
-  onRestart,
-}: { complete: boolean } & Pick<
-  SceneViewProps,
-  'onExit' | 'onBack' | 'onNext' | 'onRestart'
->) {
+  onMap,
+  onFinish,
+}: { complete: boolean } & Pick<SceneViewProps, 'onMap' | 'onFinish'>) {
   return (
     <nav className="noe-nav">
-      <button type="button" onClick={onExit}>
-        Início
+      <button type="button" onClick={onMap}>
+        ◀ Mapa
       </button>
-      {onBack && (
-        <button type="button" onClick={onBack}>
-          ◀ Voltar
-        </button>
-      )}
-      {onNext ? (
-        <button
-          type="button"
-          className={complete ? 'noe-next' : undefined}
-          onClick={onNext}
-        >
-          Próximo ▶
-        </button>
-      ) : (
-        <button type="button" onClick={onRestart}>
-          Ver de novo
-        </button>
-      )}
+      <button
+        type="button"
+        className={complete ? 'noe-next' : undefined}
+        // aria-disabled: continua alcançável pelo teclado.
+        aria-disabled={!complete}
+        onClick={complete ? onFinish : undefined}
+      >
+        Concluir fase ✓
+      </button>
     </nav>
   );
 }

@@ -15,13 +15,11 @@ import { Audio, Lines, Nav, type SceneViewProps } from './parts';
 import { useNarration } from './useNarration';
 
 /** O mapa: juntar a família, brincar de chamar os animais e entrar na arca. */
-export function MapView({
+export function GatherView({
   scene,
   position,
-  onExit,
-  onBack,
-  onNext,
-  onRestart,
+  onMap,
+  onFinish,
 }: SceneViewProps) {
   const map = scene.map!;
   const [lines, setLines] = useState(() => introLines(scene));
@@ -134,13 +132,7 @@ export function MapView({
           }}
         />
       </section>
-      <Nav
-        complete={closed}
-        onExit={onExit}
-        onBack={onBack}
-        onNext={onNext}
-        onRestart={onRestart}
-      />
+      <Nav complete={closed} onMap={onMap} onFinish={onFinish} />
     </div>
   );
 }

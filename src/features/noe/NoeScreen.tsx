@@ -2,45 +2,86 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { introLines, noeStory, tapLines } from '../../content/noe';
 import { NoeStage } from './NoeStage';
 import { useNarration } from './useNarration';
-import { MapView } from './MapView';
+import { GatherView } from './GatherView';
+import { LevelMap } from './LevelMap';
+import type { GameCommand } from '../../game/gameEvents';
+import {
+  loadNoeProgress,
+  saveNoeProgress,
+} from '../../services/progressService';
+import { useProfileStore } from '../../stores/profileStore';
 import { Audio, Lines, Nav, type SceneViewProps } from './parts';
 
 export function NoeScreen({ onExit }: { onExit: () => void }) {
-  const [index, setIndex] = useState(0);
-  const scene = noeStory.scenes[index];
-  const last = index === noeStory.scenes.length - 1;
+  const storage = useProfileStore((state) => state.storage);
+  const profileId = useProfileStore((state) => state.activeProfileId);
+  const [completed, setCompleted] = useState<number>();
+  const [phase, setPhase] = useState<number>();
+  // A fase que acabou de ser concluída: o mapa comemora e Noé anda dali.
+  const [finished, setFinished] = useState<number>();
 
-  const View = scene.map ? MapView : SceneView;
+  useEffect(() => {
+    if (storage === 'loading') return;
+    let cancelled = false;
+    void loadNoeProgress(profileId).then((value) => {
+      if (!cancelled) setCompleted(value);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [storage, profileId]);
+
+  function save(value: number) {
+    setCompleted(value);
+    void saveNoeProgress(profileId, value);
+  }
+
+  const scene = phase === undefined ? undefined : noeStory.scenes[phase];
+  const View = scene?.map ? GatherView : SceneView;
 
   return (
     <main className="noe-screen">
       <p className="draft-banner">Rascunho – aguardando revisão bíblica</p>
-      {/* A key zera o progresso e o desenho a cada troca de cena. */}
-      <View
-        key={scene.id}
-        scene={scene}
-        position={`${index + 1} de ${noeStory.scenes.length}`}
-        onExit={onExit}
-        onBack={index > 0 ? () => setIndex(index - 1) : undefined}
-        onNext={last ? undefined : () => setIndex(index + 1)}
-        onRestart={() => setIndex(0)}
-      />
+      {completed === undefined ? (
+        <p className="noe-waiting">Carregando…</p>
+      ) : scene ? (
+        // A key zera o progresso e o desenho a cada fase.
+        <View
+          key={scene.id}
+          scene={scene}
+          position={`${phase! + 1} de ${noeStory.scenes.length}`}
+          onMap={() => setPhase(undefined)}
+          onFinish={() => {
+            if (phase! + 1 > completed) save(phase! + 1);
+            setFinished(phase);
+            setPhase(undefined);
+          }}
+        />
+      ) : (
+        <LevelMap
+          completed={completed}
+          finished={finished}
+          onExit={onExit}
+          onPlay={(index) => {
+            setFinished(undefined);
+            setPhase(index);
+          }}
+          onRestart={() => {
+            setFinished(undefined);
+            save(0);
+          }}
+        />
+      )}
     </main>
   );
 }
 
-function SceneView({
-  scene,
-  position,
-  onExit,
-  onBack,
-  onNext,
-  onRestart,
-}: SceneViewProps) {
+function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
   const [found, setFound] = useState<string[]>([]);
   const foundRef = useRef<string[]>([]);
   const { play, stop, unavailable } = useNarration();
   const { activity } = scene;
+  const sendRef = useRef<((command: GameCommand) => void) | null>(null);
 
   const complete = !activity || found.length === activity.hotspots.length;
   const latest = activity?.hotspots.find((spot) => spot.id === found.at(-1));
@@ -67,7 +108,7 @@ function SceneView({
 
   return (
     <div className="noe-body">
-      <NoeStage scene={scene} onTap={tap} />
+      <NoeStage scene={scene} onTap={tap} sendRef={sendRef} />
       <section className="noe-panel">
         <h1>{scene.title}</h1>
         <p className="noe-reference">
@@ -77,43 +118,26 @@ function SceneView({
         {activity && found.length > 0 && !complete && (
           <p className="noe-hint">{activity.instruction}</p>
         )}
-        {activity && (
-          <p
-            className="noe-progress"
-            aria-label={`${found.length} de ${activity.hotspots.length}`}
-          >
-            {activity.hotspots.map((spot, i) => (
-              <span key={spot.id} aria-hidden="true">
-                {i < found.length ? '★' : '☆'}
-              </span>
-            ))}
-          </p>
+        {activity && !complete && (
+          <div className="noe-actions">
+            <p>
+              {found.length} de {activity.hotspots.length}
+            </p>
+            <button
+              type="button"
+              onClick={() => sendRef.current?.({ type: 'TAP_NEXT' })}
+            >
+              Ajudar
+            </button>
+          </div>
         )}
         <Audio
           unavailable={unavailable}
           onRepeat={() => play(lines)}
           onStop={stop}
         />
-        {!onNext && (
-          <details className="noe-parents">
-            <summary>Para o adulto</summary>
-            <p>
-              {noeStory.biblicalReferences.join(', ')} ·{' '}
-              {noeStory.theologicalTheme}
-            </p>
-            {noeStory.parentNotes.map((note) => (
-              <p key={note}>{note}</p>
-            ))}
-          </details>
-        )}
       </section>
-      <Nav
-        complete={complete}
-        onExit={onExit}
-        onBack={onBack}
-        onNext={onNext}
-        onRestart={onRestart}
-      />
+      <Nav complete={complete} onMap={onMap} onFinish={onFinish} />
     </div>
   );
 }

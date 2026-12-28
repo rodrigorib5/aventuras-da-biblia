@@ -313,9 +313,80 @@ export const callLines = (call: NoeCall): NarrationLine[] => [
 
 export const doorLine = (map: NoeMap) => narration('entrada-porta', map.door);
 
+/** Textos do mapa de fases. */
+export const levelMap = {
+  instruction: narration(
+    'mapa-instrucao',
+    'Toque em um número para jogar. Cada fase concluída abre o próximo lugar.',
+  ),
+  locked: narration(
+    'mapa-trancada',
+    'Este lugar ainda está fechado. Jogue a fase anterior primeiro.',
+  ),
+  giftLocked: narration(
+    'presente-fechado',
+    'Este presente ainda está fechado.',
+  ),
+};
+
+/** O nome de cada fase, falado no mapa. */
+export const phaseLine = (index: number) =>
+  narration(
+    `fase-${index + 1}`,
+    `Fase ${index + 1}. ${noeStory.scenes[index].title}.`,
+  );
+
+/** `sober`: partes sobre o juízo se concluem sem festa. */
+export const celebrations: { sober: boolean; text: string }[] = [
+  { sober: true, text: 'Você ouviu esta parte da história.' },
+  { sober: false, text: 'Muito bem! Você ajudou com a arca.' },
+  { sober: false, text: 'Muito bem! A família e os animais entraram na arca.' },
+  {
+    sober: true,
+    text: 'Você ouviu uma parte muito séria da história. Deus guardou quem estava na arca.',
+  },
+  { sober: false, text: 'Muito bem! A terra secou.' },
+  {
+    sober: false,
+    text: 'Você chegou ao fim da história. Deus é fiel e cumpre o que promete.',
+  },
+];
+
+export const celebrationLine = (index: number) =>
+  narration(`festa-${index + 1}`, celebrations[index].text);
+
+/** Lembranças fixas: sempre as mesmas, depois das mesmas fases. */
+export const gifts = [
+  {
+    id: 'folha' as const,
+    afterPhase: 5,
+    name: 'Folha de oliveira',
+    line: narration(
+      'presente-folha',
+      'Um presente: a folha de oliveira, como a que a pomba trouxe no bico.',
+    ),
+  },
+  {
+    id: 'arco' as const,
+    afterPhase: 6,
+    name: 'Arco-íris',
+    line: narration(
+      'presente-arco',
+      'Um presente: o arco nas nuvens, sinal da aliança de Deus.',
+    ),
+  },
+];
+
 /** Todos os trechos, para o gerador de áudio e para os testes. */
 export function allLines(): NarrationLine[] {
-  return noeStory.scenes.flatMap((scene: NoeScene) => {
+  const map = [
+    levelMap.instruction,
+    levelMap.locked,
+    levelMap.giftLocked,
+    ...noeStory.scenes.flatMap((_, i) => [phaseLine(i), celebrationLine(i)]),
+    ...gifts.map((gift) => gift.line),
+  ];
+  const scenes = noeStory.scenes.flatMap((scene: NoeScene) => {
     const { activity, map } = scene;
     return [
       ...introLines(scene),
@@ -332,4 +403,5 @@ export function allLines(): NarrationLine[] {
         : []),
     ];
   });
+  return [...map, ...scenes];
 }
