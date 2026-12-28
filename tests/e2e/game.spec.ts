@@ -111,42 +111,47 @@ test('o canvas continua encaixado depois de girar o aparelho', async ({
   await expect(status).toHaveText('Estrelas: 2');
 });
 
-test('sair durante o carregamento não duplica o canvas', async ({ page }) => {
-  let release!: () => void;
-  const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route(PHASER_CHUNK, async (route) => {
-    await held;
-    await route.continue();
+// page.route não vê o que o Service Worker atende: aqui ele fica bloqueado.
+test.describe('com o Service Worker bloqueado', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('sair durante o carregamento não duplica o canvas', async ({ page }) => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(PHASER_CHUNK, async (route) => {
+      await held;
+      await route.continue();
+    });
+    const play = page.getByRole('button', { name: 'Jogar' });
+
+    await page.goto('./');
+    await play.click();
+    await expect(page.getByText('Carregando')).toBeVisible();
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    release();
+    await play.click();
+
+    await expect(page.getByText('Carregando')).toHaveCount(0);
+    await expect(page.locator('canvas')).toHaveCount(1);
   });
-  const play = page.getByRole('button', { name: 'Jogar' });
 
-  await page.goto('./');
-  await play.click();
-  await expect(page.getByText('Carregando')).toBeVisible();
-  await page.getByRole('button', { name: 'Voltar' }).click();
-  release();
-  await play.click();
+  test('avisa quando o jogo não carrega e permite tentar de novo', async ({
+    page,
+  }) => {
+    await page.route(PHASER_CHUNK, (route) => route.abort());
+    const play = page.getByRole('button', { name: 'Jogar' });
 
-  await expect(page.getByText('Carregando')).toHaveCount(0);
-  await expect(page.locator('canvas')).toHaveCount(1);
-});
+    await page.goto('./');
+    await play.click();
+    await expect(page.getByRole('alert')).toHaveText(
+      'Não foi possível abrir o jogo. Volte e tente de novo.',
+    );
+    await expect(page.getByText('Carregando')).toHaveCount(0);
 
-test('avisa quando o jogo não carrega e permite tentar de novo', async ({
-  page,
-}) => {
-  await page.route(PHASER_CHUNK, (route) => route.abort());
-  const play = page.getByRole('button', { name: 'Jogar' });
-
-  await page.goto('./');
-  await play.click();
-  await expect(page.getByRole('alert')).toHaveText(
-    'Não foi possível abrir o jogo. Volte e tente de novo.',
-  );
-  await expect(page.getByText('Carregando')).toHaveCount(0);
-
-  await page.unroute(PHASER_CHUNK);
-  await page.getByRole('button', { name: 'Voltar' }).click();
-  await play.click();
-  await expect(page.locator('canvas')).toHaveCount(1);
-  await expect(page.getByText('Carregando')).toHaveCount(0);
+    await page.unroute(PHASER_CHUNK);
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    await play.click();
+    await expect(page.locator('canvas')).toHaveCount(1);
+    await expect(page.getByText('Carregando')).toHaveCount(0);
+  });
 });

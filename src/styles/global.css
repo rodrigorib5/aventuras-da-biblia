@@ -49,6 +49,11 @@ button:focus-visible {
   font-size: 2rem;
 }
 
+.offline-status {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
 .game-screen {
   display: flex;
   flex-direction: column;

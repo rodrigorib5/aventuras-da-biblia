@@ -12,8 +12,18 @@ export default defineConfig({
     baseURL: externalUrl ?? localUrl,
   },
   projects: [
-    { name: 'retrato', use: { ...devices['Pixel 7'] } },
-    { name: 'paisagem', use: { ...devices['Pixel 7 landscape'] } },
+    { name: 'retrato', use: { ...devices['Pixel 7'] }, testIgnore: 'pwa/**' },
+    {
+      name: 'paisagem',
+      use: { ...devices['Pixel 7 landscape'] },
+      testIgnore: 'pwa/**',
+    },
+    // Instalação e uso sem internet: não dependem da orientação.
+    {
+      name: 'pwa',
+      use: { ...devices['Pixel 7'] },
+      testMatch: 'pwa/**/*.spec.ts',
+    },
   ],
   // O servidor não gera o build: rode `npm run build` antes.
   webServer: externalUrl
