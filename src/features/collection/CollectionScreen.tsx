@@ -18,9 +18,9 @@ import type { ArtName } from '../../art/art';
 import { Art } from '../../ui/Art';
 import { BackIcon, CheckIcon, LockIcon } from '../../ui/icons';
 import { IconButton } from '../../ui/TopBar';
-import { EpisodeBar, Lines, SilentHint } from '../noe/parts';
-import { SoundToggle } from '../noe/SoundToggle';
-import { useNarration } from '../noe/useNarration';
+import { EpisodeBar, Lines, SilentHint } from '../episode/parts';
+import { SoundToggle } from '../episode/SoundToggle';
+import { useNarration } from '../episode/useNarration';
 
 const GIFT_ART: Record<Gift['id'], ArtName> = {
   arca: 'arca',

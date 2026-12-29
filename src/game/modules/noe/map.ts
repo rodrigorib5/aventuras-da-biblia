@@ -1,8 +1,17 @@
 import * as Phaser from 'phaser';
 import type { GameCommand } from '../../gameEvents';
-import { INK, animal, ark, art, cloud, person, step, type Animal } from './art';
+import {
+  INK,
+  animal,
+  ark,
+  art,
+  cloud,
+  person,
+  step,
+  type Animal,
+} from '../art';
 import type { MemberName } from '../../../art/art';
-import { NoeBase } from './base';
+import { NoeBase } from '../base';
 
 type Body = Phaser.GameObjects.Container;
 type Point = { x: number; y: number };

@@ -1,15 +1,15 @@
 import { lazy, useEffect, useState } from 'react';
 import { GameScreen } from '../features/game/GameScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
-import { unlockAudio } from '../features/noe/narrationPlayer';
+import { unlockAudio } from '../features/episode/narrationPlayer';
 import { ProfilesScreen } from '../features/profiles/ProfilesScreen';
 import { useBackLevel } from '../ui/useBackLevel';
 import { LazyScreen } from './LazyScreen';
 
 // Baixadas quando abertas, para a tela inicial abrir leve. O precache guarda os
 // arquivos delas: sem internet nada muda.
-const NoeScreen = lazy(async () => ({
-  default: (await import('../features/noe/NoeScreen')).NoeScreen,
+const EpisodeScreen = lazy(async () => ({
+  default: (await import('../features/episode/EpisodeScreen')).EpisodeScreen,
 }));
 const CollectionScreen = lazy(async () => ({
   default: (await import('../features/collection/CollectionScreen'))
@@ -69,7 +69,7 @@ export function App() {
   if (screen === 'profiles') return <ProfilesScreen onDone={goHome} />;
   if (screen !== 'home') {
     const content = {
-      noe: <NoeScreen onExit={goHome} />,
+      noe: <EpisodeScreen onExit={goHome} />,
       stories: <StoriesScreen onExit={goHome} onPlay={openWithSound('noe')} />,
       characters: <CharactersScreen onExit={goHome} />,
       collection: <CollectionScreen onExit={goHome} />,

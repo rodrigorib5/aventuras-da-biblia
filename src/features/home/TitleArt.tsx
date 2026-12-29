@@ -1,5 +1,5 @@
 /** A cena de abertura: arco-íris, arca, Noé e alguns animais. */
-import { Sprite } from '../noe/mapArt';
+import { Sprite } from '../episode/mapArt';
 
 export function TitleArt() {
   return (

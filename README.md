@@ -177,7 +177,7 @@ o app. Começam ligadas, e "Apagar todos os dados" as liga de novo.
 - **Narração:** a voz que conta a história. Desligada, nada é lido, os botões de
   ouvir somem e o texto continua na tela para o adulto ler.
 - **Música:** uma melodia original, calculada no próprio aparelho
-  ([music.ts](src/features/noe/music.ts)); não há arquivo nem música de
+  ([music.ts](src/features/episode/music.ts)); não há arquivo nem música de
   terceiros. Toca no mapa e nas fases alegres, mais baixa enquanto a voz fala, e
   cala nas partes sobre o juízo (fases 1 e 4: cena, desafio e cartão).
 - **Efeitos:** os sons dos bichos.
@@ -219,7 +219,7 @@ tem o desenho, o nome falado e o nome para o leitor de tela. Duas cartas
 diferentes viram de volta depois de um segundo e meio, ou já no próximo toque;
 depois de dois erros seguidos, o par da carta aberta fica destacado. Não há
 tempo, vidas nem pontos. Só o sorteio das cartas é aleatório
-([memoryLogic.ts](src/features/noe/memoryLogic.ts)).
+([memoryLogic.ts](src/features/episode/memoryLogic.ts)).
 
 Ele fica na saída da arca (Gênesis 8.15–19), e não na fase dos animais, para o
 dilúvio não virar uma coleta de bichos.

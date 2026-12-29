@@ -1,8 +1,8 @@
 import * as Phaser from 'phaser';
 import type { NoeSceneId } from '../../../content/noe';
 import type { EmitGameEvent } from '../../gameEvents';
-import { art, ark, cloud, dove, person, sky } from './art';
-import { NoeBase } from './base';
+import { art, ark, cloud, dove, person, sky } from '../art';
+import { NoeBase } from '../base';
 import { MapScene } from './map';
 
 class GodSawScene extends NoeBase {

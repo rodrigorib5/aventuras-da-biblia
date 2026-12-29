@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { musicSamples } from '../../src/features/noe/music.ts';
+import { musicSamples } from '../../src/features/episode/music.ts';
 
 describe('musicSamples', () => {
   const rate = 22050;

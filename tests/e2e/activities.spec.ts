@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { passAdultGate } from './adult';
 import { gifts, noeStory } from '../../src/content/noe';
-import { PIECES } from '../../src/features/noe/puzzleLogic';
+import { PIECES } from '../../src/features/episode/puzzleLogic';
 import {
   answerQuiz,
   card,

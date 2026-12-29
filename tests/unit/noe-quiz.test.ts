@@ -7,7 +7,7 @@ import {
   revealed,
   solved,
   START,
-} from '../../src/features/noe/quizLogic';
+} from '../../src/features/episode/quizLogic';
 
 describe('dados dos desafios', () => {
   it('há de 1 a 3 desafios por fase', () => {

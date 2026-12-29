@@ -5,7 +5,7 @@ import {
   revealedSlot,
   START,
   type PuzzleState,
-} from '../../src/features/noe/puzzleLogic';
+} from '../../src/features/episode/puzzleLogic';
 
 const wrong = (state: PuzzleState) =>
   PIECES.slice(state.placed + 1).find((slot) => slot !== PIECES[state.placed])!;

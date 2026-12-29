@@ -11,9 +11,9 @@ import {
 import { initSound } from '../../stores/soundStore';
 import { BackIcon } from '../../ui/icons';
 import { IconButton } from '../../ui/TopBar';
-import { EpisodeBar, SilentHint } from '../noe/parts';
-import { SoundToggle } from '../noe/SoundToggle';
-import { useNarration } from '../noe/useNarration';
+import { EpisodeBar, SilentHint } from '../episode/parts';
+import { SoundToggle } from '../episode/SoundToggle';
+import { useNarration } from '../episode/useNarration';
 
 const drawing = (inner: string) =>
   `data:image/svg+xml,${encodeURIComponent(svgFile(inner))}`;

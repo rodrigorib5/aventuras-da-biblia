@@ -11,7 +11,7 @@ import {
 import type { GameCommand } from '../../game/gameEvents';
 import { Art } from '../../ui/Art';
 import { playAnimalSound } from './animalSounds';
-import { NoeStage } from './NoeStage';
+import { SceneStage } from './SceneStage';
 import {
   Lines,
   Nav,
@@ -126,7 +126,7 @@ export function GatherView({
         onRepeat={() => say(lines, closed)}
       />
       <div className="noe-body">
-        <NoeStage
+        <SceneStage
           scene={scene}
           onTap={join}
           onDoorClosed={close}

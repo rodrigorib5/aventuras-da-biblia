@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { noeStory } from '../../src/content/noe';
 import { questionsOf } from '../../src/content/noe-quiz';
-import { PIECES } from '../../src/features/noe/puzzleLogic';
+import { PIECES } from '../../src/features/episode/puzzleLogic';
 
 /** A cena de teste do motor não está no menu: abre pelo endereço. */
 export async function openEngine(page: Page): Promise<void> {

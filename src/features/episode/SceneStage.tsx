@@ -3,7 +3,7 @@ import type { NoeScene } from '../../content/noe';
 import type { GameHandle } from '../../game/adapters/gameAdapter';
 import type { GameCommand, GameEvent } from '../../game/gameEvents';
 
-interface NoeStageProps {
+interface SceneStageProps {
   scene: NoeScene;
   onTap: (id: string) => void;
   onDoorClosed?: () => void;
@@ -16,14 +16,14 @@ interface NoeStageProps {
 }
 
 /** O desenho de uma cena. Quem usa troca de cena mudando a `key`. */
-export function NoeStage({
+export function SceneStage({
   scene,
   onTap,
   onDoorClosed,
   onReady,
   onFail,
   sendRef,
-}: NoeStageProps) {
+}: SceneStageProps) {
   const areaRef = useRef<HTMLDivElement>(null);
   const tapRef = useRef(onTap);
   const doorRef = useRef(onDoorClosed);

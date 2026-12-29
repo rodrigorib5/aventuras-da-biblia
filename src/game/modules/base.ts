@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
-import type { NoeSceneId } from '../../../content/noe';
-import type { EmitGameEvent, GameCommand } from '../../gameEvents';
+import type { NoeSceneId } from '../../content/noe';
+import type { EmitGameEvent, GameCommand } from '../gameEvents';
 import { art, hill, loadArt } from './art';
 
 // No quadrado do desenho "mao", de 0 a 1: a ponta do dedo e o meio da mão.

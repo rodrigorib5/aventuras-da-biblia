@@ -12,7 +12,7 @@ import { MemoryView } from './MemoryView';
 import { PuzzleView } from './PuzzleView';
 import { QuizView } from './QuizView';
 import { useFitText } from './useFitText';
-import { NoeStage } from './NoeStage';
+import { SceneStage } from './SceneStage';
 import { useNarration } from './useNarration';
 import { useMusic } from './useMusic';
 import { GatherView } from './GatherView';
@@ -42,7 +42,7 @@ import { IconButton } from '../../ui/TopBar';
 import { BackIcon } from '../../ui/icons';
 import { useBackLevel } from '../../ui/useBackLevel';
 
-export function NoeScreen({ onExit }: { onExit: () => void }) {
+export function EpisodeScreen({ onExit }: { onExit: () => void }) {
   const storage = useProfileStore((state) => state.storage);
   const profileId = useProfileStore((state) => state.activeProfileId);
   const [completed, setCompleted] = useState<number>();
@@ -258,7 +258,7 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
         onRepeat={() => aloud(lines, complete)}
       />
       <div className="noe-body">
-        <NoeStage
+        <SceneStage
           scene={scene}
           onTap={tap}
           onReady={onReady}

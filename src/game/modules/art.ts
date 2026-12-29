@@ -7,7 +7,7 @@ import {
   svgFile,
   type ArtName,
   type MemberName,
-} from '../../../art/art';
+} from '../../art/art';
 
 export const INK = 0x1d2050;
 

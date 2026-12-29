@@ -7,7 +7,7 @@ import {
   flip,
   hinted,
   type MemoryState,
-} from '../../src/features/noe/memoryLogic';
+} from '../../src/features/episode/memoryLogic';
 
 /** Um baralho conhecido: os pares ficam em 0 e 3, 1 e 4, 2 e 5. */
 const START: MemoryState = {
