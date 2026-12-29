@@ -57,6 +57,15 @@ export const cardNames = {
 
 export type CardId = keyof typeof cardNames;
 
+/** Uma pessoa da história, para a criança conhecer. */
+export interface NoeCharacter {
+  id: 'noe' | 'esposa' | 'sem' | 'cam' | 'jafe' | 'esposas';
+  name: string;
+  /** Lido e narrado. Paráfrase do que as referências dizem. */
+  say: string;
+  references: string[];
+}
+
 export interface NoeScene {
   id: NoeSceneId;
   title: string;
@@ -82,28 +91,43 @@ export const noeStory = {
   contentVersion: 1,
   period: 'Os primeiros tempos, antes de Abraão (Gênesis 1–11)',
   characters: [
-    { name: 'Noé', references: ['Gênesis 6.8–9', 'Hebreus 11.7'] },
     {
-      name: 'A esposa de Noé (o texto não diz o nome)',
-      references: ['Gênesis 6.18', 'Gênesis 7.13'],
+      id: 'noe',
+      name: 'Noé',
+      say: 'Noé encontrou graça diante do Senhor. Ele andava com Deus e fez a arca como Deus mandou.',
+      references: ['Gênesis 6.8–9, 22', 'Hebreus 11.7'],
     },
     {
+      id: 'esposa',
+      name: 'A esposa de Noé',
+      say: 'A esposa de Noé. Ela entrou na arca com a família. A Bíblia não diz o nome dela.',
+      references: ['Gênesis 6.18', 'Gênesis 7.7, 13'],
+    },
+    {
+      id: 'sem',
       name: 'Sem, filho de Noé',
-      references: ['Gênesis 6.10', 'Gênesis 7.13'],
+      say: 'Sem, filho de Noé. Ele entrou na arca com sua esposa. Muito tempo depois, Jesus nasceu da família de Sem.',
+      references: ['Gênesis 6.10', 'Gênesis 7.13', 'Lucas 3.23, 36'],
     },
     {
+      id: 'cam',
       name: 'Cam, filho de Noé',
+      say: 'Cam, filho de Noé. Ele entrou na arca com sua esposa.',
       references: ['Gênesis 6.10', 'Gênesis 7.13'],
     },
     {
+      id: 'jafe',
       name: 'Jafé, filho de Noé',
+      say: 'Jafé, filho de Noé. Ele entrou na arca com sua esposa.',
       references: ['Gênesis 6.10', 'Gênesis 7.13'],
     },
     {
-      name: 'As esposas de Sem, Cam e Jafé (o texto não diz os nomes)',
+      id: 'esposas',
+      name: 'As esposas de Sem, Cam e Jafé',
+      say: 'As esposas de Sem, Cam e Jafé. Elas também entraram na arca. A Bíblia não diz os nomes delas.',
       references: ['Gênesis 6.18', 'Gênesis 7.13'],
     },
-  ],
+  ] satisfies NoeCharacter[] as NoeCharacter[],
   biblicalReferences: ['Gênesis 6–9'],
   summary:
     'Deus viu que a maldade das pessoas era grande e que a terra estava cheia de violência, e trouxe o seu juízo sobre o pecado (Gênesis 6.5–13). Noé encontrou graça diante do Senhor (6.8). Deus mandou Noé fazer uma arca para a sua família e os animais (6.14–22). Veio o dilúvio, e quem ficou fora da arca morreu (7.21–23). Deus se lembrou de Noé e de quem estava com ele na arca, e as águas começaram a baixar (8.1). Fora da arca, Noé construiu um altar, e Deus fez uma aliança: não haverá outro dilúvio para destruir a terra (8.20 – 9.17).',
@@ -540,6 +564,24 @@ export const closedGiftLine = (gift: Gift) =>
     `Este presente ainda está fechado. Ele abre na fase ${gift.phase}.`,
   );
 
+/** Ao abrir "Histórias". */
+export const storyLine = narration(
+  'historia-noe',
+  'Noé e a arca. Deus julgou o pecado, mostrou graça a Noé e cumpriu o que prometeu.',
+);
+
+/** Ao abrir "Pessoas". */
+export const peopleLine = narration(
+  'pessoas-instrucao',
+  'Estas são as pessoas da história de Noé. Toque em cada uma para conhecer.',
+);
+
+export const characterLine = (id: string) =>
+  narration(
+    `pessoa-${id}`,
+    noeStory.characters.find((person) => person.id === id)!.say,
+  );
+
 /** Todos os trechos, para o gerador de áudio e para os testes. */
 export function allLines(): NarrationLine[] {
   const map = [
@@ -551,6 +593,9 @@ export function allLines(): NarrationLine[] {
     ...gifts.map((gift) => gift.line),
     ...(Object.keys(cardNames) as CardId[]).map(cardLine),
     collectionLine,
+    storyLine,
+    peopleLine,
+    ...noeStory.characters.map((person) => characterLine(person.id)),
     // Dois presentes da mesma fase dizem a mesma frase, em um só arquivo.
     ...new Map(
       gifts.map(closedGiftLine).map((line) => [line.id, line]),

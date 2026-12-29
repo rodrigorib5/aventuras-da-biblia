@@ -8,7 +8,7 @@ Os desenhos e a voz só aparecem no app: <https://rodrigorib5.github.io/aventura
 
 ## 1. Estado e código do texto
 
-- **Código deste texto:** `c3fe726cc64b`
+- **Código deste texto:** `e7877ac21671`
 - **Estado:** fica registrado no arquivo `src/content/noe-review.ts`. Enquanto não for `approved` (aprovado) ou `published` (publicado), o app mostra "Rascunho – aguardando revisão bíblica".
 
 ## 2. O que conferir
@@ -32,12 +32,21 @@ Os desenhos e a voz só aparecem no app: <https://rodrigorib5.github.io/aventura
 
 ### Personagens
 
-- **Noé:** Gênesis 6.8–9; Hebreus 11.7
-- **A esposa de Noé (o texto não diz o nome):** Gênesis 6.18; Gênesis 7.13
-- **Sem, filho de Noé:** Gênesis 6.10; Gênesis 7.13
-- **Cam, filho de Noé:** Gênesis 6.10; Gênesis 7.13
-- **Jafé, filho de Noé:** Gênesis 6.10; Gênesis 7.13
-- **As esposas de Sem, Cam e Jafé (o texto não diz os nomes):** Gênesis 6.18; Gênesis 7.13
+Cada descrição é escrita e narrada na tela "Pessoas".
+
+- **Noé:** Noé encontrou graça diante do Senhor. Ele andava com Deus e fez a arca como Deus mandou. (Gênesis 6.8–9, 22; Hebreus 11.7)
+- **A esposa de Noé:** A esposa de Noé. Ela entrou na arca com a família. A Bíblia não diz o nome dela. (Gênesis 6.18; Gênesis 7.7, 13)
+- **Sem, filho de Noé:** Sem, filho de Noé. Ele entrou na arca com sua esposa. Muito tempo depois, Jesus nasceu da família de Sem. (Gênesis 6.10; Gênesis 7.13; Lucas 3.23, 36)
+- **Cam, filho de Noé:** Cam, filho de Noé. Ele entrou na arca com sua esposa. (Gênesis 6.10; Gênesis 7.13)
+- **Jafé, filho de Noé:** Jafé, filho de Noé. Ele entrou na arca com sua esposa. (Gênesis 6.10; Gênesis 7.13)
+- **As esposas de Sem, Cam e Jafé:** As esposas de Sem, Cam e Jafé. Elas também entraram na arca. A Bíblia não diz os nomes delas. (Gênesis 6.18; Gênesis 7.13)
+
+**Confira a ligação de Sem com Jesus:** a descrição de Sem diz que Jesus nasceu da família dele (Lucas 3.23, 36).
+
+### Telas "Histórias" e "Pessoas"
+
+- Ao abrir "Histórias": Noé e a arca. Deus julgou o pecado, mostrou graça a Noé e cumpriu o que prometeu. (Gênesis 6–9)
+- Ao abrir "Pessoas": Estas são as pessoas da história de Noé. Toque em cada uma para conhecer.
 
 ### Vocabulário para a criança
 
@@ -323,7 +332,7 @@ Para registrar a aprovação:
    editorialStatus: 'approved',
    reviewer: 'nome do revisor',
    approvedAt: 'AAAA-MM-DD',
-   textCode: 'c3fe726cc64b',
+   textCode: 'e7877ac21671',
    ```
 
 3. Grave com o botão "Commit changes", direto na `main`.

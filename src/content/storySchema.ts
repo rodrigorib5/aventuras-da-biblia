@@ -22,7 +22,12 @@ export interface Story {
   id: string;
   title: string;
   period: string;
-  characters: { name: string; references: string[] }[];
+  characters: {
+    id: string;
+    name: string;
+    say: string;
+    references: string[];
+  }[];
   biblicalReferences: string[];
   summary: string;
   learningGoal: string;
@@ -131,7 +136,7 @@ export function storyProblems(value: unknown, textCode: string): string[] {
   lines(story, '', 'parentNotes');
   lines(story, '', 'sensitivityNotes');
   for (const [person, path] of list(story, '', 'characters')) {
-    texts(person, `${path}.`, ['name']);
+    texts(person, `${path}.`, ['id', 'name', 'say']);
     lines(person, `${path}.`, 'references');
   }
   for (const [entry, path] of list(story, '', 'vocabulary')) {

@@ -14,6 +14,13 @@ const CollectionScreen = lazy(async () => ({
   default: (await import('../features/collection/CollectionScreen'))
     .CollectionScreen,
 }));
+const StoriesScreen = lazy(async () => ({
+  default: (await import('../features/stories/StoriesScreen')).StoriesScreen,
+}));
+const CharactersScreen = lazy(async () => ({
+  default: (await import('../features/characters/CharactersScreen'))
+    .CharactersScreen,
+}));
 const ParentsScreen = lazy(async () => ({
   default: (await import('../features/parents/ParentsScreen')).ParentsScreen,
 }));
@@ -23,7 +30,14 @@ const ENGINE_TEST = '#teste-motor';
 
 export function App() {
   const [screen, setScreen] = useState<
-    'home' | 'game' | 'noe' | 'collection' | 'profiles' | 'parents'
+    | 'home'
+    | 'game'
+    | 'noe'
+    | 'stories'
+    | 'characters'
+    | 'collection'
+    | 'profiles'
+    | 'parents'
   >(() => (location.hash === ENGINE_TEST ? 'game' : 'home'));
   const goHome = () => {
     if (location.hash) history.replaceState(null, '', location.pathname);
@@ -38,29 +52,35 @@ export function App() {
     return () => removeEventListener('hashchange', follow);
   }, []);
 
+  // O áudio precisa ser liberado dentro do toque, antes de a tela carregar.
+  const openWithSound =
+    (next: 'noe' | 'stories' | 'characters' | 'collection') => () => {
+      unlockAudio();
+      setScreen(next);
+    };
+
   if (screen === 'game') return <GameScreen onExit={goHome} />;
   if (screen === 'profiles') return <ProfilesScreen onDone={goHome} />;
   if (screen !== 'home') {
-    const Screen = {
-      noe: NoeScreen,
-      collection: CollectionScreen,
-      parents: ParentsScreen,
+    const content = {
+      noe: <NoeScreen onExit={goHome} />,
+      stories: <StoriesScreen onExit={goHome} onPlay={openWithSound('noe')} />,
+      characters: <CharactersScreen onExit={goHome} />,
+      collection: <CollectionScreen onExit={goHome} />,
+      parents: <ParentsScreen onExit={goHome} />,
     }[screen];
     return (
       // A key recomeça a proteção contra falha a cada tela.
       <LazyScreen key={screen} onExit={goHome}>
-        <Screen onExit={goHome} />
+        {content}
       </LazyScreen>
     );
   }
-  // O áudio precisa ser liberado dentro do toque, antes de a tela carregar.
-  const openWithSound = (next: 'noe' | 'collection') => () => {
-    unlockAudio();
-    setScreen(next);
-  };
   return (
     <HomeScreen
       onPlay={openWithSound('noe')}
+      onStories={openWithSound('stories')}
+      onCharacters={openWithSound('characters')}
       onCollection={openWithSound('collection')}
       onProfiles={() => setScreen('profiles')}
       onParents={() => setScreen('parents')}

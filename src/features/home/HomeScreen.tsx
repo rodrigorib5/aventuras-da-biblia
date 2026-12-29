@@ -16,6 +16,8 @@ import { StorageWarning } from '../profiles/StorageWarning';
 
 interface HomeScreenProps {
   onPlay: () => void;
+  onStories: () => void;
+  onCharacters: () => void;
   onCollection: () => void;
   onProfiles: () => void;
   onParents: () => void;
@@ -23,6 +25,8 @@ interface HomeScreenProps {
 
 export function HomeScreen({
   onPlay,
+  onStories,
+  onCharacters,
   onCollection,
   onProfiles,
   onParents,
@@ -87,12 +91,26 @@ export function HomeScreen({
         <PlayIcon />
         Jogar
       </button>
-      <nav className="home-shortcuts" aria-label="Lembranças">
+      <nav className="home-shortcuts" aria-label="Conhecer e lembrar">
         {/* Deitado e baixo, só o desenho: o nome continua no aria-label. */}
-        <button type="button" aria-label="Presentes" onClick={onCollection}>
-          <Art name="presente" />
-          <span>Presentes</span>
-        </button>
+        {(
+          [
+            ['Histórias', 'arca', onStories],
+            ['Pessoas', 'pessoas3', onCharacters],
+            ['Presentes', 'presente', onCollection],
+          ] as const
+        ).map(([name, art, open]) => (
+          <button
+            key={name}
+            type="button"
+            aria-label={name}
+            data-art={art}
+            onClick={open}
+          >
+            <Art name={art} />
+            <span>{name}</span>
+          </button>
+        ))}
       </nav>
 
       {/* Coisas de adulto: pequenas e no rodapé. */}

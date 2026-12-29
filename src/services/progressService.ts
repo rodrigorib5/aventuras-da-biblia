@@ -172,6 +172,38 @@ export async function saveNoeActivity(
   }
 }
 
+/** O que há no aparelho sobre um perfil. */
+export interface NoeState {
+  /** Há registro de progresso: o episódio já foi aberto. */
+  started: boolean;
+  completed: number;
+  activities: string[];
+}
+
+/** Os dois registros de um perfil, sem gravar nada. undefined: o aparelho não respondeu. */
+export async function loadNoeState(
+  profileId: string | null,
+): Promise<NoeState | undefined> {
+  try {
+    return await withTimeout(
+      openDb().then(async (db) => {
+        const [progress, done] = await Promise.all([
+          db.settings.get(progressKey(profileId)),
+          db.settings.get(activitiesKey(profileId)),
+        ]);
+        return {
+          started: progress !== undefined,
+          completed: parseProgress(progress?.value),
+          activities: parseActivities(done?.value),
+        };
+      }),
+    );
+  } catch (error) {
+    console.warn(error);
+    return undefined;
+  }
+}
+
 /** O único caminho que volta o mapa a zero; leva junto as atividades. */
 export async function restartNoeProgress(
   profileId: string | null,

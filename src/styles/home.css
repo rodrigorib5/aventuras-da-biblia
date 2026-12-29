@@ -154,6 +154,11 @@
   height: 40px;
 }
 
+/* As três cabeças vêm pequenas dentro do desenho. */
+.home-shortcuts [data-art='pessoas3'] .art {
+  scale: 1.35;
+}
+
 /* Com o aviso de armazenamento, a página cresce e rola: nada fica cortado. */
 .home-screen:has(.storage-warning) {
   height: auto;
