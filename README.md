@@ -399,13 +399,13 @@ O workflow [deploy.yml](.github/workflows/deploy.yml) roda em cada push na
 
 1. `check`: `npm ci` e `npm run check`; guarda o `dist/` como o artefato
    `github-pages`.
-2. `e2e`: em quatro partes paralelas, baixa esse artefato e roda
+2. `e2e`: em seis partes paralelas, baixa esse artefato e roda
    `npm run test:e2e -- --shard=N/4`, com limite de 20 minutos cada.
 3. `browsers`: baixa o mesmo artefato e roda `npm run test:browsers`, o fluxo
    principal no Firefox e no WebKit, com limite de 15 minutos.
 4. `deploy`: publica no GitHub Pages o mesmo `dist/` testado. Só roda na `main`
-   e só se o `check`, as quatro partes e o `browsers` passarem.
-5. `smoke`: também em quatro partes, espera o endereço público mostrar a versão do
+   e só se o `check`, as seis partes e o `browsers` passarem.
+5. `smoke`: também em seis partes, espera o endereço público mostrar a versão do
    commit (até 10 minutos) e roda o `npm run test:e2e` contra ele.
 
 O resumo de cada execução mostra os tamanhos comparados ao orçamento.
