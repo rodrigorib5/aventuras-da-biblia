@@ -83,6 +83,8 @@ export class MapScene extends NoeBase {
   }
 
   update(time: number, delta: number): void {
+    // Se create falhou, o laço continua: não há o que mover.
+    if (!this.noah) return;
     // Andar é a brincadeira: vale também com "reduzir movimento".
     const distance = 0.42 * delta;
     this.report();

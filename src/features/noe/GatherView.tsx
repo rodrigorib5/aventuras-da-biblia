@@ -38,6 +38,9 @@ export function GatherView({
   const sendRef = useRef<((command: GameCommand) => void) | null>(null);
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
+  // Sem o desenho, os botões fazem o que a cena faria.
+  const [failed, setFailed] = useState(false);
+  const onFail = useCallback(() => setFailed(true), []);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const narration = useNarration();
   const { play, stop, unavailable } = narration;
@@ -75,13 +78,25 @@ export function GatherView({
     say([doorLine(map)]);
   }, [map, say]);
 
+  function gather() {
+    if (!failed) return sendRef.current?.({ type: 'GATHER_NEXT' });
+    const next = map.family.find(
+      (member) => !joinedRef.current.includes(member.id),
+    );
+    if (next) join(next.id);
+  }
+
   function call(animal: NoeCall) {
-    if (!sendRef.current || calledRef.current.includes(animal.id)) return;
+    if (!sendRef.current && !failed) return;
+    if (calledRef.current.includes(animal.id)) return;
     calledRef.current = [...calledRef.current, animal.id];
     setCalled(calledRef.current);
-    sendRef.current({ type: 'CALL_ANIMAL', id: animal.id });
+    sendRef.current?.({ type: 'CALL_ANIMAL', id: animal.id });
     stop();
-    const next = callLines(animal);
+    // Sem a cena não há porta a fechar: o último chamado já a conta.
+    const last = failed && calledRef.current.length === map.calls.length;
+    const next = [...callLines(animal), ...(last ? [doorLine(map)] : [])];
+    if (last) setClosed(true);
     setLines(next);
     clearTimeout(timer.current);
     // Primeiro o som do bicho, depois a voz; sem o som, a voz vem na hora.
@@ -104,6 +119,7 @@ export function GatherView({
           onTap={join}
           onDoorClosed={close}
           onReady={onReady}
+          onFail={onFail}
           sendRef={sendRef}
         />
         <section className="noe-panel" ref={panelRef}>
@@ -134,14 +150,10 @@ export function GatherView({
               ))}
             </div>
           )}
-          {ready && !gathered && (
+          {(ready || failed) && !gathered && (
             <div className="noe-actions">
               <p>Família: {joined.length + 1} de 8</p>
-              <button
-                type="button"
-                className="button-primary"
-                onClick={() => sendRef.current?.({ type: 'GATHER_NEXT' })}
-              >
+              <button type="button" className="button-primary" onClick={gather}>
                 Buscar a família
               </button>
             </div>

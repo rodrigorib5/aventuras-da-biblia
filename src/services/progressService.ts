@@ -57,6 +57,26 @@ export async function loadNoeProgress(
   }
 }
 
+/**
+ * Registra que o episódio foi aberto neste perfil (FR-014, FR-041). No
+ * aparelho: sem registro é não iniciado, de 0 a 5 é iniciado e 6 é concluído.
+ * Só grava quando a chave não existe: nenhum valor é tocado. A memória da
+ * sessão não muda.
+ */
+export async function startNoe(profileId: string | null): Promise<void> {
+  const key = progressKey(profileId);
+  try {
+    const db = await openDb();
+    await db.transaction('rw', db.settings, async () => {
+      if (!(await db.settings.get(key))) {
+        await db.settings.put({ key, value: '0' });
+      }
+    });
+  } catch (error) {
+    console.warn(error);
+  }
+}
+
 /** Nunca diminui o que está gravado, mesmo que a leitura tenha falhado. */
 export async function saveNoeProgress(
   profileId: string | null,

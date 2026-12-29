@@ -18,6 +18,7 @@ import {
   loadNoeProgress,
   restartNoeProgress,
   saveNoeProgress,
+  startNoe,
 } from '../../services/progressService';
 import { useProfileStore } from '../../stores/profileStore';
 import { initSound } from '../../stores/soundStore';
@@ -114,6 +115,7 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
           onExit={onExit}
           onProceed={() => setFinished(undefined)}
           onPlay={(index) => {
+            void startNoe(profileId);
             setFinished(undefined);
             setPhase(index);
           }}
@@ -137,6 +139,9 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
   const sendRef = useRef<((command: GameCommand) => void) | null>(null);
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
+  // Sem o desenho, "Ajudar" conta o próximo alvo direto pelos dados.
+  const [failed, setFailed] = useState(false);
+  const onFail = useCallback(() => setFailed(true), []);
 
   const complete = !activity || found.length === activity.hotspots.length;
   const latest = activity?.hotspots.find((spot) => spot.id === found.at(-1));
@@ -162,6 +167,14 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
     [scene, activity, play],
   );
 
+  function help() {
+    if (!failed) return sendRef.current?.({ type: 'TAP_NEXT' });
+    const next = activity?.hotspots.find(
+      (spot) => !foundRef.current.includes(spot.id),
+    );
+    if (next) tap(next.id);
+  }
+
   return (
     <>
       <SceneHeader
@@ -175,6 +188,7 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
           scene={scene}
           onTap={tap}
           onReady={onReady}
+          onFail={onFail}
           sendRef={sendRef}
         />
         <section className="noe-panel" ref={panelRef}>
@@ -188,16 +202,12 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
           <SilentHint show={unavailable} />
         </section>
         <div className="noe-footer">
-          {ready && activity && !complete && (
+          {(ready || failed) && activity && !complete && (
             <div className="noe-actions">
               <p>
                 {found.length} de {activity.hotspots.length}
               </p>
-              <button
-                type="button"
-                className="button-primary"
-                onClick={() => sendRef.current?.({ type: 'TAP_NEXT' })}
-              >
+              <button type="button" className="button-primary" onClick={help}>
                 Ajudar
               </button>
             </div>

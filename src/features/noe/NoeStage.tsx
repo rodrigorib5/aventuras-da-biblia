@@ -9,6 +9,8 @@ interface NoeStageProps {
   onDoorClosed?: () => void;
   /** A cena já aceita pedidos (os botões só aparecem depois). */
   onReady: () => void;
+  /** O desenho não abriu: a fase segue só com texto, voz e botões. */
+  onFail: () => void;
   /** Recebe a função que manda pedidos à cena, quando ela está pronta. */
   sendRef?: RefObject<((command: GameCommand) => void) | null>;
 }
@@ -19,12 +21,14 @@ export function NoeStage({
   onTap,
   onDoorClosed,
   onReady,
+  onFail,
   sendRef,
 }: NoeStageProps) {
   const areaRef = useRef<HTMLDivElement>(null);
   const tapRef = useRef(onTap);
   const doorRef = useRef(onDoorClosed);
   const readyRef = useRef(onReady);
+  const failRef = useRef(onFail);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>(
     'loading',
   );
@@ -32,11 +36,21 @@ export function NoeStage({
   useEffect(() => {
     tapRef.current = onTap;
     doorRef.current = onDoorClosed;
-  }, [onTap, onDoorClosed]);
+    failRef.current = onFail;
+  }, [onTap, onDoorClosed, onFail]);
 
   useEffect(() => {
     let cancelled = false;
+    let failed = false;
     let handle: GameHandle | undefined;
+
+    // Com o desenho quebrado não há para quem mandar pedidos.
+    function fail() {
+      failed = true;
+      if (sendRef) sendRef.current = null;
+      setLoadState('failed');
+      failRef.current();
+    }
 
     function handleEvent(event: GameEvent) {
       if (event.type === 'SCENE_READY') {
@@ -45,7 +59,7 @@ export function NoeStage({
         readyRef.current();
       }
       if (event.type === 'DOOR_CLOSED') doorRef.current?.();
-      if (event.type === 'SCENE_FAILED') setLoadState('failed');
+      if (event.type === 'SCENE_FAILED') fail();
       if (event.type === 'HOTSPOT_TAPPED') tapRef.current(event.id);
     }
 
@@ -56,13 +70,13 @@ export function NoeStage({
       ]);
       if (cancelled) return;
       handle = startGame(areaRef.current!, noeModule(scene.id), handleEvent);
-      // A cena pode ficar pronta antes de startGame devolver o handle.
-      if (sendRef) sendRef.current = handle.send;
+      // A cena pode ficar pronta, ou falhar, antes de startGame devolver o handle.
+      if (sendRef && !failed) sendRef.current = handle.send;
     }
 
     open().catch((error: unknown) => {
       console.error(error);
-      if (!cancelled) setLoadState('failed');
+      if (!cancelled) fail();
     });
 
     return () => {
