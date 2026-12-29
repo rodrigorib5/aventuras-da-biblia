@@ -10,11 +10,11 @@ import {
 } from '../../content/noe';
 import { fitLayout, LANDSCAPE, PORTRAIT, pathData, pointAt } from './levelPath';
 import { AdultIcon, BackIcon, CheckIcon, LockIcon } from '../../ui/icons';
-import { IconButton, TopBar } from '../../ui/TopBar';
+import { IconButton } from '../../ui/TopBar';
 import { SoundToggle } from './SoundToggle';
 import { Sprite } from './mapArt';
 import { Art } from '../../ui/Art';
-import { DRAFT_NOTE, Lines, SilentHint } from './parts';
+import { EpisodeBar, Lines, SilentHint } from './parts';
 import { useNarration } from './useNarration';
 import { AdultGate } from '../parents/AdultGate';
 import { ConfirmAction } from '../../ui/ConfirmAction';
@@ -158,10 +158,9 @@ export function LevelMap({
   return (
     <div className="level">
       {/* inert: com o cartão aberto, só ele recebe toques e o teclado. */}
-      <TopBar
+      <EpisodeBar
         inert={dialog}
         title="Noé e a arca"
-        note={DRAFT_NOTE}
         start={
           <IconButton label="Início" onClick={onExit}>
             <BackIcon />

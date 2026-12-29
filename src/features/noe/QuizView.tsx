@@ -9,8 +9,8 @@ import {
 } from '../../content/noe-quiz';
 import { Art } from '../../ui/Art';
 import { BackIcon, CheckIcon } from '../../ui/icons';
-import { IconButton, TopBar } from '../../ui/TopBar';
-import { DRAFT_NOTE, SilentHint } from './parts';
+import { IconButton } from '../../ui/TopBar';
+import { EpisodeBar, SilentHint } from './parts';
 import { answer, revealed, solved, START } from './quizLogic';
 import { SoundToggle } from './SoundToggle';
 import { useNarration } from './useNarration';
@@ -79,9 +79,8 @@ export function QuizView({
 
   return (
     <>
-      <TopBar
+      <EpisodeBar
         title="Desafio"
-        note={DRAFT_NOTE}
         start={
           <IconButton label="Mapa" onClick={onDone}>
             <BackIcon />

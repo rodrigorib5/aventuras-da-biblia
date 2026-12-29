@@ -23,14 +23,14 @@ import {
 import { useProfileStore } from '../../stores/profileStore';
 import { initSound } from '../../stores/soundStore';
 import {
-  DRAFT_NOTE,
+  EpisodeBar,
   Lines,
   Nav,
   SceneHeader,
   SilentHint,
   type SceneViewProps,
 } from './parts';
-import { TopBar, IconButton } from '../../ui/TopBar';
+import { IconButton } from '../../ui/TopBar';
 import { BackIcon } from '../../ui/icons';
 
 export function NoeScreen({ onExit }: { onExit: () => void }) {
@@ -74,9 +74,8 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
     <main className="noe-screen" data-music={music ? 'on' : 'off'}>
       {completed === undefined ? (
         <>
-          <TopBar
+          <EpisodeBar
             title="Noé e a arca"
-            note={DRAFT_NOTE}
             start={
               <IconButton label="Início" onClick={onExit}>
                 <BackIcon />

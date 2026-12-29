@@ -6,6 +6,7 @@ import {
   SwapIcon,
 } from '../../ui/icons';
 import { TitleArt, TitleSky } from './TitleArt';
+import { isApproved, noeReview } from '../../content/noe-review';
 import { askToInstall, useInstallStore } from '../../stores/installStore';
 import { useProfileStore } from '../../stores/profileStore';
 import { OfflineStatusLine } from '../offline/OfflineStatusLine';
@@ -32,7 +33,12 @@ export function HomeScreen({ onPlay, onProfiles, onParents }: HomeScreenProps) {
     <main className="home-screen">
       <TitleSky />
       <header className="home-top">
-        <span className="badge">Rascunho</span>
+        {/* O span vazio mantém a ficha do perfil à direita. */}
+        {isApproved(noeReview) ? (
+          <span />
+        ) : (
+          <span className="badge">Rascunho</span>
+        )}
         {active ? (
           <div
             className="profile-chip"

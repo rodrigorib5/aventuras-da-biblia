@@ -1,8 +1,9 @@
 /**
- * Episódio "Noé e a arca" — RASCUNHO, sem revisão bíblico-teológica.
- * Tudo é narração em paráfrase: não há falas nem citações. Só um revisor
- * humano pode mudar o editorialStatus.
+ * Episódio "Noé e a arca". O estado editorial fica em noe-review.ts, que só um
+ * revisor humano muda. Tudo é paráfrase: não há falas bíblicas nem citações.
  */
+import { noeReview } from './noe-review.ts';
+
 export type NoeSceneId =
   'deus-viu' | 'arca' | 'entrada' | 'diluvio' | 'pomba' | 'alianca';
 
@@ -57,10 +58,78 @@ export interface NoeScene {
 export const noeStory = {
   id: 'noe-e-a-arca',
   title: 'Noé e a arca',
-  editorialStatus: 'draft' as const,
+  review: noeReview,
   contentVersion: 1,
+  period: 'Os primeiros tempos, antes de Abraão (Gênesis 1–11)',
+  characters: [
+    { name: 'Noé', references: ['Gênesis 6.8–9', 'Hebreus 11.7'] },
+    {
+      name: 'A esposa de Noé (o texto não diz o nome)',
+      references: ['Gênesis 6.18', 'Gênesis 7.13'],
+    },
+    {
+      name: 'Sem, filho de Noé',
+      references: ['Gênesis 6.10', 'Gênesis 7.13'],
+    },
+    {
+      name: 'Cam, filho de Noé',
+      references: ['Gênesis 6.10', 'Gênesis 7.13'],
+    },
+    {
+      name: 'Jafé, filho de Noé',
+      references: ['Gênesis 6.10', 'Gênesis 7.13'],
+    },
+    {
+      name: 'As esposas de Sem, Cam e Jafé (o texto não diz os nomes)',
+      references: ['Gênesis 6.18', 'Gênesis 7.13'],
+    },
+  ],
   biblicalReferences: ['Gênesis 6–9'],
+  summary:
+    'Deus viu que a maldade das pessoas era grande e que a terra estava cheia de violência, e trouxe o seu juízo sobre o pecado (Gênesis 6.5–13). Noé encontrou graça diante do Senhor (6.8). Deus mandou Noé fazer uma arca para a sua família e os animais (6.14–22). Veio o dilúvio, e quem ficou fora da arca morreu (7.21–23). Deus se lembrou de Noé e de quem estava com ele na arca, e as águas começaram a baixar (8.1). Fora da arca, Noé construiu um altar, e Deus fez uma aliança: não haverá outro dilúvio para destruir a terra (8.20 – 9.17).',
+  learningGoal:
+    'A criança ouve que Deus é santo e julga o pecado, que mostrou graça a Noé e que cumpre o que promete.',
   theologicalTheme: 'Juízo, graça e fidelidade de Deus',
+  vocabulary: [
+    {
+      word: 'arca',
+      meaning:
+        'Um barco muito grande, que Deus mandou Noé fazer (Gênesis 6.14–16).',
+    },
+    {
+      word: 'betume',
+      meaning:
+        'Uma massa escura e grudenta, que Noé passou na arca, por dentro e por fora (Gênesis 6.14, 22).',
+    },
+    {
+      word: 'dilúvio',
+      meaning: 'Muita, muita água, que cobriu a terra (Gênesis 7.17–20).',
+    },
+    {
+      word: 'juízo',
+      meaning:
+        'Quando Deus, que é justo, condena o pecado e trata o mal como ele merece (Gênesis 6.13).',
+    },
+    {
+      word: 'graça',
+      meaning:
+        'O bem que Deus faz a quem não merece, porque ele é bom (Gênesis 6.8).',
+    },
+    {
+      word: 'altar',
+      meaning:
+        'Um lugar construído para adorar a Deus. Noé fez um quando saiu da arca (Gênesis 8.20).',
+    },
+    {
+      word: 'aliança',
+      meaning: 'Uma promessa firme que Deus faz (Gênesis 9.8–17).',
+    },
+  ],
+  sensitivityNotes: [
+    'A morte no dilúvio é dita sem imagem nem detalhe (Gênesis 7.21–23). Ela não deve virar ameaça para a criança.',
+    'Chamar os animais é uma brincadeira: o texto diz que foi Deus quem os trouxe até Noé (Gênesis 6.20; 7.9).',
+    'Gênesis 6.1–4 e 9.18–29 ficaram de fora do episódio. O adulto pode encontrar esses trechos ao ler com a criança.',
+  ],
   parentNotes: [
     'O relato não é sobre animais fofinhos: Deus julga o pecado com seriedade, mostra graça a Noé e cumpre o que promete. Converse sobre isso com calma e responda às perguntas da criança com a Bíblia aberta.',
     'Noé não foi salvo por ser perfeito: ele encontrou graça diante do Senhor (Gênesis 6.8), andava com Deus e creu (Hebreus 11.7).',

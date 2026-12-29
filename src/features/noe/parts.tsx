@@ -1,4 +1,6 @@
+import type { ComponentProps } from 'react';
 import type { NarrationLine, NoeScene } from '../../content/noe';
+import { isApproved, noeReview } from '../../content/noe-review';
 import { BackIcon, CheckIcon } from '../../ui/icons';
 import { IconButton, TopBar } from '../../ui/TopBar';
 import { SoundToggle, type SoundProps } from './SoundToggle';
@@ -28,7 +30,13 @@ export function Lines({ lines }: { lines: NarrationLine[] }) {
   );
 }
 
-export const DRAFT_NOTE = 'Rascunho – aguardando revisão bíblica';
+/** A barra das telas do episódio, com o aviso até um revisor humano aprovar. */
+export function EpisodeBar(props: Omit<ComponentProps<typeof TopBar>, 'note'>) {
+  const note = isApproved(noeReview)
+    ? undefined
+    : 'Rascunho – aguardando revisão bíblica';
+  return <TopBar {...props} note={note} />;
+}
 
 /** A barra de uma cena: volta ao mapa, pausa e repete a narração. */
 export function SceneHeader({
@@ -37,9 +45,8 @@ export function SceneHeader({
   ...sound
 }: { title: string; onMap: () => void } & SoundProps) {
   return (
-    <TopBar
+    <EpisodeBar
       title={title}
-      note={DRAFT_NOTE}
       start={
         <IconButton label="Mapa" onClick={onMap}>
           <BackIcon />

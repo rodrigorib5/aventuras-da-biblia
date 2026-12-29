@@ -1,5 +1,5 @@
 /**
- * Desafios de cada fase — RASCUNHO, sem revisão bíblico-teológica.
+ * Desafios de cada fase. O estado editorial é o do episódio (noe-review.ts).
  * Cada pergunta e cada resposta saem de Gênesis 6–9 (referência ao lado).
  * Não há pontos, e nada liga a resposta da criança à aprovação de Deus.
  */
@@ -18,7 +18,6 @@ export interface QuizQuestion {
   /** Índice da fase (0 a 5). */
   phase: number;
   reference: string;
-  editorialStatus: 'draft';
   prompt: string;
   /** Cenário onde as figuras aparecem. */
   backdrop: 'campo' | 'ceu' | 'chuva';
@@ -34,12 +33,8 @@ const option = (id: string, art: ArtName, say: string): QuizOption => ({
   say,
 });
 
-const question = (
-  data: Omit<QuizQuestion, 'editorialStatus'>,
-): QuizQuestion => ({ ...data, editorialStatus: 'draft' });
-
 export const quiz: QuizQuestion[] = [
-  question({
+  {
     id: 'andava',
     phase: 0,
     reference: 'Gênesis 6.9',
@@ -52,8 +47,8 @@ export const quiz: QuizQuestion[] = [
     ],
     answer: ['noe'],
     right: 'Isso! Noé andava com Deus.',
-  }),
-  question({
+  },
+  {
     id: 'material',
     phase: 1,
     reference: 'Gênesis 6.14, 22',
@@ -66,8 +61,8 @@ export const quiz: QuizQuestion[] = [
     ],
     answer: ['madeira'],
     right: 'Isso! A arca era de madeira.',
-  }),
-  question({
+  },
+  {
     id: 'guardar',
     phase: 1,
     reference: 'Gênesis 6.21–22',
@@ -80,8 +75,8 @@ export const quiz: QuizQuestion[] = [
     ],
     answer: ['comida'],
     right: 'Isso! Noé guardou comida para a família e para os animais.',
-  }),
-  question({
+  },
+  {
     id: 'pessoas',
     phase: 2,
     reference: 'Gênesis 7.13',
@@ -95,8 +90,8 @@ export const quiz: QuizQuestion[] = [
     answer: ['oito'],
     right:
       'Isso! Oito pessoas: Noé, sua esposa, seus filhos e as esposas deles.',
-  }),
-  question({
+  },
+  {
     id: 'fechou',
     phase: 2,
     reference: 'Gênesis 7.16',
@@ -109,8 +104,8 @@ export const quiz: QuizQuestion[] = [
     ],
     answer: ['porta'],
     right: 'Isso! O Senhor fechou a porta da arca.',
-  }),
-  question({
+  },
+  {
     id: 'caiu',
     phase: 3,
     reference: 'Gênesis 7.12',
@@ -123,8 +118,8 @@ export const quiz: QuizQuestion[] = [
     ],
     answer: ['chuva'],
     right: 'Sim. Choveu quarenta dias e quarenta noites.',
-  }),
-  question({
+  },
+  {
     id: 'guardados',
     phase: 3,
     reference: 'Gênesis 7.23',
@@ -137,8 +132,8 @@ export const quiz: QuizQuestion[] = [
     ],
     answer: ['arca'],
     right: 'Sim. Deus guardou quem estava na arca.',
-  }),
-  question({
+  },
+  {
     id: 'primeiro',
     phase: 4,
     reference: 'Gênesis 8.7–8',
@@ -150,8 +145,8 @@ export const quiz: QuizQuestion[] = [
     ],
     answer: ['corvo'],
     right: 'Isso! Primeiro foi o corvo.',
-  }),
-  question({
+  },
+  {
     id: 'bico',
     phase: 4,
     reference: 'Gênesis 8.11',
@@ -164,8 +159,8 @@ export const quiz: QuizQuestion[] = [
     ],
     answer: ['folha'],
     right: 'Isso! Uma folha de oliveira no bico.',
-  }),
-  question({
+  },
+  {
     id: 'sinal',
     phase: 5,
     reference: 'Gênesis 9.13',
@@ -178,8 +173,8 @@ export const quiz: QuizQuestion[] = [
     ],
     answer: ['arco'],
     right: 'Isso! O arco nas nuvens é o sinal da aliança.',
-  }),
-  question({
+  },
+  {
     id: 'ordem',
     phase: 5,
     reference: 'Gênesis 6.14; 7.12; 9.13',
@@ -193,7 +188,7 @@ export const quiz: QuizQuestion[] = [
     ],
     answer: ['ordem-arca', 'ordem-chuva', 'ordem-arco'],
     right: 'Isso! Você montou a história.',
-  }),
+  },
 ];
 
 export const questionsOf = (phase: number) =>
