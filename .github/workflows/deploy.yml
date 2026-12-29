@@ -35,11 +35,12 @@ jobs:
         with:
           path: dist
 
-  # Os testes de navegador em partes, cada uma abaixo de 10 minutos.
+  # Os testes de navegador em partes, cada uma abaixo de 10 minutos. A folga no
+  # limite é para quando instalar o navegador demora.
   e2e:
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:

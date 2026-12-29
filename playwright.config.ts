@@ -5,6 +5,9 @@ const localUrl = 'http://localhost:4173/aventuras-da-biblia/';
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  // Cada teste abre o próprio contexto: as partes do CI se dividem por teste, e
+  // não por arquivo, para ficarem parecidas.
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: 'list',

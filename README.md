@@ -332,7 +332,7 @@ O workflow [deploy.yml](.github/workflows/deploy.yml) roda em cada push na
 1. `check`: `npm ci` e `npm run check`; guarda o `dist/` como o artefato
    `github-pages`.
 2. `e2e`: em quatro partes paralelas, baixa esse artefato e roda
-   `npm run test:e2e -- --shard=N/4`, com limite de 15 minutos cada.
+   `npm run test:e2e -- --shard=N/4`, com limite de 20 minutos cada.
 3. `deploy`: publica no GitHub Pages o mesmo `dist/` testado. Só roda na `main`
    e só se o `check` e as quatro partes passarem.
 4. `smoke`: também em quatro partes, espera o endereço público mostrar a versão do
