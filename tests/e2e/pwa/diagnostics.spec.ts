@@ -1,3 +1,4 @@
+import { openParents } from '../adult';
 import { openEngine } from '../engine';
 import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
@@ -14,10 +15,6 @@ const ALL_STORED = /^Arquivos guardados: ([1-9]\d*) de \1$/;
 async function openApp(page: Page, url: string): Promise<void> {
   await page.goto(url);
   await expect(page.getByRole('status')).toHaveText(READY, { timeout: 60_000 });
-}
-
-async function openParents(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Área dos responsáveis' }).click();
 }
 
 const prepareAgain = (page: Page) =>

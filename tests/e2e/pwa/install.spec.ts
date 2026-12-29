@@ -1,3 +1,4 @@
+import { openParents, passAdultGate } from '../adult';
 import { openEngine } from '../engine';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -133,7 +134,7 @@ test('mostra "Instalar app" quando o Chromium oferece a instalação', async ({
     const install = page.getByRole('button', { name: INSTALL });
     await expect(install).toBeVisible({ timeout: 15_000 });
 
-    await page.getByRole('button', { name: PARENTS }).click();
+    await openParents(page);
     await expect(install).toBeVisible();
     await expect(page.getByText(IOS_STEPS)).toHaveCount(0);
   } finally {
@@ -145,7 +146,7 @@ test('o botão pede a instalação uma vez; instalado, os passos somem', async (
   page,
 }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: PARENTS }).click();
+  await openParents(page);
   await offerInstall(page);
 
   const install = page.getByRole('button', { name: INSTALL });
@@ -170,6 +171,7 @@ test('sem a oferta do navegador, explica como instalar', async ({ page }) => {
   await expect(page.getByRole('button', { name: INSTALL })).toHaveCount(0);
 
   await page.getByRole('button', { name: HOW_TO }).click();
+  await passAdultGate(page);
   await expect(page.getByRole('heading', { name: PARENTS })).toBeVisible();
   await expect(page.getByText(IOS_STEPS)).toBeVisible();
   // O app instalado no iPhone não enxerga os dados do Safari.
@@ -193,7 +195,7 @@ test('no app instalado não há botão nem passos', async ({ baseURL }) => {
       .locator('meta[name="app-version"]')
       .getAttribute('content');
 
-    await page.getByRole('button', { name: PARENTS }).click();
+    await openParents(page);
     await expect(page.getByRole('heading', { name: 'Versão' })).toBeVisible();
     await expect(page.getByText(version!, { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: INSTALL })).toHaveCount(0);

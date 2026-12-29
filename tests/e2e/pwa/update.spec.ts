@@ -1,3 +1,4 @@
+import { openParents } from '../adult';
 import { openEngine } from '../engine';
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -73,10 +74,6 @@ const hasWaitingWorker = (page: Page) =>
   page.evaluate(
     async () => !!(await navigator.serviceWorker.getRegistration())?.waiting,
   );
-
-async function openParents(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Área dos responsáveis' }).click();
-}
 
 const updateButton = (page: Page) =>
   page.getByRole('button', { name: 'Atualizar' });
