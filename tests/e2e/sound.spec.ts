@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { promptLine, questionsOf } from '../../src/content/noe-quiz';
 import { openParents } from './adult';
 import { passQuiz } from './engine';
 import { readRecord, writeRecord } from './profiles';
@@ -341,4 +342,240 @@ test('os três: ligados de início e separados na área dos responsáveis', asyn
   await expect
     .poll(async () => (await readRecord(page, 'settings', 'sound'))?.value)
     .toBe('{"narration":true,"music":false,"effects":true}');
+});
+
+/** Guarda o elemento que toca a narração e quantas vezes mandaram tocar. */
+async function watchNarration(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const state = window as unknown as {
+      media?: HTMLMediaElement;
+      plays: number;
+    };
+    state.plays = 0;
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      // O silêncio que destrava o áudio não é narração.
+      if (!this.src.startsWith('data:')) {
+        state.media = this;
+        state.plays += 1;
+      }
+      return play.call(this);
+    };
+  });
+}
+
+const media = (page: Page) =>
+  page.evaluate(() => {
+    const state = window as unknown as {
+      media?: HTMLMediaElement;
+      plays: number;
+    };
+    return {
+      time: state.media?.currentTime ?? 0,
+      paused: state.media?.paused ?? true,
+      src: state.media?.src ?? '',
+      plays: state.plays,
+    };
+  });
+
+const playingPast = (page: Page, seconds: number) =>
+  expect.poll(async () => (await media(page)).time).toBeGreaterThan(seconds);
+
+/** Vai para o fim do arquivo que está tocando. */
+const skipToEnd = (page: Page) =>
+  page.evaluate(() => {
+    const element = (window as unknown as { media: HTMLMediaElement }).media;
+    element.currentTime = element.duration - 0.05;
+  });
+
+/** A fase 2 narra dois trechos: a história e a instrução. */
+async function openPhase2(page: Page): Promise<void> {
+  await seed(page, 1);
+  await button(page, 'Jogar').click();
+  await node(page, 2).click();
+}
+
+test('"Pausar" para o áudio e "Tocar" segue do mesmo ponto', async ({
+  page,
+}) => {
+  await watchNarration(page);
+  await openPhase2(page);
+  await playingPast(page, 0.5);
+  await button(page, 'Pausar').click();
+  const stopped = await media(page);
+  expect(stopped.paused).toBe(true);
+  await page.waitForTimeout(700);
+  expect(await media(page)).toEqual(stopped);
+
+  await button(page, 'Tocar').click();
+  await playingPast(page, stopped.time + 0.3);
+  const resumed = await media(page);
+  // O mesmo arquivo, sem voltar ao começo.
+  expect(resumed.src).toBe(stopped.src);
+  expect(resumed.paused).toBe(false);
+});
+
+test('pausar entre um trecho e o outro segura o próximo', async ({ page }) => {
+  await watchNarration(page);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/arca-instrucao.mp3', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openPhase2(page);
+  await playingPast(page, 0.2);
+  const next = page.waitForRequest('**/arca-instrucao.mp3');
+  await skipToEnd(page);
+  await next;
+  await button(page, 'Pausar').click();
+  const before = await media(page);
+  release();
+  await page.waitForTimeout(700);
+  expect((await media(page)).plays).toBe(before.plays);
+  expect((await media(page)).paused).toBe(true);
+
+  await button(page, 'Tocar').click();
+  await expect.poll(async () => (await media(page)).plays).toBe(2);
+  await playingPast(page, 0.2);
+  expect((await media(page)).src).not.toBe(before.src);
+});
+
+for (const screen of ['cena', 'desafio'] as const) {
+  test(`no ${screen}, "Ouvir de novo" recomeça do primeiro trecho, tocando ou pausado`, async ({
+    page,
+  }) => {
+    await watchNarration(page);
+    const requests = narrationRequests(page);
+    await openPhase2(page);
+    let first = 'arca-narracao.mp3';
+    if (screen === 'desafio') {
+      const help = button(page, 'Ajudar');
+      for (let i = 0; i < 3; i++) await help.click();
+      await button(page, 'Concluir fase').click();
+      first = `${promptLine(questionsOf(1)[0]).id}.mp3`;
+    }
+    const times = () => requests.filter((path) => path.endsWith(first)).length;
+
+    for (const [state, expected] of [
+      ['tocando', 2],
+      ['pausado', 3],
+    ] as const) {
+      await expect.poll(times).toBe(expected - 1);
+      await playingPast(page, 0.2);
+      await skipToEnd(page);
+      // Já no segundo trecho.
+      await expect.poll(() => requests.at(-1)!.endsWith(first)).toBe(false);
+      await playingPast(page, 0.2);
+      if (state === 'pausado') await button(page, 'Pausar').click();
+      await button(page, 'Ouvir de novo').click();
+      await expect.poll(times).toBe(expected);
+      await expect(button(page, 'Pausar')).toBeVisible();
+      await expect.poll(async () => (await media(page)).paused).toBe(false);
+    }
+  });
+}
+
+test('no mapa há um botão só: pausar, tocar e ouvir de novo', async ({
+  page,
+}) => {
+  await watchNarration(page);
+  await page.goto('./');
+  await button(page, 'Jogar').click();
+  await playingPast(page, 0.2);
+  await expect(listen(page)).toHaveCount(1);
+  await button(page, 'Pausar').click();
+  await expect(listen(page)).toHaveCount(1);
+  expect((await media(page)).paused).toBe(true);
+  await button(page, 'Tocar').click();
+  await expect(button(page, 'Pausar')).toBeVisible();
+  await skipToEnd(page);
+  await button(page, 'Ouvir de novo').click();
+  await expect(button(page, 'Pausar')).toBeVisible();
+});
+
+test('com a narração tocando, um toque na madeira já conta e fala dela', async ({
+  page,
+}) => {
+  await watchNarration(page);
+  const requests = narrationRequests(page);
+  await openPhase2(page);
+  await playingPast(page, 0.2);
+  await button(page, 'Ajudar').click();
+  await expect(page.getByText('1 de 3')).toBeVisible();
+  await expect(page.locator('.noe-text')).toContainText('Madeira!');
+  await expect.poll(() => asked(requests, 'madeira.mp3')).toBe(true);
+});
+
+test('esconder o app pausa a narração, e ela só volta com "Tocar"', async ({
+  page,
+}) => {
+  await watchNarration(page);
+  await openPhase2(page);
+  await playingPast(page, 0.3);
+  await setHidden(page, true);
+  await expect.poll(async () => (await media(page)).paused).toBe(true);
+  const stopped = await media(page);
+  await setHidden(page, false);
+  await page.waitForTimeout(700);
+  expect(await media(page)).toEqual(stopped);
+  await button(page, 'Tocar').click();
+  await playingPast(page, stopped.time + 0.2);
+  expect((await media(page)).src).toBe(stopped.src);
+});
+
+/** Troca a voz do aparelho: registra o que seria lido e o deixa no ar. */
+async function fakeVoice(page: Page, fails: boolean): Promise<void> {
+  await page.addInitScript((failing) => {
+    const state = window as unknown as { spoken: string[] };
+    state.spoken = [];
+    speechSynthesis.getVoices = () => [];
+    speechSynthesis.cancel = () => {};
+    speechSynthesis.speak = (utterance) => {
+      state.spoken.push(utterance.text);
+      if (failing) {
+        setTimeout(() => utterance.onerror?.({} as SpeechSynthesisErrorEvent));
+      }
+    };
+  }, fails);
+}
+
+const spoken = (page: Page) =>
+  page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
+
+test('sem os mp3 e sem a voz do aparelho, avisa e a fase se conclui', async ({
+  page,
+}) => {
+  await fakeVoice(page, true);
+  await page.route('**/*.mp3', (route) => route.abort());
+  await page.goto('./');
+  await button(page, 'Jogar').click();
+  await node(page, 1).click();
+  await expect(
+    page.getByText('Não foi possível tocar a narração.'),
+  ).toBeVisible();
+  await expect(page.locator('.noe-text')).toContainText('Há muito tempo');
+  await expect(button(page, 'Ouvir de novo')).toBeVisible();
+  await button(page, 'Concluir fase').click();
+  await passQuiz(page, 0);
+  await button(page, 'Continuar').click();
+  await expect(node(page, 2)).toHaveAccessibleName(/aberta/);
+});
+
+test('na voz do aparelho, "Tocar" relê o trecho que foi interrompido', async ({
+  page,
+}) => {
+  await fakeVoice(page, false);
+  await page.route('**/*.mp3', (route) => route.abort());
+  await openPhase2(page);
+  await expect
+    .poll(async () => (await spoken(page)).at(-1))
+    .toContain('Deus avisou Noé');
+  const count = (await spoken(page)).length;
+  await button(page, 'Pausar').click();
+  await page.waitForTimeout(300);
+  expect((await spoken(page)).length).toBe(count);
+  await button(page, 'Tocar').click();
+  await expect.poll(async () => (await spoken(page)).length).toBe(count + 1);
+  expect((await spoken(page)).at(-1)).toContain('Deus avisou Noé');
 });

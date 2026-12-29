@@ -69,6 +69,20 @@ for (const [width, height] of SIZES) {
     await button(page, 'Jogar').click();
     await expect(phase1(page)).toBeVisible();
     await expectLayout(page, 'mapa');
+
+    await phase1(page).click();
+    await expect(button(page, 'Pausar')).toBeVisible({ timeout: 10_000 });
+    await expectLayout(page, 'cena tocando');
+    await button(page, 'Pausar').click();
+    await expect(button(page, 'Tocar')).toBeVisible();
+    await expectLayout(page, 'cena pausada');
+    if (process.env.E2E_SHOTS) {
+      await page.screenshot({
+        path: `${process.env.E2E_SHOTS}/cena-pausada-${width}x${height}.png`,
+      });
+    }
+    await button(page, 'Mapa').click();
+
     await button(page, 'Para o adulto').click();
     await expectLayout(page, 'painel do adulto: proteção');
     await passAdultGate(page);
