@@ -397,7 +397,7 @@ input:focus-visible {
 }
 
 .profile-form button + button {
-  margin-top: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 /* Na área dos responsáveis: uma linha por perfil, separadas por um traço. */
@@ -439,6 +439,19 @@ input:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+/* Menos folga nos lados: os dois cabem lado a lado em 320 px. */
+.managed-actions button {
+  padding-inline: var(--space-4);
+}
+
+/* Secundários sobre o cartão creme: brancos e com borda, como no mapa. */
+.managed-actions button:not(.button-danger),
+.confirm button:not(.button-danger),
+.profile-form button[type='button'] {
+  border: 3px solid var(--line);
+  background: var(--white);
 }
 
 /* Perguntando, a confirmação ocupa a linha inteira. */
