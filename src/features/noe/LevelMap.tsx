@@ -7,6 +7,7 @@ import {
   levelMap,
   noeStory,
   phaseLine,
+  type Gift,
   type NarrationLine,
 } from '../../content/noe';
 import { fitLayout, LANDSCAPE, PORTRAIT, pathData, pointAt } from './levelPath';
@@ -26,6 +27,8 @@ interface LevelMapProps {
   completed: number;
   /** Índice da fase que acabou de ser concluída. */
   finished?: number;
+  /** O presente que essa conclusão acabou de abrir, se abriu algum. */
+  newGift?: Gift;
   onExit: () => void;
   /** O cartão da fase concluída foi fechado. */
   onProceed: () => void;
@@ -53,6 +56,7 @@ function useLayout() {
 export function LevelMap({
   completed,
   finished,
+  newGift,
   onExit,
   onProceed,
   onPlay,
@@ -80,9 +84,6 @@ export function LevelMap({
   const frame = useRef(0);
   const busy = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const newGift = trailGifts.find(
-    (gift) => finished !== undefined && gift.afterPhase === finished + 1,
-  );
   const [shownGift, setShownGift] = useState(newGift);
   const [party, setParty] = useState(finished);
   const [lines, setLines] = useState<NarrationLine[]>(() =>

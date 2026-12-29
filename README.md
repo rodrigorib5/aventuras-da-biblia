@@ -12,8 +12,9 @@ arca", em seis fases, com o progresso guardado por perfil.
 dele dizem isso. Os desenhos e a voz são provisórios. Veja
 [Revisão bíblica](#revisão-bíblica).
 
-A tela inicial tem um botão "Jogar", que leva ao mapa das fases. A antiga cena de
-teste do motor saiu do menu e só abre pelo endereço, com `#teste-motor` no fim.
+A tela inicial tem um botão "Jogar", que leva ao mapa das fases, e um botão
+"Presentes", com as lembranças da história. A antiga cena de teste do motor saiu
+do menu e só abre pelo endereço, com `#teste-motor` no fim.
 
 O [PROJECT.md](PROJECT.md) é o documento mestre: produto, requisitos, diretrizes
 teológicas, identidade visual e arquitetura.
@@ -113,14 +114,51 @@ Na fase 2, depois da cena, a criança monta o desenho da arca: um quadro de 3 po
 novo; depois de dois erros o lugar certo fica destacado. Não há tempo, vidas nem
 pontos, e "Mapa" sai sem perder a fase já concluída.
 
-As atividades feitas ficam, por perfil, na chave `noeActivities:<id>` do
-depósito `settings` (um JSON como `["monte-arca"]`). "Recomeçar o mapa" e
-remover o perfil apagam essa chave junto com o progresso.
+## Achar os pares
 
-Os presentes **não são gravados**: saem do progresso e das atividades por regras
-fixas ([rewards.ts](src/services/rewards.ts)). A folha de oliveira vem com a
-fase 5, o arco-íris com a fase 6 e a arca com a montagem. Cada um é entregue uma
-vez; jogar de novo não repete. O mapa mostra os dois presentes do caminho.
+Na fase 5, depois da cena, vem um jogo de memória com seis cartas: três pares,
+sorteados entre leão, elefante, girafa, ovelha e pomba. Só há toques. Cada carta
+tem o desenho, o nome falado e o nome para o leitor de tela. Duas cartas
+diferentes viram de volta depois de um segundo e meio, ou já no próximo toque;
+depois de dois erros seguidos, o par da carta aberta fica destacado. Não há
+tempo, vidas nem pontos. Só o sorteio das cartas é aleatório
+([memoryLogic.ts](src/features/noe/memoryLogic.ts)).
+
+Ele fica na saída da arca (Gênesis 8.15–19), e não na fase dos animais, para o
+dilúvio não virar uma coleta de bichos.
+
+## Presentes
+
+"Presentes", na tela inicial, mostra os quatro presentes do perfil escolhido; sem
+perfil, os do que foi jogado sem perfil. Um presente aberto mostra o desenho e o
+nome; um fechado mostra uma caixa com cadeado e, ao toque, diz em que fase se
+abre. A tela só lê: não há contagem, porcentagem nem comparação entre perfis.
+
+| Presente          | O que o abre                 | Na fase |
+| ----------------- | ---------------------------- | ------- |
+| A arca            | montar a arca                | 2       |
+| Os animais        | achar os três pares          | 5       |
+| Folha de oliveira | concluir a fase 5            | 5       |
+| Arco-íris         | concluir a fase 6 (história) | 6       |
+
+Os presentes **não são gravados**: saem do progresso e das atividades por essas
+regras fixas ([rewards.ts](src/services/rewards.ts)), então quem terminou a
+história em uma versão anterior já encontra a folha e o arco. Cada um é entregue
+uma vez: jogar de novo uma fase funciona e não repete o presente. O mapa mostra
+os dois presentes do caminho, que podem ser tocados e ouvidos quantas vezes a
+criança quiser.
+
+As atividades feitas ficam, por perfil, na chave `noeActivities:<id>` do
+depósito `settings` (um JSON como `["monte-arca","pares"]`). "Recomeçar o mapa"
+apaga essa chave e zera o progresso: as fases se fecham e os quatro presentes
+voltam a ficar fechados. Remover o perfil ou apagar todos os dados faz o mesmo.
+
+## Telas sob demanda
+
+O mapa, a área dos responsáveis e os presentes só são baixados quando abertos,
+para a tela inicial abrir leve. Os arquivos deles entram na cópia para uso sem
+internet como os outros. Se um não vier, aparece "Não foi possível abrir esta
+tela.", com "Recarregar" e "Início".
 
 ## Se o desenho não abrir
 
@@ -262,7 +300,7 @@ src/app/         raiz do app React
 src/art/         desenhos do jogo
 src/content/     textos, narração e desafios do episódio
 src/database/    banco Dexie (só os serviços o usam)
-src/features/    telas (home, noe, profiles, parents, install, offline, game)
+src/features/    telas (home, noe, collection, profiles, parents, install, ...)
 src/game/        Phaser: adapter, eventos e módulos de jogo
 src/offline/     Service Worker e registro
 src/services/    regras e persistência de perfis, progresso e presentes

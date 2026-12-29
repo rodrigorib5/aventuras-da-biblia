@@ -5,6 +5,7 @@ import {
   introLines,
   noeStory,
   tapLines,
+  type Gift,
 } from '../../content/noe';
 import { questionsOf } from '../../content/noe-quiz';
 import { MemoryView } from './MemoryView';
@@ -50,6 +51,8 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
   const [phase, setPhase] = useState<number>();
   // A fase que acabou de ser concluída: o mapa comemora e Noé anda dali.
   const [finished, setFinished] = useState<number>();
+  // O presente que essa conclusão abriu; jogando de novo, nenhum.
+  const [earned, setEarned] = useState<Gift>();
   // A fase cujos desafios estão na tela, entre a cena e o mapa.
   const [asking, setAsking] = useState<number>();
 
@@ -142,7 +145,14 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
           position={`${phase! + 1} de ${noeStory.scenes.length}`}
           onMap={() => setPhase(undefined)}
           onFinish={() => {
-            if (phase! + 1 > completed) save(phase! + 1);
+            const next = Math.max(completed, phase! + 1);
+            setEarned(
+              newGifts(
+                { completed, activities },
+                { completed: next, activities },
+              )[0],
+            );
+            if (next > completed) save(next);
             if (scene.game) setBuilding(phase);
             else setAsking(phase);
             setPhase(undefined);
@@ -152,6 +162,7 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
         <LevelMap
           completed={completed}
           finished={finished}
+          newGift={finished === undefined ? undefined : earned}
           onExit={onExit}
           onProceed={() => setFinished(undefined)}
           onPlay={(index) => {
