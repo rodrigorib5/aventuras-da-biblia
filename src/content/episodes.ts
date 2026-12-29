@@ -30,6 +30,8 @@ export const episodes: Record<StoryId, Episode> = {
       walker: 'noe',
       goal: { art: 'arca', size: 136 },
       parties: ['noe', 'madeira', 'arca', 'nuvem', 'pombaFolha', 'arcoiris'],
+      // Noé anda pelo campo, e as luzes da arca se acendem.
+      touches: { 'deus-viu': 3, diluvio: 3 },
       gifts: {
         arca: 'arca',
         folha: 'folha',

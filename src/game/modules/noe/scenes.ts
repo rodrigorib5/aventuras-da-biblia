@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import type { StoryId } from '../../../content/episode';
 import type { NoeSceneId } from '../../../content/noe';
 import type { EmitGameEvent } from '../../gameEvents';
-import { art, ark, cloud, dove, person, sky } from '../art';
+import { art, ark, cloud, dove, person, sky, step } from '../art';
 import { SceneBase } from '../base';
 import { MapScene } from './map';
 
@@ -21,7 +21,42 @@ class GodSawScene extends SceneBase {
       [885, 606],
     ])
       art(this, x, y, 'casa', 150, 0.5, 0.9);
-    person(this, 330, 700, 'noe', 1.7);
+    const noah = person(this, 330, 700, 'noe', 1.7);
+
+    const arrive = () => {
+      step(noah, 0, false);
+      // Para o teste do navegador ver onde ele parou.
+      this.game.canvas.dataset.noah = JSON.stringify([noah.x, noah.y]);
+    };
+    // Três toques sem fala levam Noé pelo campo, longe das casas.
+    this.sequence(
+      [
+        [500, 665],
+        [150, 665],
+        [370, 645],
+      ].map(([x, y], i) => ({
+        id: `toque-${i + 1}`,
+        x,
+        y,
+        radius: 80,
+        wait: 900,
+        run: () => {
+          if (this.calm) {
+            noah.setPosition(x, y);
+            arrive();
+            return;
+          }
+          this.tweens.add({
+            targets: noah,
+            x,
+            y,
+            duration: 900,
+            onUpdate: () => step(noah, this.time.now, true),
+            onComplete: arrive,
+          });
+        },
+      })),
+    );
   }
 }
 
@@ -79,6 +114,29 @@ class FloodScene extends SceneBase {
       this.add
         .rectangle((i * 137) % 1024, (i * 89) % 500, 4, 26, 0xcfe6f2, 0.7)
         .setAngle(12),
+    );
+
+    // Três toques sem fala acendem as janelas e a vigia: a luz entra no barco
+    // e balança com ele. A chuva e a água não são alvo.
+    this.sequence(
+      [
+        [-57, -249],
+        [57, -249],
+        [0, -114],
+      ].map(([x, y], i) => ({
+        id: `toque-${i + 1}`,
+        x: boat.x + x,
+        y: boat.y + y,
+        radius: 78,
+        wait: 500,
+        run: () => {
+          const light = this.add.graphics().fillStyle(0xffd43b);
+          if (i < 2) light.fillRoundedRect(x - 30, y - 32, 60, 65, 27);
+          else light.fillCircle(x, y, 34);
+          boat.add(light.setAlpha(0));
+          this.slide(light, { alpha: 1 }, 1200);
+        },
+      })),
     );
     if (this.calm) return;
     this.tweens.add({

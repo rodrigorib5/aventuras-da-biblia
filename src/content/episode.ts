@@ -293,6 +293,16 @@ export const cueLine = common.narration(
   'Agora toque no botão com a mãozinha.',
 );
 
+/**
+ * Pede o toque nas cenas sem fala, quando a história acaba antes. Também só
+ * falada. O áudio fica com o de Moisés: em noe.ts, uma fala nova mudaria o
+ * código do texto que o revisor leu.
+ */
+export const touchLine = makeVoice('moises').narration(
+  'toque-desenho',
+  'Agora toque no círculo branco.',
+);
+
 /** Textos do mapa de fases. */
 export const levelMap = {
   instruction: common.narration(
@@ -344,6 +354,8 @@ export interface EpisodeLook {
   parties: ArtName[];
   gifts: Record<string, ArtName>;
   puzzle?: PuzzlePicture;
+  /** Cenas sem atividade escrita: quantos toques, sem fala, elas pedem. */
+  touches?: Partial<Record<string, number>>;
 }
 
 export interface Episode extends Pick<

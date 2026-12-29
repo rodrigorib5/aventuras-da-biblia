@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { cueLine, type Gift, type StoryId } from '../../content/episode';
+import {
+  cueLine,
+  touchLine,
+  type Gift,
+  type StoryId,
+} from '../../content/episode';
 import { episodes } from '../../content/episodes';
 import { MemoryView } from './MemoryView';
 import { PuzzleView } from './PuzzleView';
@@ -7,6 +12,7 @@ import { QuizView } from './QuizView';
 import { useFitText } from './useFitText';
 import { SceneStage } from './SceneStage';
 import { useNarration } from './useNarration';
+import { narratingId } from './narrationPlayer';
 import { useMusic } from './useMusic';
 import { GatherView } from './GatherView';
 import { LevelMap } from './LevelMap';
@@ -213,12 +219,23 @@ function SceneView({
   onMap,
   onFinish,
 }: SceneViewProps) {
-  const { introLines, tapLines } = episodes[story];
+  const { introLines, tapLines, look } = episodes[story];
   const [found, setFound] = useState<string[]>([]);
   const foundRef = useRef<string[]>([]);
   const narration = useNarration();
   const { play, unavailable } = narration;
   const { activity } = scene;
+  // O que se toca na cena: os alvos escritos ou, sem eles, os toques sem fala.
+  const ids = useMemo(
+    () =>
+      activity?.hotspots.map((spot) => spot.id) ??
+      Array.from(
+        { length: look.touches?.[scene.id] ?? 0 },
+        (_, i) => `toque-${i + 1}`,
+      ),
+    [scene.id, activity, look],
+  );
+  const silent = !activity && ids.length > 0;
   const sendRef = useRef<((command: GameCommand) => void) | null>(null);
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
@@ -226,7 +243,7 @@ function SceneView({
   const [failed, setFailed] = useState(false);
   const onFail = useCallback(() => setFailed(true), []);
 
-  const complete = !activity || found.length === activity.hotspots.length;
+  const complete = found.length === ids.length;
   const latest = activity?.hotspots.find((spot) => spot.id === found.at(-1));
   const lines = useMemo(
     () => (latest ? tapLines(scene, latest, complete) : introLines(scene)),
@@ -239,29 +256,43 @@ function SceneView({
       play(free ? [...next, cueLine] : next),
     [play],
   );
+  // Com toques sem fala, o que vem depois da história se decide no fim dela.
+  const tell = useCallback(
+    (next: typeof lines) =>
+      void play(next).then((ended) => {
+        if (!ended) return;
+        const left = foundRef.current.length < ids.length;
+        void play([left ? touchLine : cueLine]);
+      }),
+    [play, ids],
+  );
   // Ao trocar de cena este componente sai, e useNarration para o áudio.
   useEffect(() => {
-    aloud(introLines(scene), !scene.activity);
-  }, [scene, aloud, introLines]);
+    if (silent) tell(introLines(scene));
+    else void aloud(introLines(scene), !scene.activity);
+  }, [scene, silent, tell, aloud, introLines]);
 
   const tap = useCallback(
     (id: string) => {
-      const spot = activity?.hotspots.find((item) => item.id === id);
-      if (!spot || foundRef.current.includes(id)) return;
+      if (!ids.includes(id) || foundRef.current.includes(id)) return;
       foundRef.current = [...foundRef.current, id];
       setFound(foundRef.current);
-      const finished = foundRef.current.length === activity!.hotspots.length;
-      aloud(tapLines(scene, spot, finished), finished);
+      const finished = foundRef.current.length === ids.length;
+      const spot = activity?.hotspots.find((item) => item.id === id);
+      if (spot) void aloud(tapLines(scene, spot, finished), finished);
+      // Sem fala, o toque não corta a história: a mão só é chamada aqui se ela
+      // já acabou.
+      else if (finished && (narratingId() ?? touchLine.id) === touchLine.id) {
+        void play([cueLine]);
+      }
     },
-    [scene, activity, aloud, tapLines],
+    [scene, ids, activity, aloud, play, tapLines],
   );
 
   function help() {
     if (!failed) return sendRef.current?.({ type: 'TAP_NEXT' });
-    const next = activity?.hotspots.find(
-      (spot) => !foundRef.current.includes(spot.id),
-    );
-    if (next) tap(next.id);
+    const next = ids.find((id) => !foundRef.current.includes(id));
+    if (next) tap(next);
   }
 
   return (
@@ -271,7 +302,7 @@ function SceneView({
         title={scene.title}
         onMap={onMap}
         {...narration}
-        onRepeat={() => aloud(lines, complete)}
+        onRepeat={() => (silent ? tell(lines) : void aloud(lines, complete))}
       />
       <div className="noe-body">
         <SceneStage
@@ -293,10 +324,10 @@ function SceneView({
           <SilentHint show={unavailable} />
         </section>
         <div className="noe-footer">
-          {(ready || failed) && activity && !complete && (
+          {(ready || failed) && !complete && (
             <div className="noe-actions">
               <p>
-                {found.length} de {activity.hotspots.length}
+                {found.length} de {ids.length}
               </p>
               <button type="button" className="button-primary" onClick={help}>
                 Ajudar

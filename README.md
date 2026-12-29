@@ -206,6 +206,25 @@ mãozinha" e uma mão aparece no botão. Ela também aparece, sem a fala, com a
 narração desligada ou sem áudio. A fala só é tocada, não escrita. Com "reduzir
 movimento", a mão fica parada.
 
+## Toda fase tem o que tocar
+
+Nenhuma fase é só narração e botão: a criança toca no desenho e vê algo mudar na
+hora. Os alvos são o anel branco que pulsa, e "Ajudar" faz o mesmo toque pelo
+teclado ou quando o desenho não abre. Um teste de unidade reprova qualquer cena
+sem atividade, sem pessoas para buscar e sem `touches`.
+
+`touches`, em [episodes.ts](src/content/episodes.ts), diz quantos toques sem
+fala uma cena sem atividade escrita pede. São os das fases 1 (Noé anda pelo
+campo) e 4 (as luzes da arca) de Noé. Eles não cortam a narração; se ela acabar
+antes, a voz diz "Agora toque no círculo branco". Esses toques não fazem parte
+do texto revisado, como os desenhos: o código do texto de Noé não muda com eles.
+
+Nas cenas que não são sobre o juízo, o desenho também responde fora dos alvos:
+um círculo se abre no ponto tocado, e árvore, palmeira, flor, pedra, ovelha ou
+sol balançam uma vez. Isso não conta, não tira a mãozinha e não corta a voz. Em
+"Deus viu a terra", no dilúvio, no bebê, nas pragas e na Páscoa nada responde
+fora dos alvos.
+
 ## Montar a arca
 
 Na fase 2, depois da cena, a criança monta o desenho da arca: um quadro de 3 por

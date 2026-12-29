@@ -103,18 +103,22 @@ async function whilePaused(): Promise<void> {
   }
 }
 
-/** `onSilent`: nem o arquivo nem uma voz em português no aparelho. */
+/**
+ * `onSilent`: nem o arquivo nem uma voz em português no aparelho. Devolve true
+ * quando tudo foi dito até o fim, sem outra fala nem saída no meio.
+ */
 export async function playNarration(
   lines: NarrationLine[],
   onSilent: () => void,
-): Promise<void> {
+): Promise<boolean> {
   stopNarration();
   // Desligada pelo adulto: nem arquivo, nem a voz do aparelho, nem aviso.
-  if (!useSoundStore.getState().narration) return;
+  if (!useSoundStore.getState().narration) return false;
   const mine = generation;
   // Pedida com o app escondido (um temporizador): espera o "Tocar".
   if (typeof document !== 'undefined' && document.hidden) setPaused(true);
 
+  let ended = true;
   for (const [index, line] of lines.entries()) {
     setCurrent(line.id);
     try {
@@ -126,28 +130,32 @@ export async function playNarration(
       if (!response.ok) throw new Error(`Áudio ${line.id}: ${response.status}`);
       const blob = await response.blob();
       await whilePaused();
-      if (mine !== generation) return;
+      if (mine !== generation) return false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       objectUrl = URL.createObjectURL(blob);
       await playToEnd(objectUrl);
-      if (mine !== generation) return;
+      if (mine !== generation) return false;
     } catch (error) {
-      if (mine !== generation) return;
+      if (mine !== generation) return false;
       // O navegador exige um toque antes: "Ouvir de novo" resolve.
       if (error instanceof DOMException && error.name === 'NotAllowedError') {
         setPaused(false);
         setCurrent(null);
-        return;
+        return false;
       }
       console.warn(error);
       const spoken = await readAloud(lines.slice(index), mine);
-      if (mine !== generation) return;
-      if (!spoken) onSilent();
+      if (mine !== generation) return false;
+      if (!spoken) {
+        onSilent();
+        ended = false;
+      }
       break;
     }
   }
   setPaused(false);
   setCurrent(null);
+  return ended;
 }
 
 /** Se stopNarration() pausar o áudio, a promessa fica sem resposta, e tudo bem. */

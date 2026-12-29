@@ -5,6 +5,7 @@
  */
 import {
   makeVoice,
+  touchLine,
   type Celebration,
   type Character,
   type Gift,
@@ -397,6 +398,7 @@ export function allLines(): NarrationLine[] {
     ...moisesStory.scenes.map((_, i) => phaseLine(i)),
     ...celebrations.map((_, i) => celebrationLine(i)),
     ...gifts.map((gift) => gift.line),
+    touchLine,
     storyLine,
     peopleLine,
     ...moisesStory.characters.map((person) => characterLine(person.id)),

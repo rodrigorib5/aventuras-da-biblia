@@ -20,9 +20,11 @@ export function useNarration() {
   const paused = useSyncExternalStore(onNarrationChange, narrationPaused);
   const enabled = useSoundStore((state) => state.narration);
 
-  const play = useCallback((lines: NarrationLine[]) => {
-    void playNarration(lines, () => setUnavailable(true));
-  }, []);
+  const play = useCallback(
+    (lines: NarrationLine[]) =>
+      playNarration(lines, () => setUnavailable(true)),
+    [],
+  );
 
   return {
     play,

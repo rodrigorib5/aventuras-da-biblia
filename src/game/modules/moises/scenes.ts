@@ -172,7 +172,7 @@ class BushScene extends SceneBase {
       {
         id: 'sandalias',
         x: 480,
-        y: 700,
+        y: 675,
         radius: 85,
         // Saem dos pés e ficam no chão, ao lado dele.
         run: () => this.slide(sandals, { x: sandals.x + 130, y: 735 }, 700),
@@ -317,7 +317,7 @@ class PassoverScene extends SceneBase {
       {
         id: 'pascoa-sandalias',
         x: 640,
-        y: 695,
+        y: 670,
         radius: 90,
         // Vão para os pés do pai, e o cajado para a mão dele.
         run: () => this.slide(sandals, { x: 260, y: 695 }, 700),

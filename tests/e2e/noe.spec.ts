@@ -350,7 +350,7 @@ test('o aviso de rascunho acompanha o registro da revisão', async ({
   const finish = page.getByRole('button', { name: 'Concluir fase' });
   await expect(finish).toBeVisible();
   await expect(note).toHaveCount(shown);
-  await finish.click();
+  await finishScene(page);
   await expect(page.getByRole('heading', { name: 'Desafio' })).toBeVisible();
   await expect(note).toHaveCount(shown);
 });
@@ -950,9 +950,9 @@ test.describe('o desenho que responde ao toque', () => {
 test.describe('toques sem fala nas fases 1 e 4', () => {
   /** Três pontos do campo, longe das casas. */
   const FIELD = [
-    [500, 685],
-    [150, 685],
-    [370, 665],
+    [500, 665],
+    [150, 665],
+    [370, 645],
   ] as const;
   /** As duas janelas e a vigia da arca. */
   const LAMPS = [
