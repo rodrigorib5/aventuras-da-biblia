@@ -92,6 +92,8 @@ export function LevelMap({
       : [celebrationLine(finished), ...(newGift ? [newGift.line] : [])],
   );
   const [adult, setAdult] = useState(false);
+  // O botão que abriu o painel recebe o foco quando ele fecha.
+  const adultToggle = useRef<HTMLElement>(null);
   const narration = useNarration();
   const { play, stop, unavailable } = narration;
   // O cartão termina dizendo onde tocar para sair dele.
@@ -180,7 +182,10 @@ export function LevelMap({
             <IconButton
               label="Para o adulto"
               aria-expanded={adult}
-              onClick={() => setAdult(!adult)}
+              onClick={(event) => {
+                adultToggle.current = event.currentTarget;
+                setAdult(!adult);
+              }}
             >
               <AdultIcon />
             </IconButton>
@@ -188,7 +193,8 @@ export function LevelMap({
         }
       />
 
-      <div className="level-caption" role="status">
+      {/* Escondido com o painel aberto, que precisa da altura. */}
+      <div className="level-caption" role="status" hidden={adult}>
         {!dialog && <Lines lines={lines} />}
         <SilentHint show={unavailable} />
       </div>
@@ -328,6 +334,17 @@ export function LevelMap({
 
         {adult && (
           <section className="level-adult" aria-label="Para o adulto">
+            {/* Fora da proteção: fechar não apaga nada. */}
+            <button
+              type="button"
+              className="level-adult-close"
+              onClick={() => {
+                setAdult(false);
+                adultToggle.current?.focus();
+              }}
+            >
+              Fechar
+            </button>
             <AdultGate>
               <h2>Para o adulto</h2>
               <p className="noe-reference">

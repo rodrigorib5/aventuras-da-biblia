@@ -5,16 +5,19 @@ Aventuras bíblicas em 2D para crianças de 4 a 6 anos, usadas com um adulto.
 Endereço público: <https://rodrigorib5.github.io/aventuras-da-biblia/>
 
 Hoje o app pode ser instalado e abre sem internet. Tem perfis locais (apelido e
-avatar), uma área dos responsáveis protegida e um rascunho do episódio "Noé e a
-arca", em seis fases, com o progresso guardado por perfil.
+avatar) e um rascunho do episódio "Noé e a arca", em seis fases, com duas
+atividades, presentes e o progresso guardado por perfil. A criança vê a história
+e as pessoas dela em telas próprias, e a área dos responsáveis, protegida, mostra
+o que cada perfil já fez e como conversar sobre a história.
 
 **O episódio ainda não passou por revisão bíblica** e não está aprovado; as telas
 dele dizem isso. Os desenhos e a voz são provisórios. Veja
 [Revisão bíblica](#revisão-bíblica).
 
-A tela inicial tem um botão "Jogar", que leva ao mapa das fases, e um botão
-"Presentes", com as lembranças da história. A antiga cena de teste do motor saiu
-do menu e só abre pelo endereço, com `#teste-motor` no fim.
+A tela inicial tem o botão "Jogar", que leva ao mapa das fases, e três botões
+menores, cada um com o seu desenho: "Histórias", "Pessoas" e "Presentes". A
+antiga cena de teste do motor saiu do menu e só abre pelo endereço, com
+`#teste-motor` no fim.
 
 O [PROJECT.md](PROJECT.md) é o documento mestre: produto, requisitos, diretrizes
 teológicas, identidade visual e arquitetura.
@@ -66,6 +69,18 @@ O app não repõe só o arquivo que falta: depois de uma publicação, o servido
 tem outra versão, e um arquivo novo dentro da cópia antiga misturaria as duas.
 No protótipo, isso deixou o app sem abrir quando estava sem internet.
 
+## Histórias e Pessoas
+
+**Histórias** mostra a única história que existe, "Noé e a arca": o desenho, o
+resumo (escrito e narrado), a referência e até onde o perfil escolhido chegou, em
+seis marcas e em palavras. O botão leva ao mapa e diz "Jogar de novo" depois de
+concluída; as fases continuam abertas. A tela só lê.
+
+**Pessoas** mostra Noé, sua esposa, Sem, Cam, Jafé e as esposas dos três. Ao
+tocar em uma figura aparecem e se ouvem o nome e uma descrição curta, com a
+referência. As descrições são paráfrases só do que as passagens dizem; a
+aparência é ilustrativa, e nenhuma figura representa Deus.
+
 ## Área dos responsáveis
 
 Para entrar é preciso segurar um botão por 3 segundos e responder a uma soma
@@ -73,7 +88,23 @@ escrita por extenso. O mesmo vale para o botão "Para o adulto", no mapa, onde
 fica "Recomeçar o mapa". Nada é lembrado: ao sair, a proteção volta.
 
 É uma proteção simples, para a criança não entrar nem apagar nada sem querer.
-**Não é uma senha** e não impede quem sabe ler e somar.
+**Não é uma senha** e não impede quem sabe ler e somar. O painel do mapa tem
+"Fechar" no canto.
+
+Depois da proteção, além de perfis, sons e diagnóstico:
+
+- **Progresso:** uma linha por perfil, na ordem em que foram criados (e "Sem
+  perfil", se alguém jogou sem escolher um), com o estado, as fases concluídas,
+  as atividades e os presentes. Não há soma, ordem de classificação, comparação
+  nem contagem de erros. Se o aparelho não responder, o painel diz que não foi
+  possível ler, e não que a criança não começou.
+- **A história e a conversa:** referências, objetivo, ideia central, a passagem
+  de cada fase, a orientação, perguntas para conversar com a criança, o resumo e
+  as notas de sensibilidade.
+
+Esses textos saem todos de [noe.ts](src/content/noe.ts), os mesmos que vão para o
+documento do revisor, e levam o aviso de rascunho até a aprovação. As perguntas
+são só para o adulto ler: não têm áudio.
 
 ## Sons
 
@@ -155,7 +186,8 @@ voltam a ficar fechados. Remover o perfil ou apagar todos os dados faz o mesmo.
 
 ## Telas sob demanda
 
-O mapa, a área dos responsáveis e os presentes só são baixados quando abertos,
+O mapa, a área dos responsáveis, as histórias, as pessoas e os presentes só são
+baixados quando abertos,
 para a tela inicial abrir leve. Os arquivos deles entram na cópia para uso sem
 internet como os outros. Se um não vier, aparece "Não foi possível abrir esta
 tela.", com "Recarregar" e "Início".
@@ -300,7 +332,7 @@ src/app/         raiz do app React
 src/art/         desenhos do jogo
 src/content/     textos, narração e desafios do episódio
 src/database/    banco Dexie (só os serviços o usam)
-src/features/    telas (home, noe, collection, profiles, parents, install, ...)
+src/features/    telas (home, noe, stories, characters, collection, parents, ...)
 src/game/        Phaser: adapter, eventos e módulos de jogo
 src/offline/     Service Worker e registro
 src/services/    regras e persistência de perfis, progresso e presentes
