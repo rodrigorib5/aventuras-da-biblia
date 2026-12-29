@@ -8,7 +8,7 @@ Os desenhos e a voz só aparecem no app: <https://rodrigorib5.github.io/aventura
 
 ## 1. Estado e código do texto
 
-- **Código deste texto:** `4740d8e84530`
+- **Código deste texto:** `ec8f99e95b34`
 - **Estado:** fica registrado no arquivo `src/content/noe-review.ts`. Enquanto não for `approved` (aprovado) ou `published` (publicado), o app mostra "Rascunho – aguardando revisão bíblica".
 
 ## 2. O que conferir
@@ -283,6 +283,10 @@ O que está marcado como **Encenação** foi criado para a brincadeira e não é
 - Depois da fase 5: Um presente: a folha de oliveira, como a que a pomba trouxe no bico.
 - Depois da fase 6: Um presente: o arco nas nuvens, sinal da aliança de Deus.
 - Ao montar a arca, na fase 2 (uma vez só): Um presente: a arca que Deus mandou Noé fazer.
+- Ao abrir a coleção ("Meus presentes"): Estes são os seus presentes da história. Toque em um deles.
+- Na coleção, ao tocar em um presente fechado: Este presente ainda está fechado. Ele abre na fase 5.
+- Na coleção, ao tocar em um presente fechado: Este presente ainda está fechado. Ele abre na fase 6.
+- Na coleção, ao tocar em um presente fechado: Este presente ainda está fechado. Ele abre na fase 2.
 
 ## 6. Orientação para os responsáveis
 
@@ -310,7 +314,7 @@ Para registrar a aprovação:
    editorialStatus: 'approved',
    reviewer: 'nome do revisor',
    approvedAt: 'AAAA-MM-DD',
-   textCode: '4740d8e84530',
+   textCode: 'ec8f99e95b34',
    ```
 
 3. Grave com o botão "Commit changes", direto na `main`.

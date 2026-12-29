@@ -1134,3 +1134,103 @@
     width: min(30%, 6rem);
   }
 }
+
+/* Coleção: um cartão grande para cada presente, sem rolar. */
+.gift-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 14rem));
+  align-content: center;
+  justify-content: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 62rem;
+  margin-inline: auto;
+  padding: var(--space-1) var(--pad-right) var(--pad-bottom) var(--pad-left);
+}
+
+.gift-card {
+  position: relative;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-2);
+  border: 5px solid var(--white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--float);
+  font-size: var(--text-md);
+}
+
+.gift-card .art {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Fechado é um convite, não um erro: tracejado e cadeado, além da cor. */
+.gift-card[data-open='false'] {
+  border: 4px dashed var(--blue);
+  background: var(--info);
+}
+
+.gift-card[data-picked='true'] {
+  border-color: var(--sun-edge);
+  border-style: solid;
+  box-shadow: 0 0 0 6px var(--sun);
+}
+
+.gift-mark {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid var(--white);
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--white);
+}
+
+.gift-card[data-open='false'] .gift-mark {
+  background: var(--ink);
+}
+
+.gift-mark .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+@media (orientation: landscape) {
+  .gift-grid {
+    grid-template-columns: repeat(4, minmax(0, 15rem));
+    grid-template-rows: minmax(0, 16rem);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .gift-card {
+    font-size: var(--text-xs);
+  }
+}
+
+/* A tela sob demanda não veio. */
+.lazy-screen {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left);
+  text-align: center;
+  font-weight: 700;
+}
+
+.lazy-screen p {
+  margin: 0;
+}

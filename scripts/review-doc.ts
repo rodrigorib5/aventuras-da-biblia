@@ -10,6 +10,8 @@ import {
   callLines,
   celebrationLine,
   celebrations,
+  closedGiftLine,
+  collectionLine,
   cueLine,
   doorLine,
   gameDone,
@@ -230,6 +232,13 @@ export function reviewDocument(): string {
             : `Ao montar a arca, na fase ${gift.phase} (uma vez só)`;
         return `${when}: ${gift.line.text}`;
       }),
+      `Ao abrir a coleção ("Meus presentes"): ${collectionLine.text}`,
+      ...new Set(
+        gifts.map(
+          (gift) =>
+            `Na coleção, ao tocar em um presente fechado: ${closedGiftLine(gift).text}`,
+        ),
+      ),
     ]),
     '',
     '## 6. Orientação para os responsáveis',

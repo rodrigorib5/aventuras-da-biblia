@@ -499,6 +499,18 @@ export const gifts = [
 
 export type Gift = (typeof gifts)[number];
 
+export const collectionLine = narration(
+  'presentes-instrucao',
+  'Estes são os seus presentes da história. Toque em um deles.',
+);
+
+/** Na coleção, o que ainda está fechado diz onde se abre. */
+export const closedGiftLine = (gift: Gift) =>
+  narration(
+    `presente-fase-${gift.phase}`,
+    `Este presente ainda está fechado. Ele abre na fase ${gift.phase}.`,
+  );
+
 /** Todos os trechos, para o gerador de áudio e para os testes. */
 export function allLines(): NarrationLine[] {
   const map = [
@@ -508,6 +520,11 @@ export function allLines(): NarrationLine[] {
     levelMap.giftLocked,
     ...noeStory.scenes.flatMap((_, i) => [phaseLine(i), celebrationLine(i)]),
     ...gifts.map((gift) => gift.line),
+    collectionLine,
+    // Dois presentes da mesma fase dizem a mesma frase, em um só arquivo.
+    ...new Map(
+      gifts.map(closedGiftLine).map((line) => [line.id, line]),
+    ).values(),
   ];
   const scenes = noeStory.scenes.flatMap((scene: NoeScene) => {
     const { activity, map, game } = scene;

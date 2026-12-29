@@ -87,9 +87,9 @@ test('quem já tinha terminado encontra a folha e o arco, sem gravar nada', asyn
   await button(page, 'Início').click();
   await expect(button(page, 'Jogar')).toBeVisible();
   expect(await storedKeys(page, 'settings')).toEqual(keys);
-  expect(
-    (await readRecord(page, 'settings', `noeProgress:${id}`))?.value,
-  ).toBe('6');
+  expect((await readRecord(page, 'settings', `noeProgress:${id}`))?.value).toBe(
+    '6',
+  );
 });
 
 test('tocar em um presente aberto mostra o nome e toca a fala dele', async ({

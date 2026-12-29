@@ -5,8 +5,8 @@
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
-  grid-template-areas: 'top' 'logo' 'warn' 'art' 'play' 'adults';
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'top' 'logo' 'warn' 'art' 'play' 'tools' 'adults';
   justify-items: center;
   row-gap: var(--space-2);
   height: 100dvh;
@@ -129,6 +129,42 @@
 .play-button .icon {
   width: 2.25rem;
   height: 2.25rem;
+}
+
+/* Uma fileira de botões menores, para "Jogar" continuar sendo o maior. */
+.home-shortcuts {
+  grid-area: tools;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.home-shortcuts button {
+  flex-direction: column;
+  gap: 0;
+  width: 5.75rem;
+  min-height: 72px;
+  padding: var(--space-1);
+  font-size: var(--text-xs);
+}
+
+.home-shortcuts .art {
+  width: 40px;
+  height: 40px;
+}
+
+/* Com o aviso de armazenamento, a página cresce e rola: nada fica cortado. */
+.home-screen:has(.storage-warning) {
+  height: auto;
+  min-height: 100dvh;
+}
+
+/* Em pé e baixo, o desenho do título dá lugar aos botões. */
+@media (orientation: portrait) and (max-height: 599px) {
+  .title-art {
+    display: none;
+  }
 }
 
 .home-adults {
@@ -257,6 +293,34 @@
   .play-button {
     min-height: 68px;
     font-size: 1.75rem;
+  }
+
+  /* Não há altura para outra fileira: os botões vão para a linha do topo,
+     entre o selo e a ficha do perfil, que pode encolher. */
+  .home-shortcuts {
+    grid-area: top;
+    align-self: center;
+    margin: 0;
+  }
+
+  .home-shortcuts button {
+    width: 52px;
+    height: 52px;
+    min-height: 52px;
+  }
+
+  .home-shortcuts span {
+    display: none;
+  }
+
+  .home-top .profile-chip {
+    box-sizing: border-box;
+    max-width: calc(50% - 6rem);
+  }
+
+  .home-top button.profile-chip {
+    padding-inline: var(--space-2);
+    font-size: var(--text-sm);
   }
 
   .home-adults {

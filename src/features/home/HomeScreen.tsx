@@ -10,16 +10,23 @@ import { isApproved, noeReview } from '../../content/noe-review';
 import { askToInstall, useInstallStore } from '../../stores/installStore';
 import { useProfileStore } from '../../stores/profileStore';
 import { OfflineStatusLine } from '../offline/OfflineStatusLine';
+import { Art } from '../../ui/Art';
 import { avatarOf } from '../profiles/avatars';
 import { StorageWarning } from '../profiles/StorageWarning';
 
 interface HomeScreenProps {
   onPlay: () => void;
+  onCollection: () => void;
   onProfiles: () => void;
   onParents: () => void;
 }
 
-export function HomeScreen({ onPlay, onProfiles, onParents }: HomeScreenProps) {
+export function HomeScreen({
+  onPlay,
+  onCollection,
+  onProfiles,
+  onParents,
+}: HomeScreenProps) {
   const loading = useProfileStore((state) => state.storage === 'loading');
   const active = useProfileStore((state) =>
     state.profiles.find((profile) => profile.id === state.activeProfileId),
@@ -80,6 +87,13 @@ export function HomeScreen({ onPlay, onProfiles, onParents }: HomeScreenProps) {
         <PlayIcon />
         Jogar
       </button>
+      <nav className="home-shortcuts" aria-label="Lembranças">
+        {/* Deitado e baixo, só o desenho: o nome continua no aria-label. */}
+        <button type="button" aria-label="Presentes" onClick={onCollection}>
+          <Art name="presente" />
+          <span>Presentes</span>
+        </button>
+      </nav>
 
       {/* Coisas de adulto: pequenas e no rodapé. */}
       <footer className="home-adults">
