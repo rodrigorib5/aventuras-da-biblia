@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { allLines, gifts, noeStory } from '../../../src/content/noe';
@@ -60,7 +60,48 @@ async function expectLibrary(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Voltar' }).click();
 }
 
-test('o episódio, as atividades, a coleção e as telas novas rodam sem internet', async ({
+/** Guarda uma cópia, apaga tudo e restaura: perfis, progresso e presentes. */
+async function expectBackup(page: Page): Promise<void> {
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  const profiles = ['Editar Ana', 'Editar Bia'];
+  await openParents(page);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    button('Guardar uma cópia').click(),
+  ]);
+  const copy = readFileSync(await download.path());
+
+  await button('Apagar todos os dados').click();
+  await button('Sim, apagar tudo').click();
+  await expect(page.getByText('Dados apagados.')).toBeVisible();
+  for (const name of profiles) await expect(button(name)).toHaveCount(0);
+  await button('Voltar').click();
+  await expectGifts(page, 0);
+
+  await openParents(page);
+  await page.getByLabel('Restaurar uma cópia').setInputFiles({
+    name: 'copia.json',
+    mimeType: 'application/json',
+    buffer: copy,
+  });
+  await button('Trocar os dados deste aparelho').click();
+  await button('Sim, trocar tudo').click();
+  await expect(
+    page
+      .getByRole('status')
+      .filter({ hasText: 'Dados trocados pelos da cópia.' }),
+  ).toBeVisible();
+  for (const name of profiles) await expect(button(name)).toBeVisible();
+  await expect(page.locator('.progress-list li')).toHaveCount(2);
+  await expect(page.locator('.progress-list')).toContainText(
+    'Concluiu a história',
+  );
+  await button('Voltar').click();
+  await expectGifts(page, gifts.length);
+}
+
+test('o episódio, as atividades, a coleção, as telas novas e a cópia rodam sem internet', async ({
   baseURL,
 }) => {
   // Com o navegador de teste lento, o desenho anda em câmera lenta.
@@ -114,6 +155,7 @@ test('o episódio, as atividades, a coleção e as telas novas rodam sem interne
       await page.getByRole('button', { name: 'Início' }).click();
       await expectGifts(page, gifts.length);
       await expectLibrary(page);
+      await expectBackup(page);
       expect(problems).toEqual([]);
     });
 

@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { createServer, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 const BASE = '/aventuras-da-biblia/';
 
@@ -14,6 +15,12 @@ const TYPES: Record<string, string> = {
   '.webmanifest': 'application/manifest+json',
 };
 
+/** O que o GitHub Pages manda comprimido. */
+const TEXT = new Set(['.html', '.js', '.css', '.svg', '.webmanifest']);
+
+/** O pedaço que cada resposta manda na sua vez. */
+const CHUNK = 1024;
+
 export interface StaticServer {
   url: string;
   /** Troca a pasta servida, como um deploy novo. */
@@ -22,7 +29,49 @@ export interface StaticServer {
   hold: (pattern: RegExp) => () => void;
   /** Faz os caminhos que casam responderem 404. */
   remove: (pattern: RegExp) => void;
+  /** Enlace lento, dividido entre todas as respostas, com gzip nos textos. */
+  slow: (bitsPerSecond: number, latencyMs: number) => void;
   close: () => Promise<void>;
+}
+
+/** Um enlace só: as respostas em andamento mandam um pedaço cada, em rodízio. */
+function sharedLink(bytesPerSecond: number) {
+  const queue: { response: ServerResponse; body: Buffer; sent: number }[] = [];
+  let timer: NodeJS.Timeout | undefined;
+  let last = 0;
+  let credit = 0;
+
+  const tick = () => {
+    const now = performance.now();
+    credit += ((now - last) / 1000) * bytesPerSecond;
+    last = now;
+    while (queue.length) {
+      const item = queue[0];
+      const size = Math.min(CHUNK, item.body.length - item.sent);
+      if (size > credit) break;
+      queue.shift();
+      // Página fechada no meio: o resto não ocupa o enlace.
+      if (item.response.destroyed) continue;
+      item.response.write(item.body.subarray(item.sent, item.sent + size));
+      item.sent += size;
+      credit -= size;
+      if (item.sent < item.body.length) queue.push(item);
+      else item.response.end();
+    }
+    if (!queue.length) {
+      clearInterval(timer);
+      timer = undefined;
+    }
+  };
+
+  return (response: ServerResponse, body: Buffer) => {
+    queue.push({ response, body, sent: 0 });
+    if (timer) return;
+    // Enlace parado não acumula crédito.
+    credit = 0;
+    last = performance.now();
+    timer = setInterval(tick, 5);
+  };
 }
 
 /**
@@ -33,6 +82,8 @@ export async function startStaticServer(root: string): Promise<StaticServer> {
   let folder = root;
   const held: { pattern: RegExp; released: Promise<void> }[] = [];
   const removed: RegExp[] = [];
+  let link: ReturnType<typeof sharedLink> | undefined;
+  let latency = 0;
 
   const server = createServer(async (request, response) => {
     const { pathname } = new URL(request.url ?? '/', 'http://localhost');
@@ -48,14 +99,29 @@ export async function startStaticServer(root: string): Promise<StaticServer> {
       return;
     }
 
+    if (latency) await new Promise((resolve) => setTimeout(resolve, latency));
+
     const path = normalize(pathname.slice(BASE.length) || 'index.html');
     try {
       const body = await readFile(join(folder, path));
-      response.writeHead(200, {
+      const headers = {
         'content-type': TYPES[extname(path)] ?? 'application/octet-stream',
         'cache-control': 'max-age=600',
+      };
+      if (!link) {
+        response.writeHead(200, headers);
+        response.end(body);
+        return;
+      }
+      const zipped = TEXT.has(extname(path));
+      const sent = zipped ? gzipSync(body) : body;
+      response.writeHead(200, {
+        ...headers,
+        ...(zipped && { 'content-encoding': 'gzip' }),
+        'content-length': sent.length,
       });
-      response.end(body);
+      if (sent.length) link(response, sent);
+      else response.end();
     } catch {
       notFound();
     }
@@ -77,6 +143,10 @@ export async function startStaticServer(root: string): Promise<StaticServer> {
     },
     remove: (pattern) => {
       removed.push(pattern);
+    },
+    slow: (bitsPerSecond, latencyMs) => {
+      link = sharedLink(bitsPerSecond / 8);
+      latency = latencyMs;
     },
     close: () =>
       new Promise((resolve) => {
