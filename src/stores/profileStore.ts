@@ -3,8 +3,9 @@ import {
   loadProfiles,
   saveActiveProfile,
   saveProfile,
-  type AvatarId,
+  updateProfile,
   type Profile,
+  type ProfileInput,
 } from '../services/profileService';
 import { STORAGE_TIMEOUT } from '../services/storageTimeout';
 
@@ -60,10 +61,7 @@ export async function initProfiles(): Promise<void> {
 }
 
 /** A memória muda primeiro: a tela não espera o armazenamento. */
-export async function addProfile(input: {
-  nickname: string;
-  avatar: AvatarId;
-}): Promise<void> {
+export async function addProfile(input: ProfileInput): Promise<void> {
   const profile: Profile = {
     ...input,
     id: crypto.randomUUID(),
@@ -79,4 +77,16 @@ export async function addProfile(input: {
 export async function chooseProfile(id: string): Promise<void> {
   useProfileStore.setState({ activeProfileId: id });
   await saveActiveProfile(id).catch(unavailable);
+}
+
+export async function editProfile(
+  id: string,
+  changes: ProfileInput,
+): Promise<void> {
+  useProfileStore.setState((state) => ({
+    profiles: state.profiles.map((profile) =>
+      profile.id === id ? { ...profile, ...changes } : profile,
+    ),
+  }));
+  await updateProfile(id, changes).catch(unavailable);
 }

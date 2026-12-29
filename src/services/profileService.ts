@@ -16,6 +16,9 @@ export interface Profile {
   createdAt: number;
 }
 
+/** O que a pessoa escolhe: ao criar e ao editar. */
+export type ProfileInput = Pick<Profile, 'nickname' | 'avatar'>;
+
 export const NICKNAME_MAX = 20;
 
 const ACTIVE = 'activeProfileId';
@@ -58,4 +61,16 @@ export async function saveProfile(profile: Profile): Promise<void> {
 export async function saveActiveProfile(id: string): Promise<void> {
   const db = await openDb();
   await db.settings.put({ key: ACTIVE, value: id });
+}
+
+/**
+ * Muda só apelido e avatar: id, createdAt, o que outra versão tiver gravado e o
+ * perfil ativo ficam como estão.
+ */
+export async function updateProfile(
+  id: string,
+  { nickname, avatar }: ProfileInput,
+): Promise<void> {
+  const db = await openDb();
+  await db.profiles.update(id, { nickname, avatar });
 }

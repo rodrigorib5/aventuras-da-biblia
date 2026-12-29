@@ -233,7 +233,7 @@ input:focus-visible {
 
 /* Cada assunto em um bloco branco, sem cartões dentro de cartões. */
 .parents-screen section,
-.profiles-screen form {
+.profiles-screen .profile-form {
   margin-bottom: var(--space-5);
   padding: var(--space-4) var(--space-5);
   border: 5px solid var(--white);
@@ -302,12 +302,12 @@ input:focus-visible {
   background: var(--green-light);
 }
 
-.profiles-screen label[for] {
+.profile-form label[for] {
   font-weight: 700;
 }
 
 /* 16px ou mais: o iPhone não dá zoom ao focar o campo. */
-.profiles-screen input[type='text'],
+.profile-form input[type='text'],
 .adult-gate input[type='text'] {
   display: block;
   box-sizing: border-box;
@@ -321,7 +321,7 @@ input:focus-visible {
   font-size: var(--text-lg);
 }
 
-.profiles-screen input[aria-invalid='true'] {
+.profile-form input[aria-invalid='true'] {
   border-color: var(--danger);
   border-width: 3px;
 }
@@ -380,20 +380,65 @@ input:focus-visible {
   outline: none;
 }
 
-.profiles-screen fieldset {
+.profile-form fieldset {
   min-width: 0;
   margin: var(--space-4) 0;
   padding: 0;
   border: 0;
 }
 
-.profiles-screen legend {
+.profile-form legend {
   margin-bottom: var(--space-2);
   font-weight: 700;
 }
 
-.profiles-screen button[type='submit'] {
+.profile-form button {
   width: 100%;
+}
+
+.profile-form button + button {
+  margin-top: var(--space-3);
+}
+
+/* Na área dos responsáveis: uma linha por perfil, separadas por um traço. */
+.managed-profiles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.managed-profiles li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) 0;
+  border-top: 2px solid var(--line);
+}
+
+.managed-profiles .profile-form {
+  width: 100%;
+}
+
+.managed-profiles h3 {
+  margin: 0 0 var(--space-3);
+  color: var(--ink);
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.managed-name {
+  flex: 1 1 6rem;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.managed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .avatar-options {

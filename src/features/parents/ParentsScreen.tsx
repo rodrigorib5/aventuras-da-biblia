@@ -6,6 +6,7 @@ import { useInstallStore } from '../../stores/installStore';
 import { InstallHelp } from '../install/InstallHelp';
 import { AdultGate } from './AdultGate';
 import { OfflinePanel } from './OfflinePanel';
+import { ProfilesPanel } from './ProfilesPanel';
 import { StoragePanel } from './StoragePanel';
 import { UpdateNotice } from './UpdateNotice';
 
@@ -36,6 +37,7 @@ export function ParentsScreen({ onExit }: { onExit: () => void }) {
               <InstallHelp />
             </section>
           )}
+          <ProfilesPanel />
           <OfflinePanel />
           <StoragePanel />
           <section>
