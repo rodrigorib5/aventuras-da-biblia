@@ -42,6 +42,8 @@ describe('episódio de Moisés', () => {
       const gather = gatherOf(scene);
       if (gather) {
         panels.push(gather.gathered, [gather.closing]);
+        const last = gather.calls.at(-1)!.lines;
+        panels.push(gather.follow ? [...last, gather.follow] : last);
         for (const person of gather.people) panels.push([person.line]);
       }
       for (const panel of panels) {

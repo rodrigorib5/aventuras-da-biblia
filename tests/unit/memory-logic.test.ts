@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CardId } from '../../src/content/noe';
+import { episodes } from '../../src/content/episodes';
 import {
   close,
   deal,
@@ -32,7 +32,8 @@ function seeded(seed: number): () => number {
   return next;
 }
 
-describe('deal', () => {
+describe.each(Object.values(episodes))('deal: $id', ({ cards }) => {
+  const ids = cards.map((card) => card.id);
   const randoms: [string, () => number][] = [
     ['sempre 0', () => 0],
     ['sempre quase 1', () => 0.999999],
@@ -42,28 +43,59 @@ describe('deal', () => {
     ]),
   ];
 
-  it.each(randoms)('%s: três animais, cada um duas vezes', (_, random) => {
-    const state = deal(random);
+  it.each(randoms)('%s: três cartas, cada uma duas vezes', (_, random) => {
+    const state = deal(ids, random);
     expect(state.cards).toHaveLength(6);
-    const counts = new Map<CardId, number>();
+    const counts = new Map<string, number>();
     for (const card of state.cards) {
+      expect(ids).toContain(card);
       counts.set(card, (counts.get(card) ?? 0) + 1);
     }
     expect([...counts.values()]).toEqual([2, 2, 2]);
     expect(state).toMatchObject({ open: [], found: [], misses: 0 });
   });
 
-  it('usa os cinco animais, conforme o sorteio', () => {
+  it('usa todas as cinco, conforme o sorteio', () => {
     const seen = new Set(
-      Array.from({ length: 30 }, (_, i) => deal(seeded(i + 1)).cards).flat(),
+      Array.from(
+        { length: 30 },
+        (_, i) => deal(ids, seeded(i + 1)).cards,
+      ).flat(),
     );
-    expect([...seen].sort()).toEqual([
-      'elefante',
-      'girafa',
-      'leao',
-      'ovelha',
-      'pomba',
+    expect([...seen].sort()).toEqual([...ids].sort());
+  });
+});
+
+describe('cartas de cada história', () => {
+  const names = (story: 'noe' | 'moises') =>
+    episodes[story].cards.map((card) => card.line.text);
+
+  it('Noé continua com os cinco animais e os mesmos nomes', () => {
+    expect(names('noe')).toEqual([
+      'Leão',
+      'Elefante',
+      'Girafa',
+      'Ovelha',
+      'Pomba',
     ]);
+    expect(episodes.noe.cards.map((card) => card.line.id)).toEqual(
+      ['leao', 'elefante', 'girafa', 'ovelha', 'pomba'].map(
+        (id) => `carta-${id}`,
+      ),
+    );
+  });
+
+  it('Moisés tem o que o povo levou, na voz dele', () => {
+    expect(names('moises')).toEqual([
+      'Pão',
+      'Ovelha',
+      'Boi',
+      'Roupa',
+      'Jarro de prata',
+    ]);
+    for (const card of episodes.moises.cards) {
+      expect(card.line.folder).toBe('moises');
+    }
   });
 });
 

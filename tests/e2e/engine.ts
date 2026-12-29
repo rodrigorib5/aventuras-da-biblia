@@ -147,6 +147,8 @@ export async function finishScene(page: Page): Promise<void> {
 const PAINT = {
   /** A luz numa janela. */
   yellow: [230, 256, 190, 256, 0, 110],
+  /** O céu da noite. */
+  night: [10, 75, 15, 75, 50, 130],
   /** Os traços escuros no batente. */
   mark: [70, 110, 15, 45, 10, 40],
 } as const;

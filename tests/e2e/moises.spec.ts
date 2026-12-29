@@ -10,6 +10,7 @@ import {
   painted,
   playPhase,
   slot,
+  solveMemory,
 } from './engine';
 import { expectLayout, expectNoScroll } from './layout';
 import {
@@ -22,7 +23,10 @@ import {
 import { reload } from './reload';
 
 const { story, questionsOf } = episodes.moises;
-const [bebe, sarca, farao, pragas, pascoa] = story.scenes;
+const [bebe, sarca, farao, pragas, pascoa, saida] = story.scenes;
+const leaving = episodes.moises.gatherOf(saida)!;
+const pairs = saida.game!;
+const BREAD = episodes.moises.gifts.find((gift) => gift.id === 'pao')!;
 const meet = episodes.moises.gatherOf(farao)!;
 const game = sarca.game!;
 const GIFT = 'Um presente: o arbusto que pegava fogo';
@@ -720,6 +724,187 @@ test('nenhuma tela do app cita nem oferece Moisés', async ({ page }) => {
   await silent('área dos responsáveis');
 });
 
+/** A coluna vem depois do terceiro chamado; só então os alvos aparecem. */
+const column = (page: Page, state: string) =>
+  expect(canvas(page)).toHaveAttribute('data-column', state, {
+    timeout: 60_000,
+  });
+
+const animals = (page: Page) =>
+  page.getByRole('group', { name: leaving.callsLabel });
+
+async function callAll(page: Page): Promise<void> {
+  for (const call of leaving.calls) {
+    await animals(page).getByRole('button', { name: call.label }).click();
+  }
+}
+
+/** Todos parados: as posições deixam de mudar. */
+async function settle(page: Page): Promise<number[][]> {
+  let last = '';
+  await expect(async () => {
+    const now = (await canvas(page).getAttribute('data-followers'))!;
+    const same = now === last;
+    last = now;
+    expect(same).toBe(true);
+  }).toPass({ intervals: [700], timeout: 60_000 });
+  return JSON.parse(last) as number[][];
+}
+
+/** Onde estão o povo (o alvo) e a coluna, nos dois passos. */
+const PEOPLE = [
+  [460, 620],
+  [550, 620],
+] as const;
+const COLUMN_AT = [
+  [740, 300],
+  [830, 300],
+] as const;
+
+/** Um pedaço do céu, sem nuvem nem estrela. */
+const darkSky = (page: Page) => painted(page, 'night', [480, 190, 110, 70]);
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`na saída, o povo segue a nuvem e depois o fogo (${reducedMotion})`, async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    await page.emulateMedia({ reducedMotion });
+    await openAfter(page, 5);
+    await node(page, 6).click();
+    await expect(page.getByText(saida.narratorText)).toBeVisible();
+    await expect(page.getByText('Pessoas: 1 de 6')).toBeVisible();
+    await expect(main(page)).toHaveAttribute('data-music', 'on');
+
+    await tapHand(page);
+    for (const [i, person] of leaving.people.entries()) {
+      if (i > 0) await button(page, leaving.button).click();
+      await expect(page.getByText(person.line.text)).toBeVisible({
+        timeout: 60_000,
+      });
+      if (i < 4) {
+        await expect(page.getByText(`Pessoas: ${i + 2} de 6`)).toBeVisible();
+      }
+    }
+    for (const line of leaving.gathered) {
+      await expect(page.getByText(line.text)).toBeVisible();
+    }
+    await expect(animals(page).getByRole('button')).toHaveText(
+      leaving.calls.map((call) => call.label),
+    );
+    await callAll(page);
+
+    await expect(page.getByText(leaving.follow!.text)).toBeVisible();
+    await expect(animals(page)).toHaveCount(0);
+    await column(page, 'nuvem');
+    await expect(button(page, 'Ajudar')).toBeVisible();
+    await expect(finishButton(page)).toHaveCount(0);
+    expect(await darkSky(page)).toBe(0);
+
+    // O anel fica no povo, e tocar na coluna não faz nada.
+    await expect(canvas(page)).toHaveAttribute('data-hand', /^\[/, {
+      timeout: 30_000,
+    });
+    const before = await settle(page);
+    await tapScene(page, ...COLUMN_AT[0]);
+    await page.waitForTimeout(700);
+    await expect(canvas(page)).not.toHaveAttribute('data-reply', /./);
+    await expect(canvas(page)).toHaveAttribute('data-column', 'nuvem');
+    expect(await settle(page)).toEqual(before);
+
+    await tapHand(page);
+    await column(page, 'fogo');
+    await expect.poll(() => darkSky(page)).toBeGreaterThan(0.9);
+    const night = await settle(page);
+    night.forEach(([x], i) => expect(x).toBeGreaterThan(before[i][0] + 60));
+    await expect(finishButton(page)).toHaveCount(0);
+    await expect(page.getByText(leaving.closing.text)).toHaveCount(0);
+    if (reducedMotion === 'reduce') {
+      // Nada se mexe sozinho: nem o fogo nem o anel.
+      await page.waitForTimeout(1_500);
+      const still = await canvas(page).screenshot();
+      await page.waitForTimeout(700);
+      expect((await canvas(page).screenshot()).equals(still)).toBe(true);
+    }
+
+    await expect(async () => {
+      if (!(await finishButton(page).isVisible())) {
+        await tapScene(page, ...PEOPLE[1]);
+      }
+      await expect(finishButton(page)).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 90_000 });
+    await expect(page.getByText(leaving.closing.text)).toBeVisible();
+    await expect(button(page, 'Ajudar')).toHaveCount(0);
+  });
+}
+
+test('"Ajudar" leva o povo atrás da coluna pelo teclado', async ({ page }) => {
+  test.setTimeout(300_000);
+  await openAfter(page, 5);
+  await node(page, 6).click();
+  await clickUntilGone(page, leaving.button);
+  await callAll(page);
+  const help = button(page, 'Ajudar');
+  await expect(help).toBeFocused();
+  await column(page, 'nuvem');
+  await expect(async () => {
+    if (await help.isVisible()) await help.press('Enter', { timeout: 1_000 });
+    await expect(finishButton(page)).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 90_000 });
+  await expect(canvas(page)).toHaveAttribute('data-column', 'fogo');
+});
+
+/** Da cena da fase 6 até as cartas na tela. */
+async function reachPairs(page: Page): Promise<void> {
+  await node(page, 6).click();
+  await clickUntilGone(page, leaving.button);
+  await callAll(page);
+  await clickUntilGone(page, 'Ajudar');
+  await finishButton(page).click();
+  await expect(
+    page.getByRole('heading', { name: pairs.instruction }),
+  ).toBeVisible();
+}
+
+test('os pares do que o povo levou dão o presente uma vez só', async ({
+  page,
+}) => {
+  test.setTimeout(400_000);
+  const ana = await openAfter(page, 5);
+  await reachPairs(page);
+  await expect(page.getByText(DRAFT)).toBeVisible();
+  await solveMemory(page);
+  await expect(page.getByRole('heading', { name: pairs.done })).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText(BREAD.line.text);
+  await expect(page.locator('.memory-gift')).toBeVisible();
+  await expect
+    .poll(() => value(page, `moisesActivities:${ana}`))
+    .toBe('["pares-saida"]');
+  const found = await page
+    .locator('.memory-card')
+    .evaluateAll((all) =>
+      all.map((element) => element.getAttribute('aria-label')!.split(': ')[1]),
+    );
+  const names = episodes.moises.cards.map((card) => card.line.text);
+  for (const name of found) expect(names).toContain(name);
+
+  await button(page, 'Continuar').click();
+  await answerQuiz(page, 5, 'moises');
+  await expect(card(page)).toContainText(
+    'Muito bem! O povo saiu do Egito, e Deus foi na frente.',
+  );
+  await button(page, 'Continuar').click();
+  await expect(node(page, 6)).toHaveAccessibleName(/concluída/);
+
+  // Jogando de novo, o presente não volta.
+  await reachPairs(page);
+  await solveMemory(page);
+  await expect(page.getByRole('heading', { name: pairs.done })).toBeVisible();
+  await expect(page.locator('.memory-gift')).toHaveCount(0);
+  await expect(page.getByText(BREAD.line.text)).toHaveCount(0);
+  expect(await value(page, `moisesActivities:${ana}`)).toBe('["pares-saida"]');
+});
+
 test.describe('sem o Phaser', () => {
   // O Service Worker assume a primeira visita e entregaria o Phaser guardado.
   test.use({ serviceWorkers: 'block' });
@@ -756,6 +941,29 @@ test.describe('sem o Phaser', () => {
     await answerQuiz(page, 3, 'moises');
     await button(page, 'Continuar').click();
     await expect(node(page, 4)).toHaveAccessibleName(/concluída/);
+  });
+
+  test('na fase 6, o último chamado já conta o fecho', async ({ page }) => {
+    await page.route('**/phaser-*.js', (route) => route.abort());
+    await openAfter(page, 5);
+    await node(page, 6).click();
+    await expect(page.getByRole('alert')).toContainText(
+      'Não foi possível abrir o desenho.',
+    );
+    for (const person of leaving.people) {
+      await button(page, leaving.button).click();
+      await expect(page.getByText(person.line.text)).toBeVisible();
+    }
+    await callAll(page);
+    await expect(page.getByText(leaving.closing.text)).toBeVisible();
+    await expect(page.getByText(leaving.follow!.text)).toHaveCount(0);
+    await expect(button(page, 'Ajudar')).toHaveCount(0);
+    await finishButton(page).click();
+    await solveMemory(page);
+    await button(page, 'Continuar').click();
+    await answerQuiz(page, 5, 'moises');
+    await button(page, 'Continuar').click();
+    await expect(node(page, 6)).toHaveAccessibleName(/concluída/);
   });
 
   test('a fase 3 se conclui pelos botões', async ({ page }) => {
@@ -905,6 +1113,28 @@ for (const [width, height] of [
     }
     await finishButton(page).click();
     await quizFits(4);
+  });
+
+  test(`a saída e os pares cabem em ${size}`, async ({ page }) => {
+    test.skip(test.info().project.name !== 'retrato', 'define os tamanhos');
+    test.setTimeout(400_000);
+    await page.setViewportSize({ width, height });
+    await openAfter(page, 5);
+    await node(page, 6).click();
+    await expect(button(page, leaving.button)).toBeVisible();
+    await fits(page, 'saída, abertura');
+    await clickUntilGone(page, leaving.button);
+    await fits(page, 'saída, todos reunidos');
+    await callAll(page);
+    await expect(button(page, 'Ajudar')).toBeVisible();
+    await fits(page, 'saída, atrás da coluna');
+    await clickUntilGone(page, 'Ajudar');
+    await expect(finishButton(page)).toBeVisible({ timeout: 60_000 });
+    await fits(page, 'saída, fecho');
+    await finishButton(page).click();
+    await fits(page, 'pares');
+    await solveMemory(page);
+    await fits(page, 'pares com o presente');
   });
 
   test(`em ${size}, as casas e os presentes não se encostam`, async ({
