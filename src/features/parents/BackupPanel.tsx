@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
+  BACKUP_LIMIT,
   parseBackup,
   readDeviceBackup,
   type Backup,
+  type BackupProblem,
   type NoeRecord,
 } from '../../services/backupService';
 import { loadNoeState } from '../../services/progressService';
@@ -14,6 +16,15 @@ const CREATED =
   'Cópia criada. Confira se ela está nos downloads antes de apagar qualquer coisa.';
 
 const NOBODY = 'Sem perfil';
+
+const PROBLEMS: Record<BackupProblem | 'too-big' | 'unreadable', string> = {
+  'too-big': 'Este arquivo é grande demais para ser uma cópia deste app.',
+  'not-backup': 'Este arquivo não é uma cópia do Aventuras da Bíblia.',
+  newer:
+    'Esta cópia foi feita por uma versão mais nova do app. Atualize o app e tente de novo.',
+  damaged: 'Esta cópia está incompleta ou foi alterada.',
+  unreadable: 'Não foi possível ler o arquivo.',
+};
 
 const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
@@ -54,9 +65,18 @@ function download(text: string): void {
 
 /** Guardar os dados em um arquivo e trazê-los de volta. */
 export function BackupPanel() {
+  const storage = useProfileStore((state) => state.storage);
   const profiles = useProfileStore((state) => state.profiles);
   // Onde o adulto tocou em guardar, e se deu certo.
-  const [saved, setSaved] = useState<{ where: 'top' | 'summary' }>();
+  const [saved, setSaved] = useState<{
+    where: 'top' | 'summary';
+    failed: boolean;
+  }>();
+  // turn faz o leitor de tela repetir o aviso a cada arquivo recusado.
+  const [refused, setRefused] = useState<{
+    problem: keyof typeof PROBLEMS;
+    turn: number;
+  }>();
   // A cópia escolhida, à espera da confirmação.
   const [chosen, setChosen] = useState<{
     backup: Backup;
@@ -79,8 +99,13 @@ export function BackupPanel() {
   async function save(where: 'top' | 'summary') {
     setSaved(undefined);
     setRestored(false);
-    download(await readDeviceBackup());
-    setSaved({ where });
+    try {
+      download(await readDeviceBackup());
+      setSaved({ where, failed: false });
+    } catch (error) {
+      console.warn(error);
+      setSaved({ where, failed: true });
+    }
   }
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
@@ -93,9 +118,23 @@ export function BackupPanel() {
     setChosen(undefined);
     setSaved(undefined);
     setRestored(false);
+    setRefused(undefined);
+    const refuse = (problem: keyof typeof PROBLEMS) => {
+      if (turn === latest.current) setRefused({ problem, turn });
+    };
 
-    const result = parseBackup(await file.text());
-    if (!('backup' in result)) return;
+    // O tamanho se confere antes de ler: um arquivo enorme travaria o aparelho.
+    if (file.size > BACKUP_LIMIT) return refuse('too-big');
+    let text: string;
+    try {
+      text = await file.text();
+    } catch (error) {
+      console.warn(error);
+      return refuse('unreadable');
+    }
+    const result = parseBackup(text);
+    if ('problem' in result) return refuse(result.problem);
+
     const nobody = await loadNoeState(null);
     if (turn !== latest.current) return;
     setChosen({
@@ -117,12 +156,31 @@ export function BackupPanel() {
   }
 
   const status = (where: 'top' | 'summary') =>
-    saved?.where === where && <p role="status">{CREATED}</p>;
+    saved?.where === where &&
+    (saved.failed ? (
+      <p role="alert" className="field-error">
+        Não foi possível ler os dados deste aparelho. Nenhuma cópia foi feita.
+      </p>
+    ) : (
+      <p role="status">{CREATED}</p>
+    ));
 
   const erasedNames = [
     ...profiles.map(({ id, nickname }) => ({ id, name: nickname })),
     ...(chosen?.hasNobody ? [{ id: '', name: NOBODY }] : []),
   ];
+
+  if (storage === 'unavailable') {
+    return (
+      <section className="backup-panel">
+        <h2>Cópia dos dados</h2>
+        <p>
+          Este aparelho não está guardando dados: não há o que copiar nem onde
+          restaurar.
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section className="backup-panel">
@@ -147,6 +205,11 @@ export function BackupPanel() {
         accept=".json,application/json,application/octet-stream"
         onChange={(event) => void choose(event)}
       />
+      {refused && (
+        <p key={refused.turn} role="alert" className="field-error">
+          {PROBLEMS[refused.problem]} Nada foi mudado.
+        </p>
+      )}
 
       {chosen && (
         // A key faz a confirmação começar de novo a cada arquivo.

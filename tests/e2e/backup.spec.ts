@@ -301,13 +301,15 @@ test('arquivo acima do limite é recusado sem ser lido', async ({ page }) => {
   await page.evaluate(() => {
     const spy = window as unknown as { reads: number };
     spy.reads = 0;
-    for (const method of ['text', 'arrayBuffer'] as const) {
-      const original = Blob.prototype[method];
-      Blob.prototype[method] = function (this: Blob) {
-        spy.reads++;
-        return original.call(this) as never;
-      };
-    }
+    const { text, arrayBuffer } = Blob.prototype;
+    Blob.prototype.text = function (this: Blob) {
+      spy.reads++;
+      return text.call(this);
+    };
+    Blob.prototype.arrayBuffer = function (this: Blob) {
+      spy.reads++;
+      return arrayBuffer.call(this);
+    };
   });
   const reads = () =>
     page.evaluate(() => (window as unknown as { reads: number }).reads);

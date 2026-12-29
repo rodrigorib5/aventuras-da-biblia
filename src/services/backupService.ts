@@ -11,6 +11,7 @@ import {
   type Profile,
 } from './profileService.ts';
 import {
+  NOE_PHASES,
   activitiesKey,
   parseActivities,
   parseProgress,
@@ -22,6 +23,9 @@ import { withTimeout } from './storageTimeout.ts';
 export const BACKUP_LIMIT = 256 * 1024; // bytes
 
 const APP = 'aventuras-da-biblia';
+
+/** O maior número que o Date aceita. */
+const MAX_DATE = 8.64e15;
 
 // Um episódio novo não exige outra lista.
 const ACTIVITY_IDS: string[] = noeStory.scenes.flatMap(
@@ -46,6 +50,130 @@ export interface Backup {
 
 export type BackupProblem = 'not-backup' | 'newer' | 'damaged';
 
+// Conferência escrita à mão: cada objeto tem exatamente as chaves previstas, e o
+// que sai é montado campo a campo, sem repassar o que veio do arquivo.
+class Damaged extends Error {}
+
+function check(valid: boolean): asserts valid {
+  if (!valid) throw new Damaged();
+}
+
+type Fields<K extends string> = Record<K, unknown>;
+
+function fields<K extends string>(value: unknown, ...keys: K[]): Fields<K> {
+  check(typeof value === 'object' && value !== null && !Array.isArray(value));
+  // Um `__proto__` do arquivo é uma chave própria e conta como campo a mais.
+  check(Object.keys(value).length === keys.length);
+  check(keys.every((key) => Object.hasOwn(value, key)));
+  return value as Fields<K>;
+}
+
+function list(value: unknown): unknown[] {
+  check(Array.isArray(value));
+  return value;
+}
+
+function boolean(value: unknown): boolean {
+  check(typeof value === 'boolean');
+  return value;
+}
+
+function integer(value: unknown, max: number): number {
+  check(typeof value === 'number' && Number.isInteger(value));
+  check(value >= 0 && value <= max);
+  return value;
+}
+
+function noeRecord(value: unknown): NoeRecord {
+  const { progress, activities } = fields(value, 'progress', 'activities');
+  const done = list(activities).map((id) => {
+    check(typeof id === 'string' && ACTIVITY_IDS.includes(id));
+    return id;
+  });
+  check(new Set(done).size === done.length);
+  return {
+    progress: progress === null ? null : integer(progress, NOE_PHASES),
+    activities: done,
+  };
+}
+
+function profile(value: unknown): Backup['profiles'][number] {
+  const { id, nickname, avatar, createdAt, noe } = fields(
+    value,
+    'id',
+    'nickname',
+    'avatar',
+    'createdAt',
+    'noe',
+  );
+  // 'sem-perfil' é a chave de quem jogou sem escolher ninguém.
+  check(typeof id === 'string' && id.length >= 1 && id.length <= 64);
+  check(id !== 'sem-perfil');
+  check(typeof nickname === 'string');
+  check(normalizeNickname(nickname) === nickname);
+  // Um avatar desconhecido já deixou a tela em branco.
+  check(AVATAR_IDS.includes(avatar as AvatarId));
+  return {
+    id,
+    nickname,
+    avatar: avatar as AvatarId,
+    createdAt: integer(createdAt, MAX_DATE),
+    noe: noeRecord(noe),
+  };
+}
+
+function content(data: unknown): Backup {
+  const top = fields(
+    data,
+    'app',
+    'formatVersion',
+    'exportedAt',
+    'activeProfileId',
+    'profiles',
+    'withoutProfile',
+    'settings',
+  );
+  check(top.formatVersion === 1);
+
+  const { exportedAt, activeProfileId } = top;
+  check(typeof exportedAt === 'string');
+  check(!Number.isNaN(Date.parse(exportedAt)));
+  check(new Date(exportedAt).toISOString() === exportedAt);
+
+  const profiles = list(top.profiles).map(profile);
+  const ids = new Set(profiles.map(({ id }) => id));
+  check(ids.size === profiles.length);
+  check(
+    activeProfileId === null ||
+      (typeof activeProfileId === 'string' && ids.has(activeProfileId)),
+  );
+
+  const { sound } = fields(top.settings, 'sound');
+  const { narration, music, effects } = fields(
+    sound,
+    'narration',
+    'music',
+    'effects',
+  );
+
+  return {
+    app: APP,
+    formatVersion: 1,
+    exportedAt,
+    activeProfileId,
+    profiles,
+    withoutProfile: noeRecord(top.withoutProfile),
+    settings: {
+      sound: {
+        narration: boolean(narration),
+        music: boolean(music),
+        effects: boolean(effects),
+      },
+    },
+  };
+}
+
+/** Na ordem: JSON, app, versão e conteúdo. O tamanho se confere antes de ler. */
 export function parseBackup(
   text: string,
 ): { backup: Backup } | { problem: BackupProblem } {
@@ -55,10 +183,17 @@ export function parseBackup(
   } catch {
     return { problem: 'not-backup' };
   }
-  if ((data as Partial<Backup> | null)?.app !== APP) {
-    return { problem: 'not-backup' };
+  const { app, formatVersion } = Object(data) as Partial<Fields<keyof Backup>>;
+  if (app !== APP) return { problem: 'not-backup' };
+  if (Number.isInteger(formatVersion) && (formatVersion as number) > 1) {
+    return { problem: 'newer' };
   }
-  return { backup: data as Backup };
+  try {
+    return { backup: content(data) };
+  } catch (error) {
+    if (error instanceof Damaged) return { problem: 'damaged' };
+    throw error;
+  }
 }
 
 // import() dinâmico: o Dexie não pesa na abertura.
@@ -112,8 +247,7 @@ export async function readDeviceBackup(): Promise<string> {
 
   const text = JSON.stringify(backup, null, 2);
   // Uma cópia que o app não aceitaria de volta nunca vira arquivo.
-  const check = parseBackup(text);
-  if ('problem' in check || new Blob([text]).size > BACKUP_LIMIT) {
+  if ('problem' in parseBackup(text) || new Blob([text]).size > BACKUP_LIMIT) {
     throw new Error('Os dados do aparelho não formam uma cópia válida');
   }
   return text;

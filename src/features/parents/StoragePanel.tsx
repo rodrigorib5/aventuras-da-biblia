@@ -72,7 +72,10 @@ export function StoragePanel() {
           <p>Protegido contra limpeza automática: {info.persisted}</p>
         </>
       )}
-      <p>Limpar os dados do navegador ou desinstalar o app apaga os perfis.</p>
+      <p>
+        Limpar os dados do navegador ou desinstalar o app apaga os perfis.
+        Guarde uma cópia antes.
+      </p>
       {erased && empty && <p role="status">Dados apagados.</p>}
       <ConfirmAction
         label="Apagar todos os dados"
