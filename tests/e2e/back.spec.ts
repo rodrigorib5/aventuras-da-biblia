@@ -22,7 +22,9 @@ const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true });
 const node = (page: Page, n: number) =>
   page.getByRole('button', { name: new RegExp(`^Fase ${n}:`) });
-const home = (page: Page) => expect(button(page, 'Jogar')).toBeVisible();
+/** Só o início tem este botão; "Jogar" também aparece em "Histórias". */
+const homeOnly = (page: Page) => button(page, 'Área dos responsáveis');
+const home = (page: Page) => expect(homeOnly(page)).toBeVisible();
 
 const depth = (page: Page) =>
   page.evaluate(() => (history.state?.backDepth as number) ?? 0);
@@ -80,7 +82,7 @@ test('de cada tela aberta pelo início, voltar leva ao início', async ({
   for (const name of ['Jogar', 'Histórias', 'Pessoas', 'Presentes']) {
     await button(page, name).click();
     await deep(page, 1);
-    await expect(button(page, 'Jogar')).toHaveCount(0);
+    await expect(homeOnly(page)).toHaveCount(0);
     await back(page, 0);
     await home(page);
   }
@@ -251,7 +253,7 @@ test('"Início" e logo outra tela: ela fica aberta', async ({ page }) => {
   await deep(page, 1);
   // Uma volta atrasada não pode fechar a tela.
   await page.waitForTimeout(500);
-  await expect(button(page, 'Jogar')).toHaveCount(0);
+  await expect(homeOnly(page)).toHaveCount(0);
   await back(page, 0);
   await home(page);
   await expectLeaves(page);
