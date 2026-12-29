@@ -264,6 +264,11 @@ const colunaNuvem = `${puffs('#cfdcf0', [
 
 const colunaFogo = `<path d="M50 2Q66 16 60 30Q76 34 68 50Q80 66 70 80Q68 97 50 98Q32 97 30 80Q20 66 32 50Q24 34 40 30Q34 16 50 2Z" fill="#f76707"/><path d="M50 24Q62 36 56 48Q68 62 60 76Q60 93 50 94Q40 93 40 76Q32 62 44 48Q38 36 50 24Z" fill="#ffc928"/><path d="M50 56Q58 68 54 80Q54 90 50 90Q46 90 46 80Q42 68 50 56Z" fill="#fff3bf"/>`;
 
+/** O chão do mar, seco e rachado. */
+const terraSeca = `<path d="M4 66Q50 42 96 66Q90 90 50 90Q10 90 4 66Z" fill="#e6cf9a" stroke="#b9934f" stroke-width="4" ${ROUND}/><path d="M28 62l10 8-5 9M66 58l-8 11 10 8M46 76h10" fill="none" stroke="#b9934f" stroke-width="3" ${ROUND}/>`;
+
+const agua = `<rect x="6" y="26" width="88" height="66" rx="16" fill="#2b86d9"/><path d="M14 44q9-9 18 0t18 0t18 0t18 0M14 61q9-9 18 0t18 0t18 0t18 0M14 78q9-9 18 0t18 0t18 0t18 0" fill="none" stroke="#c9ecff" stroke-width="5" stroke-linecap="round"/>`;
+
 export const MOISES_ART = {
   rio,
   luz,
@@ -305,4 +310,6 @@ export const MOISES_ART = {
   jarroPrata,
   colunaNuvem,
   colunaFogo,
+  terraSeca,
+  agua,
 };

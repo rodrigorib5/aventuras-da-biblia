@@ -482,6 +482,14 @@
   height: 8.5rem;
 }
 
+/* Celular baixo em pé: o desenho encolhe para o cartão não rolar. */
+@media (orientation: portrait) and (max-height: 600px) {
+  .level-prize.art {
+    width: 6.5rem;
+    height: 6.5rem;
+  }
+}
+
 .level-veil {
   position: absolute;
   inset: 0;

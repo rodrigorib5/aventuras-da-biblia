@@ -188,6 +188,35 @@ export const quiz: QuizQuestion[] = [
     answer: ['a-coluna-fogo'],
     right: 'Isso! De noite, uma coluna de fogo iluminava o caminho.',
   },
+  {
+    id: 'chao',
+    phase: 6,
+    reference: 'Êxodo 14.22',
+    prompt: 'Toque no chão onde o povo pisou, no meio do mar.',
+    backdrop: 'ceu',
+    options: [
+      option('a-agua', 'agua', 'A água'),
+      option('a-terra', 'terraSeca', 'A terra seca'),
+      option('uma-flor', 'flor', 'Uma flor'),
+    ],
+    answer: ['a-terra'],
+    right: 'Sim. O povo passou em terra seca.',
+  },
+  {
+    id: 'montar',
+    phase: 6,
+    reference: 'Êxodo 2.3; 3.2; 14.22',
+    prompt:
+      'Monte a história. Toque no que aconteceu primeiro, depois no seguinte, e por último.',
+    backdrop: 'campo',
+    options: [
+      option('o-arbusto-chamas', 'sarca', 'O arbusto em chamas'),
+      option('o-caminho', 'mar', 'O caminho no mar'),
+      option('o-bebe', 'cestoBebe', 'O bebê no cesto'),
+    ],
+    answer: ['o-bebe', 'o-arbusto-chamas', 'o-caminho'],
+    right: 'Sim. Você montou a história.',
+  },
 ];
 
 export const questionsOf = (phase: number) =>

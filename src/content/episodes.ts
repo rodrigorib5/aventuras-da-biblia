@@ -80,8 +80,16 @@ export const episodes: Record<StoryId, Episode> = {
     look: {
       walker: 'moises',
       goal: { art: 'mar', size: 128 },
-      parties: ['cestoBebe', 'sarca', 'palacio', 'luz', 'porta', 'colunaNuvem'],
-      gifts: { cesto: 'cestoBebe', arbusto: 'sarca', pao: 'pao' },
+      parties: [
+        'cestoBebe',
+        'sarca',
+        'palacio',
+        'luz',
+        'porta',
+        'colunaNuvem',
+        'mar',
+      ],
+      gifts: { cesto: 'cestoBebe', arbusto: 'sarca', pao: 'pao', mar: 'mar' },
       puzzle: {
         title: 'Montar o desenho',
         ground: '#e8cf8e',

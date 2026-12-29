@@ -16,7 +16,7 @@ import {
 import { moisesReview } from './moises-review.ts';
 
 export type MoisesSceneId =
-  'bebe' | 'sarca' | 'farao' | 'pragas' | 'pascoa' | 'saida';
+  'bebe' | 'sarca' | 'farao' | 'pragas' | 'pascoa' | 'saida' | 'mar';
 
 export interface MoisesScene extends Scene {
   id: MoisesSceneId;
@@ -388,6 +388,35 @@ export const moisesStory = {
         done: 'Muito bem! Você achou todos os pares. Deus tirou o seu povo do Egito, como tinha prometido.',
       },
     },
+    {
+      id: 'mar',
+      title: 'O caminho no mar',
+      reference: 'Êxodo 14',
+      picture:
+        'Moisés na beira do mar, com o cajado, e o povo de Israel atrás dele.',
+      narratorText:
+        'O faraó mudou de ideia e foi atrás do povo com o seu exército. Na beira do mar, o povo teve muito medo. Moisés disse que o Senhor ia salvá-los. E Deus mandou Moisés estender a mão sobre o mar.',
+      // Nenhum toque faz o mar voltar: ele volta sozinho, na cena.
+      activity: {
+        instruction: 'Toque em Moisés. Depois, toque no povo para atravessar.',
+        order: 'sequencia',
+        hotspots: [
+          {
+            id: 'mar-mao',
+            say: 'Moisés estendeu a mão. O Senhor fez soprar um vento forte a noite toda, e as águas se dividiram.',
+          },
+          {
+            id: 'mar-meio',
+            say: 'O povo entrou no meio do mar, pisando em terra seca.',
+          },
+          {
+            id: 'mar-margem',
+            say: 'As águas eram como um muro, dos dois lados. Todo o povo passou!',
+          },
+        ],
+        done: 'Os egípcios foram atrás, e o Senhor fez o mar voltar. O exército do faraó morreu ali. Foi o juízo de Deus, e isso é muito sério. Naquele dia, o Senhor salvou o seu povo, e o povo creu nele.',
+      },
+    },
   ] satisfies MoisesScene[] as MoisesScene[],
 };
 
@@ -431,6 +460,11 @@ export const celebrations: Celebration[] = [
     sober: false,
     text: 'Muito bem! O povo saiu do Egito, e Deus foi na frente.',
   },
+  // O fim fala do juízo: sem festa. A alegria de concluir vem no presente.
+  {
+    sober: true,
+    text: 'Você chegou ao fim da história. Deus ouviu, libertou e conduziu o seu povo.',
+  },
 ];
 
 export const celebrationLine = (index: number) =>
@@ -465,6 +499,16 @@ export const gifts: Gift[] = [
     line: voice.narration(
       'presente-pao',
       'Um presente: o pão sem fermento que o povo levou na viagem.',
+    ),
+  },
+  {
+    id: 'mar',
+    afterPhase: 7,
+    phase: 7,
+    name: 'O caminho no mar',
+    line: voice.narration(
+      'presente-mar',
+      'Um presente: o caminho seco que Deus abriu no mar.',
     ),
   },
 ];
