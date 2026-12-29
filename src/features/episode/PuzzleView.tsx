@@ -38,7 +38,12 @@ function Part({ slot, picture }: { slot: number; picture: PuzzlePicture }) {
   return (
     <svg viewBox={`${x} ${y} ${CELL} ${CELL}`} aria-hidden="true">
       <rect width="300" height="200" fill="#b9e8ff" />
-      <rect y="150" width="300" height="50" fill={picture.ground} />
+      <rect
+        y={picture.horizon}
+        width="300"
+        height={200 - picture.horizon}
+        fill={picture.ground}
+      />
       {picture.sprites.map(([name, px, py, size]) => (
         <Sprite key={name} name={name} x={px} y={py} size={size} />
       ))}

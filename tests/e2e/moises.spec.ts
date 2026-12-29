@@ -2,7 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 import { openParents } from './adult';
 import { episodes } from '../../src/content/episodes';
 import { fitLayout, LAYOUTS } from '../../src/features/episode/levelPath';
-import { answerQuiz, clickUntilGone, openMoises, playPhase } from './engine';
+import { PIECES } from '../../src/features/episode/puzzleLogic';
+import {
+  answerQuiz,
+  clickUntilGone,
+  openMoises,
+  playPhase,
+  slot,
+} from './engine';
 import { expectLayout, expectNoScroll } from './layout';
 import {
   createProfile,
@@ -14,7 +21,9 @@ import {
 import { reload } from './reload';
 
 const { story, questionsOf } = episodes.moises;
-const [bebe] = story.scenes;
+const [bebe, sarca] = story.scenes;
+const game = sarca.game!;
+const GIFT = 'Um presente: o arbusto que pegava fogo';
 
 const DRAFT = 'Rascunho – aguardando revisão bíblica';
 
@@ -42,6 +51,11 @@ async function tapHand(page: Page): Promise<void> {
   const [x, y] = JSON.parse(
     (await canvas(page).getAttribute('data-hand'))!,
   ) as [number, number];
+  await tapScene(page, x, y);
+}
+
+/** Toca no ponto do canvas dado em unidades da cena. */
+async function tapScene(page: Page, x: number, y: number): Promise<void> {
   const { width, height } = (await canvas(page).boundingBox())!;
   await canvas(page).click({
     position: { x: (x / 1024) * width, y: (y / 768) * height },
@@ -177,6 +191,137 @@ test('o progresso é do perfil, não toca em Noé e sai junto com o perfil', asy
     .toEqual([]);
 });
 
+/** Um perfil com a fase 1 concluída, no mapa de Moisés. */
+async function openSecondPhase(page: Page): Promise<string> {
+  await page.goto('./');
+  await createProfile(page, 'Ana', 'Leão');
+  await waitForStored(page, 'Ana');
+  const ana = await activeId(page);
+  await writeRecord(page, 'settings', {
+    key: `moisesProgress:${ana}`,
+    value: '1',
+  });
+  await reload(page);
+  await openMoises(page);
+  return ana;
+}
+
+/** Da cena da fase 2 até a montagem na tela. */
+async function reachPuzzle(page: Page): Promise<void> {
+  await node(page, 2).click();
+  await clickUntilGone(page, 'Ajudar');
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+  await expect(
+    page.getByRole('heading', { name: game.instruction }),
+  ).toBeVisible();
+}
+
+test('no arbusto, os toques seguem a ordem, e a música toca', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await openSecondPhase(page);
+  await node(page, 2).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await expect(main(page)).toHaveAttribute('data-music', 'on');
+
+  const [sheep, bush, sandals] = sarca.activity!.hotspots;
+  const count = (n: number) => page.getByText(`${n} de 3`);
+  const BUSH = [790, 500] as const;
+  const FEET = [480, 700] as const;
+
+  // Antes das ovelhas, o arbusto e os pés não respondem.
+  await tapScene(page, ...BUSH);
+  await tapScene(page, ...FEET);
+  await page.waitForTimeout(500);
+  await expect(count(0)).toBeVisible();
+  await tapHand(page);
+  await expect(page.getByText(sheep.say)).toBeVisible();
+
+  await page.waitForTimeout(2_500);
+  await tapScene(page, ...FEET);
+  await page.waitForTimeout(500);
+  await expect(count(1)).toBeVisible();
+  await expect(async () => {
+    await tapScene(page, ...BUSH);
+    await expect(count(2)).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 30_000 });
+  await expect(page.getByText(bush.say)).toBeVisible();
+  await expect(async () => {
+    await tapScene(page, ...FEET);
+    await expect(page.getByText(sandals.say)).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 30_000 });
+  await expect(page.getByText(sarca.activity!.done)).toBeVisible();
+});
+
+test('"Ajudar" segue a mesma ordem', async ({ page }) => {
+  await openSecondPhase(page);
+  await node(page, 2).click();
+  for (const spot of sarca.activity!.hotspots) {
+    await expect(async () => {
+      if (!(await page.getByText(spot.say).isVisible())) {
+        await button(page, 'Ajudar').click({ timeout: 1_000 });
+      }
+      await expect(page.getByText(spot.say)).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 30_000 });
+  }
+});
+
+test('a montagem registra a atividade e dá o presente uma vez só', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const ana = await openSecondPhase(page);
+  await reachPuzzle(page);
+  await expect(
+    page.getByRole('heading', { name: 'Montar o desenho', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(DRAFT)).toBeVisible();
+
+  // Dois erros mostram o lugar.
+  const wrong = (PIECES[0] + 1) % 6;
+  await slot(page, wrong).click();
+  await slot(page, wrong).click();
+  await expect(slot(page, PIECES[0])).toHaveAttribute('data-show', 'true');
+  for (const index of PIECES.slice(0, -1)) await slot(page, index).click();
+  expect(await value(page, `moisesActivities:${ana}`)).toBeUndefined();
+  await slot(page, PIECES.at(-1)!).click();
+  await expect(page.getByRole('heading', { name: game.done })).toBeVisible();
+  await expect(page.getByText(GIFT)).toBeVisible();
+  await expect
+    .poll(() => value(page, `moisesActivities:${ana}`))
+    .toBe('["monte-arbusto"]');
+  await button(page, 'Continuar').click();
+  await answerQuiz(page, 1, 'moises');
+  await button(page, 'Continuar').click();
+  await expect(node(page, 2)).toHaveAccessibleName(/concluída/);
+
+  // Jogando de novo, o presente não volta.
+  await reachPuzzle(page);
+  for (const index of PIECES) await slot(page, index).click();
+  await expect(page.getByRole('heading', { name: game.done })).toBeVisible();
+  await expect(page.getByText(GIFT)).toHaveCount(0);
+  expect(await value(page, `moisesActivities:${ana}`)).toBe(
+    '["monte-arbusto"]',
+  );
+});
+
+test('"Mapa" no meio da montagem guarda a fase, sem a atividade', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const ana = await openSecondPhase(page);
+  await reachPuzzle(page);
+  await slot(page, PIECES[0]).click();
+  await button(page, 'Mapa').click();
+  // O cartão da fase aparece; a montagem não conta.
+  await expect(card(page)).toBeVisible();
+  await button(page, 'Continuar').click();
+  await expect(node(page, 2)).toHaveAccessibleName(/concluída/);
+  await expect.poll(() => value(page, `moisesProgress:${ana}`)).toBe('2');
+  expect(await value(page, `moisesActivities:${ana}`)).toBeUndefined();
+});
+
 test('nenhuma tela do app cita nem oferece Moisés', async ({ page }) => {
   const silent = async (screen: string) => {
     expect(await page.content(), screen).not.toMatch(/Mois[eé]s|êxodo/i);
@@ -244,7 +389,7 @@ for (const [width, height] of [
 
   test(`mapa, cena, desafio e cartão cabem em ${size}`, async ({ page }) => {
     test.skip(test.info().project.name !== 'retrato', 'define os tamanhos');
-    test.setTimeout(150_000);
+    test.setTimeout(240_000);
     await page.setViewportSize({ width, height });
     await page.goto('./#moises');
     await expect(node(page, 1)).toBeVisible();
@@ -282,6 +427,27 @@ for (const [width, height] of [
     await button(page, 'Continuar').click();
     await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
     await fits(page, 'mapa depois da fase');
+
+    await node(page, 2).click();
+    await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+    await fits(page, 'cena do arbusto');
+    for (const [i, spot] of sarca.activity!.hotspots.entries()) {
+      await expect(async () => {
+        if (!(await page.getByText(spot.say).isVisible())) {
+          await button(page, 'Ajudar').click({ timeout: 1_000 });
+        }
+        await expect(page.getByText(spot.say)).toBeVisible({ timeout: 500 });
+      }).toPass({ timeout: 30_000 });
+      await fits(page, `cena do arbusto, toque ${i + 1}`);
+    }
+    await page.getByRole('button', { name: 'Concluir fase' }).click();
+    await fits(page, 'montagem');
+    const wrong = (PIECES[0] + 1) % 6;
+    await slot(page, wrong).click();
+    await slot(page, wrong).click();
+    await fits(page, 'montagem com o lugar mostrado');
+    for (const index of PIECES) await slot(page, index).click();
+    await fits(page, 'montagem pronta');
   });
 
   test(`em ${size}, as casas e os presentes não se encostam`, async ({

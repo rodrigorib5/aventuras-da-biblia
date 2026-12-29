@@ -13,7 +13,7 @@ import {
 } from './episode.ts';
 import { moisesReview } from './moises-review.ts';
 
-export type MoisesSceneId = 'bebe';
+export type MoisesSceneId = 'bebe' | 'sarca';
 
 export interface MoisesScene extends Scene {
   id: MoisesSceneId;
@@ -171,6 +171,43 @@ export const moisesStory = {
         done: 'Ela deu a ele o nome de Moisés.',
       },
     },
+    {
+      id: 'sarca',
+      title: 'O arbusto que não se queimava',
+      reference: 'Êxodo 2.11 – 4.17',
+      picture:
+        'Moisés com ovelhas perto de um monte. Um arbusto está em chamas, com as folhas verdes.',
+      narratorText:
+        'Moisés cresceu. O faraó queria matá-lo, e ele fugiu para longe, para a terra de Midiã. Lá, ele se casou e cuidava de ovelhas. No Egito, o povo sofria e pedia socorro. Deus ouviu e se lembrou da promessa que tinha feito.',
+      activity: {
+        instruction: 'Toque nas ovelhas, depois no arbusto e nas sandálias.',
+        order: 'sequencia',
+        hotspots: [
+          {
+            id: 'ovelhas',
+            say: 'Moisés levou as ovelhas até o monte de Deus, chamado Horebe.',
+          },
+          {
+            id: 'arbusto',
+            say: 'O arbusto pegava fogo, mas não se queimava! Dali, Deus chamou Moisés pelo nome.',
+          },
+          {
+            id: 'sandalias',
+            say: 'Deus mandou Moisés tirar as sandálias, porque aquele lugar era santo.',
+          },
+        ],
+        done: 'Deus viu o sofrimento do seu povo e mandou Moisés tirar o povo do Egito. Moisés achou que não ia conseguir, mas Deus prometeu estar com ele.',
+      },
+      game: {
+        id: 'monte-arbusto',
+        type: 'puzzle',
+        reference: 'Êxodo 3.1–5',
+        instruction:
+          'Vamos montar o desenho! Onde fica esta peça? Toque no lugar dela.',
+        right: 'Isso! Encaixou.',
+        done: 'Muito bem! Você montou o desenho. Deus falou com Moisés no monte.',
+      },
+    },
   ] satisfies MoisesScene[] as MoisesScene[],
 };
 
@@ -193,6 +230,10 @@ export const celebrations: Celebration[] = [
     sober: true,
     text: 'Você ouviu esta parte da história. Deus guardou o bebê Moisés.',
   },
+  {
+    sober: false,
+    text: 'Muito bem! Deus chamou Moisés e prometeu estar com ele.',
+  },
 ];
 
 export const celebrationLine = (index: number) =>
@@ -207,6 +248,16 @@ export const gifts: Gift[] = [
     line: voice.narration(
       'presente-cesto',
       'Um presente: o cesto que guardou o bebê Moisés no rio.',
+    ),
+  },
+  {
+    id: 'arbusto',
+    afterGame: 'monte-arbusto',
+    phase: 2,
+    name: 'O arbusto em chamas',
+    line: voice.narration(
+      'presente-arbusto',
+      'Um presente: o arbusto que pegava fogo e não se queimava.',
     ),
   },
 ];

@@ -7,6 +7,7 @@ import {
   storyWords,
   type Progress,
 } from '../../src/services/rewards';
+import { gifts as moisesGifts } from '../../src/content/moises';
 import { gifts } from '../../src/content/noe';
 
 const ids = (completed: number, activities: string[] = []) =>
@@ -42,6 +43,27 @@ describe('estado da história', () => {
     expect(storyWords(state(false, 0), 6)).toBe('Ainda não começou');
     expect(storyWords(state(true, 3), 6)).toBe('Começou: 3 de 6 fases');
     expect(storyWords(state(true, 6), 6)).toBe('Concluiu a história');
+  });
+});
+
+describe('presentes de Moisés', () => {
+  const open = (completed: number, activities: string[] = []) =>
+    openGifts(moisesGifts, { completed, activities }).map((gift) => gift.id);
+
+  it('abrem pela mesma regra dos de Noé', () => {
+    expect(open(0)).toEqual([]);
+    expect(open(1)).toEqual(['cesto']);
+    expect(open(1, ['monte-arbusto'])).toEqual(['cesto', 'arbusto']);
+    expect(open(0, ['monte-arca'])).toEqual([]);
+  });
+
+  it('o da montagem só é novo uma vez', () => {
+    const before = { completed: 2, activities: [] };
+    const after = { completed: 2, activities: ['monte-arbusto'] };
+    expect(newGifts(moisesGifts, before, after).map((gift) => gift.id)).toEqual(
+      ['arbusto'],
+    );
+    expect(newGifts(moisesGifts, after, after)).toEqual([]);
   });
 });
 

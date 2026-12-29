@@ -38,6 +38,7 @@ export const episodes: Record<StoryId, Episode> = {
       puzzle: {
         title: 'Montar a arca',
         ground: '#7ed15a',
+        horizon: 150,
         sprites: [
           ['sol', 45, 48, 72],
           ['pinheiro', 258, 60, 92],
@@ -67,8 +68,21 @@ export const episodes: Record<StoryId, Episode> = {
     look: {
       walker: 'moises',
       goal: { art: 'mar', size: 128 },
-      parties: ['cestoBebe'],
-      gifts: { cesto: 'cestoBebe' },
+      parties: ['cestoBebe', 'sarca'],
+      gifts: { cesto: 'cestoBebe', arbusto: 'sarca' },
+      puzzle: {
+        title: 'Montar o desenho',
+        ground: '#e8cf8e',
+        horizon: 88,
+        sprites: [
+          ['sol', 48, 45, 70],
+          ['monte', 150, 55, 112],
+          ['sarca', 250, 54, 94],
+          ['moises', 48, 150, 96],
+          ['sandalias', 150, 162, 70],
+          ['ovelha', 252, 156, 84],
+        ],
+      },
     },
   },
 };

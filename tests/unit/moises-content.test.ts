@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { episodes } from '../../src/content/episodes';
 import {
   allLines,
   celebrations,
@@ -74,6 +75,17 @@ describe('episódio de Moisés', () => {
     for (const q of quiz.filter((item) => item.phase === 0)) {
       expect(q.right).toMatch(/^Sim\./);
     }
+  });
+
+  it('cada lugar do desenho de montar tem um elemento próprio', () => {
+    const { sprites } = episodes.moises.look.puzzle!;
+    // Quadro de 3 por 2, cada lugar com 100 de lado.
+    const slots = sprites.map(
+      ([, x, y]) => Math.floor(y / 100) * 3 + Math.floor(x / 100),
+    );
+    expect(slots.sort()).toEqual([0, 1, 2, 3, 4, 5]);
+    // Desenhos diferentes entre si: nenhum lugar depende só de cor.
+    expect(new Set(sprites.map(([name]) => name)).size).toBe(6);
   });
 
   it('a fala do presente fechado cita a fase em que ele se abre', () => {

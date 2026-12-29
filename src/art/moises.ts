@@ -64,7 +64,28 @@ const jarro = `<path d="M38 20H62L58 34Q82 46 80 66Q76 92 50 92Q24 92 20 66Q18 4
 /** O mar aberto: um caminho seco entre duas paredes de água. */
 const mar = `<path d="M36 34H64L82 94H18Z" fill="#e6cf9a"/><path d="M2 22Q14 10 24 20Q32 12 40 32L22 94H2Z" fill="#2b86d9"/><path d="M98 22Q86 10 76 20Q68 12 60 32L78 94H98Z" fill="#2b86d9"/><path d="M8 34Q16 30 22 36M6 54Q15 50 24 56M6 74Q12 70 20 76M92 34Q84 30 78 36M94 54Q85 50 76 56M94 74Q88 70 80 76" fill="none" stroke="#c9ecff" stroke-width="4" stroke-linecap="round"/><path d="M42 50h6M54 64h7M40 78h8" stroke="#c4a86c" stroke-width="3" stroke-linecap="round"/>`;
 
+/** Um monte de pedra: o Horebe (Êxodo 3.1). */
+const monte = `<path d="M2 92L36 30Q50 6 64 30L98 92Z" fill="#a9805f" ${ROUND}/><path d="M50 16Q58 18 64 30L98 92H68Z" fill="#8a6348"/><path d="M36 30Q50 6 64 30Q57 38 50 31Q43 38 36 30Z" fill="#d3b598"/>`;
+
+/** Só o fogo: sem rosto, mão ou figura (Deus não é desenhado). */
+const chamas = `<path d="M50 3Q63 18 61 31Q72 24 76 13Q87 31 80 46Q91 43 96 33Q99 63 83 79Q69 93 50 93Q31 93 17 79Q1 63 4 33Q9 43 20 46Q13 31 24 13Q28 24 39 31Q37 18 50 3Z" fill="#f76707"/><path d="M50 21Q61 36 58 47Q68 41 70 33Q83 56 71 74Q62 87 50 87Q38 87 29 74Q17 56 30 33Q32 41 42 47Q39 36 50 21Z" fill="#ffc928"/>`;
+
+/** O arbusto que pegava fogo: as folhas continuam verdes. */
+const sarca = `${chamas}<path d="M50 92V70" stroke="#7d4520" stroke-width="5" stroke-linecap="round"/><circle cx="31" cy="68" r="17" fill="#2b8a3e"/><circle cx="69" cy="69" r="17" fill="#2b8a3e"/><circle cx="50" cy="56" r="21" fill="#40b85a"/><circle cx="41" cy="50" r="6" fill="#5cc76b"/>`;
+
+const sandal = (x: number, turn: number) =>
+  `<g transform="rotate(${turn} ${x} 55)"><ellipse cx="${x}" cy="55" rx="17" ry="34" fill="#b3743f" stroke="#7d4520" stroke-width="4"/><path d="M${x - 16} 48L${x} 30L${x + 16} 48M${x - 15} 70L${x + 15} 62" fill="none" stroke="#5f3518" stroke-width="5" ${ROUND}/></g>`;
+
+const sandalias = `${sandal(30, -10)}${sandal(70, 10)}`;
+
+const cajado = `<path d="M38 94L54 30Q58 8 74 12Q88 18 80 34" fill="none" stroke="#7d4520" stroke-width="10" ${ROUND}/><path d="M42 80L53 36" stroke="#b3743f" stroke-width="3" stroke-linecap="round"/>`;
+
 export const MOISES_ART = {
+  monte,
+  chamas,
+  sarca,
+  sandalias,
+  cajado,
   moises,
   joquebede,
   miria,

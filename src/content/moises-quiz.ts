@@ -47,6 +47,34 @@ export const quiz: QuizQuestion[] = [
     answer: ['filha-farao'],
     right: 'Sim. A filha do faraó achou o cesto.',
   },
+  {
+    id: 'fogo',
+    phase: 1,
+    reference: 'Êxodo 3.2',
+    prompt: 'Toque no que pegava fogo e não se queimava.',
+    backdrop: 'campo',
+    options: [
+      option('a-palmeira', 'palmeira', 'A palmeira'),
+      option('o-arbusto', 'arbusto', 'O arbusto'),
+      option('madeira', 'madeira', 'A madeira'),
+    ],
+    answer: ['o-arbusto'],
+    right: 'Isso! O arbusto pegava fogo e não se queimava.',
+  },
+  {
+    id: 'pes',
+    phase: 1,
+    reference: 'Êxodo 3.5',
+    prompt: 'Toque no que Moisés tirou dos pés.',
+    backdrop: 'campo',
+    options: [
+      option('sandalias', 'sandalias', 'As sandálias'),
+      option('cajado', 'cajado', 'O cajado'),
+      option('jarro', 'jarro', 'O jarro'),
+    ],
+    answer: ['sandalias'],
+    right: 'Isso! Ele tirou as sandálias, porque o lugar era santo.',
+  },
 ];
 
 export const questionsOf = (phase: number) =>

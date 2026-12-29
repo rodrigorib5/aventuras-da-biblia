@@ -249,6 +249,8 @@ export interface PuzzlePicture {
   /** O nome da tela. */
   title: string;
   ground: string;
+  /** Onde o chão começa, de 0 a 200. */
+  horizon: number;
   /** Desenho, centro (x, y) e tamanho. */
   sprites: [ArtName, number, number, number][];
 }
