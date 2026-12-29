@@ -1382,6 +1382,11 @@ for (const [width, height] of [
         await button(page, say).click();
       }
       await fits(page, `${question.id}, respondida`);
+      // Em duas linhas, a frase do acerto não passa por cima da referência.
+      const spill = await page
+        .locator('.quiz-feedback')
+        .evaluate((element) => element.scrollHeight - element.clientHeight);
+      expect(spill, `${question.id} em ${size}`).toBeLessThanOrEqual(1);
       await button(page, 'Continuar').click();
     }
     await expect(card(page)).toBeVisible();
