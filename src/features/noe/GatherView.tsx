@@ -136,12 +136,14 @@ export function GatherView({
               role="group"
               aria-label="Chamar os animais (brincadeira)"
             >
-              {map.calls.map((animal) => (
+              {map.calls.map((animal, i) => (
                 <button
                   key={animal.id}
                   type="button"
                   // aria-disabled: o foco do teclado não se perde.
                   aria-disabled={called.includes(animal.id)}
+                  // Destaque no primeiro, até a primeira chamada (FR-033).
+                  data-hint={i === 0 && called.length === 0 ? true : undefined}
                   onClick={() => call(animal)}
                 >
                   <Art name={animal.id === 'passaro' ? 'pomba' : animal.id} />

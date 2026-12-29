@@ -107,8 +107,12 @@ const ROBES = ['#b5493b', '#2f74d0', '#2f9e58', '#8a3fc0'];
 const crowd = (places: [number, number][]) =>
   places.map(([x, y], i) => head(x, y, ROBES[i % 4])).join('');
 
+// Uma mão apontando para cima e para a esquerda, que mostra onde tocar.
+const hand = `<g transform="rotate(-35 50 50)" fill="#f2c08f" stroke="${INK}" stroke-width="4" ${ROUND}><path d="M40 14a7 7 0 0 1 14 0V44q4-6 10-3q3 2 3 5q6-4 10 1q2 2 2 5q7-2 7 6V68q-2 14-12 16H48Q40 80 34 70L24 58q-2-8 6-8q5 0 10 8Z"/><path d="M54 44V56M67 46V57M79 52V59" fill="none"/><rect x="42" y="82" width="36" height="13" rx="5" fill="#ffc928"/></g>`;
+
 export const ART = {
   ...SYMBOLS,
+  mao: hand,
   arcoirisSemNuvens: SYMBOLS.arcoiris.slice(
     0,
     SYMBOLS.arcoiris.indexOf('<g fill="#fff"'),

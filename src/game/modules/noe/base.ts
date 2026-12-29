@@ -3,10 +3,15 @@ import type { NoeSceneId } from '../../../content/noe';
 import type { EmitGameEvent, GameCommand } from '../../gameEvents';
 import { art, hill, loadArt } from './art';
 
+// No quadrado do desenho "mao", de 0 a 1: a ponta do dedo e o meio da mão.
+const TIP = { x: 0.23, y: 0.17 };
+const PALM = { x: 0.66, y: 0.58 };
+
 export abstract class NoeBase extends Phaser.Scene {
   protected readonly emit: EmitGameEvent;
   protected calm = false;
   private release?: () => void;
+  private hand?: Phaser.GameObjects.Image;
   private taps: { visible: boolean; onTap: () => void }[] = [];
 
   constructor(id: NoeSceneId, emit: EmitGameEvent) {
@@ -57,9 +62,17 @@ export abstract class NoeBase extends Phaser.Scene {
         hitAreaCallback: Phaser.Geom.Circle.Contains,
         useHandCursor: true,
       })
-      .setDepth(21)
-      .on('pointerdown', onTap);
-    const tap = { visible: true, onTap };
+      .setDepth(21);
+    const act = () => {
+      this.dropHand();
+      onTap();
+    };
+    zone.on('pointerdown', act);
+    // A mão fica no primeiro alvo da cena, com o meio dela dentro dele.
+    if (this.taps.length === 0) {
+      this.showHand(x + radius * 0.3, y + radius * 0.15, Math.min(radius, 130));
+    }
+    const tap = { visible: true, onTap: act };
     this.taps.push(tap);
     return {
       show: (visible: boolean) => {
@@ -68,6 +81,40 @@ export abstract class NoeBase extends Phaser.Scene {
         if (zone.input) zone.input.enabled = visible;
       },
     };
+  }
+
+  /**
+   * Mão que faz o gesto de tocar em (x, y). Não recebe toques: o toque em cima
+   * dela chega ao alvo de baixo.
+   */
+  protected showHand(x: number, y: number, size: number): void {
+    const hand = art(this, x, y, 'mao', size, TIP.x, TIP.y).setDepth(1900);
+    this.hand = hand;
+    // O meio da mão, para o teste do navegador tocar nela.
+    this.game.canvas.dataset.hand = JSON.stringify([
+      Math.round(x + (PALM.x - TIP.x) * size),
+      Math.round(y + (PALM.y - TIP.y) * size),
+    ]);
+    if (this.calm) return;
+    this.tweens.add({
+      targets: hand,
+      x: x + size * 0.14,
+      y: y + size * 0.14,
+      duration: 420,
+      hold: 250,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+    });
+  }
+
+  /** Depois do primeiro toque certo, a criança já entendeu. */
+  protected dropHand(): void {
+    if (!this.hand) return;
+    this.tweens.killTweensOf(this.hand);
+    this.hand.destroy();
+    this.hand = undefined;
+    delete this.game.canvas.dataset.hand;
   }
 
   /** Gramado com morros, árvores e flores, como no design. */

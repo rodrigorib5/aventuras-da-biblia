@@ -79,6 +79,10 @@ export class MapScene extends NoeBase {
       this.waiting.set(id, { body, ring, zone });
     }
 
+    // A mão fica na primeira pessoa até a primeira busca.
+    const [, , x, y] = HOMES[0];
+    this.showHand(x + 10, y - 60, 100);
+
     this.game.events.on('command', this.command, this);
   }
 
@@ -149,6 +153,7 @@ export class MapScene extends NoeBase {
   private fetch(id: string): void {
     const member = this.waiting.get(id);
     if (!member) return;
+    this.dropHand();
     const { body } = member;
     const side = this.noah.x < body.x ? -70 : 70;
     this.walkTo(body.x + side, body.y, () => {

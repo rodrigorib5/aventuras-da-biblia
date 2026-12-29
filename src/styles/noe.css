@@ -192,7 +192,29 @@
   font-size: clamp(0.625rem, 2.9vw, var(--text-xs));
 }
 
-/* Já chamado: tracejado e marca, não só a cor. */
+/* Onde tocar primeiro: aro amarelo. Só a sombra pulsa: o botão não sai do
+   lugar, para o dedo acertar. */
+.noe-calls button[data-hint] {
+  border-color: var(--sun-edge);
+  background: var(--sun);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .noe-calls button[data-hint] {
+    animation: noe-hint 0.9s ease-in-out infinite alternate;
+  }
+
+  @keyframes noe-hint {
+    from {
+      box-shadow: 0 0 0 0 var(--sun-edge);
+    }
+
+    to {
+      box-shadow: 0 0 0 7px var(--sun-edge);
+    }
+  }
+}
+
 .noe-calls .art {
   width: 40px;
   height: 40px;
