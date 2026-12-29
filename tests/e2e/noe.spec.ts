@@ -1,4 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import {
+  holdButton,
+  holdUntilQuestion,
+  passAdultGate,
+  questionField,
+} from './adult';
 import { passQuiz } from './engine';
 import { createProfile, openProfiles } from './profiles';
 
@@ -7,6 +13,9 @@ const node = (page: Page, n: number) =>
 
 const openNoe = (page: Page) =>
   page.getByRole('button', { name: 'Jogar' }).click();
+
+const adult = (page: Page) =>
+  page.getByRole('button', { name: 'Para o adulto' });
 
 test('concluir a fase abre a próxima, fica por perfil e pode recomeçar', async ({
   page,
@@ -54,10 +63,102 @@ test('concluir a fase abre a próxima, fica por perfil e pode recomeçar', async
   await openNoe(page);
   await expect(node(page, 3)).toHaveAccessibleName(/aberta/);
   await page.getByRole('button', { name: 'Para o adulto' }).click();
+  await passAdultGate(page);
   await page.getByRole('button', { name: 'Recomeçar o mapa' }).click();
   await page.getByRole('button', { name: 'Sim, recomeçar' }).click();
   await expect(node(page, 2)).toHaveAccessibleName(/fechada/);
 });
+
+test('o painel do adulto no mapa pede a mesma proteção', async ({ page }) => {
+  await page.goto('./');
+  await openNoe(page);
+  const toggle = adult(page);
+  const restart = page.getByRole('button', { name: 'Recomeçar o mapa' });
+  const panel = page.locator('.level-adult');
+
+  // Dois toques de criança não apagam nada.
+  await toggle.click();
+  await expect(holdButton(page)).toBeVisible();
+  await expect(restart).toHaveCount(0);
+  await expect(panel.getByRole('heading')).toHaveText(['Só para adultos']);
+
+  await passAdultGate(page);
+  await expect(
+    panel.getByRole('heading', { name: 'Para o adulto' }),
+  ).toBeVisible();
+  await expect(restart).toBeVisible();
+
+  // Fechar e abrir de novo pede outra vez.
+  await toggle.click();
+  await expect(panel).toHaveCount(0);
+  await toggle.click();
+  await expect(holdButton(page)).toBeVisible();
+  await expect(restart).toHaveCount(0);
+});
+
+test('com o painel aberto, o Tab não chega ao mapa coberto', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await openNoe(page);
+  const toggle = adult(page);
+  await expect(node(page, 1)).toBeVisible();
+
+  /** Se em até 20 toques de Tab o foco passa pelas fases ou presentes. */
+  const tabReachesMap = async () => {
+    await toggle.focus();
+    for (let i = 0; i < 20; i++) {
+      await page.keyboard.press('Tab');
+      const inMap = await page.evaluate(
+        () => !!document.activeElement?.closest('.level-board'),
+      );
+      if (inMap) return true;
+    }
+    return false;
+  };
+
+  expect(await tabReachesMap()).toBe(true);
+  await toggle.click();
+  await expect(holdButton(page)).toBeVisible();
+  expect(await tabReachesMap()).toBe(false);
+  await passAdultGate(page);
+  expect(await tabReachesMap()).toBe(false);
+  await toggle.click();
+  expect(await tabReachesMap()).toBe(true);
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [568, 320],
+]) {
+  test(`a proteção cabe ou rola no painel em ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    await openNoe(page);
+    await adult(page).click();
+    const panel = page.locator('.level-adult');
+    const fits = () =>
+      panel.evaluate((element) => element.scrollWidth <= element.clientWidth);
+
+    expect(await fits()).toBe(true);
+    await holdButton(page).scrollIntoViewIfNeeded();
+    await expect(holdButton(page)).toBeInViewport({ ratio: 1 });
+    await passAdultGate(page);
+    await adult(page).click();
+    await adult(page).click();
+    await holdUntilQuestion(page);
+    expect(await fits()).toBe(true);
+    for (const target of [
+      questionField(page),
+      page.getByRole('button', { name: 'Entrar' }),
+    ]) {
+      await target.scrollIntoViewIfNeeded();
+      await expect(target).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
 
 test('o desafio não trava: dois erros mostram a resposta', async ({ page }) => {
   await page.goto('./');
