@@ -2,16 +2,16 @@
  * Regras do jogo de memória: três pares, só com toques, sem tempo nem perda.
  * O sorteio é das cartas, nunca do presente.
  */
-import { cardNames, type CardId } from '../../content/noe.ts';
 import { TRIES } from './quizLogic.ts';
 
 const PAIRS = 3;
 
 export interface MemoryState {
-  cards: CardId[];
+  /** Os ids das cartas na mesa. */
+  cards: string[];
   /** Cartas viradas que ainda não são um par: no máximo duas. */
   open: number[];
-  found: CardId[];
+  found: string[];
   /** Erros seguidos. */
   misses: number;
 }
@@ -27,10 +27,9 @@ function shuffled<T>(items: T[], random: () => number): T[] {
   return list;
 }
 
-/** Três dos cinco animais, cada um duas vezes, embaralhados. */
-export function deal(random: () => number): MemoryState {
-  const animals = shuffled(Object.keys(cardNames) as CardId[], random);
-  const picked = animals.slice(0, PAIRS);
+/** Três das cartas recebidas, cada uma duas vezes, embaralhadas. */
+export function deal(ids: string[], random: () => number): MemoryState {
+  const picked = shuffled(ids, random).slice(0, PAIRS);
   return {
     cards: shuffled([...picked, ...picked], random),
     open: [],

@@ -1,6 +1,5 @@
-/** Achar os pares de animais que saíram da arca. */
+/** Achar os pares; as cartas vêm da história. */
 import { useEffect, useState } from 'react';
-import { cardLine, cardNames, type CardId } from '../../content/noe';
 import {
   almostLine,
   cueLine,
@@ -46,8 +45,14 @@ export function MemoryView({
   onDone: () => void;
   onMap: () => void;
 }) {
-  const { gameIntro, gameRight, gameDone } = episode;
-  const [state, setState] = useState(() => deal(Math.random));
+  const { gameIntro, gameRight, gameDone, cards } = episode;
+  const byId = (id: string) => cards.find((card) => card.id === id)!;
+  const [state, setState] = useState(() =>
+    deal(
+      cards.map((card) => card.id),
+      Math.random,
+    ),
+  );
   const [feedback, setFeedback] = useState<MemoryResult | 'hint'>();
   // Registrar muda o que seria novo: vale o presente de quando a tela abriu.
   const [prize] = useState(gift);
@@ -77,14 +82,13 @@ export function MemoryView({
     const outcome = flip(state, index);
     if (outcome.result === 'ignored') return;
     setState(outcome.state);
-    const card = state.cards[index];
-    const name = cardLine(card);
+    const card = byId(state.cards[index]);
+    const name = card.line;
     const hint =
       outcome.result === 'first' && hinted(outcome.state) !== undefined;
     setFeedback(hint ? 'hint' : outcome.result);
     if (outcome.result === 'pair' || outcome.result === 'done') {
-      // O passarinho do mapa dá o canto da pomba.
-      playAnimalSound(card === 'pomba' ? 'passaro' : card);
+      if (card.sound) playAnimalSound(card.sound);
     }
     if (outcome.result === 'done') {
       onComplete();
@@ -100,8 +104,6 @@ export function MemoryView({
     hint: showLine.text,
     done: prize?.line.text,
   };
-
-  const art = (card: CardId) => <Art name={card} />;
 
   return (
     <ActivityFrame
@@ -120,7 +122,7 @@ export function MemoryView({
           <>
             {prize && (
               <div className="memory-gift" aria-hidden="true">
-                <Art name="animais" />
+                <Art name={episode.look.gifts[prize.id]} />
                 <Art className="puzzle-ribbon" name="presente" />
               </div>
             )}
@@ -150,14 +152,18 @@ export function MemoryView({
                 data-show={shown === index}
                 aria-label={
                   up
-                    ? `Carta ${index + 1}: ${cardNames[card]}`
+                    ? `Carta ${index + 1}: ${byId(card).line.text}`
                     : `Carta ${index + 1}, fechada`
                 }
                 onClick={() => tap(index)}
               >
                 {/* A key troca o conteúdo, e só ele se anima: o botão fica. */}
                 <span key={String(up)} className="memory-face">
-                  {up ? art(card) : <span aria-hidden="true">★</span>}
+                  {up ? (
+                    <Art name={byId(card).art} />
+                  ) : (
+                    <span aria-hidden="true">★</span>
+                  )}
                 </span>
                 {pointing && index === 0 && <TapHand />}
                 {found && (

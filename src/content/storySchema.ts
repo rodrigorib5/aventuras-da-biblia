@@ -53,6 +53,7 @@ export interface Story {
       gatheredInstruction: string;
       callsLabel: string;
       calls: { id: string; label: string; say: string; drama?: Dialogue }[];
+      follow?: string;
       closing: string;
     };
     activity?: Activity;
@@ -225,6 +226,7 @@ export function storyProblems(value: unknown, textCode: string): string[] {
       for (const [person, personPath] of list(meeting, at, 'people')) {
         texts(person, `${personPath}.`, ['id', 'say']);
       }
+      if (meeting.follow !== undefined) texts(meeting, at, ['follow']);
       dialogue(meeting.say, `${at}say`);
       dialogue(meeting.gatheredSay, `${at}gatheredSay`);
       for (const [call, callPath] of list(meeting, at, 'calls')) {

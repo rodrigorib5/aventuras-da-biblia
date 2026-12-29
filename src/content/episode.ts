@@ -77,6 +77,8 @@ export interface Meeting {
     say: string;
     drama?: DialogueLine;
   }[];
+  /** Depois do último chamado, quando a cena ainda tem alvos para tocar. */
+  follow?: string;
   closing: string;
 }
 
@@ -97,7 +99,18 @@ export interface Gather {
     art: ArtName;
     lines: NarrationLine[];
   }[];
+  follow?: NarrationLine;
   closing: NarrationLine;
+}
+
+/** Uma carta do jogo de pares. */
+export interface MemoryCard {
+  id: string;
+  art: ArtName;
+  /** O nome, escrito e falado. */
+  line: NarrationLine;
+  /** O som do achado (animalSounds.ts). */
+  sound?: string;
 }
 
 export interface Scene {
@@ -240,6 +253,9 @@ export function makeVoice(folder?: 'moises', speaker?: string) {
             narration(`chamado-${call.id}`, call.say),
           ],
         })),
+        ...(meeting.follow && {
+          follow: narration(`${id}-seguir`, meeting.follow),
+        }),
         closing: narration(`${id}-fecho`, meeting.closing),
       };
     },
@@ -373,6 +389,8 @@ export interface Episode extends Pick<
   story: Omit<Story, 'scenes'> & { scenes: Scene[] };
   celebrations: Celebration[];
   gifts: Gift[];
+  /** De onde o jogo de pares sorteia três. */
+  cards: MemoryCard[];
   questionsOf: (phase: number) => QuizQuestion[];
   phaseLine: (index: number) => NarrationLine;
   celebrationLine: (index: number) => NarrationLine;

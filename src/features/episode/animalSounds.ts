@@ -5,12 +5,27 @@ import { getAudioContext } from './audioContext';
 /** Um tom: começo, duração (s), frequências ao longo dele, forma e tremor. */
 type Tone = [number, number, number[], OscillatorType, number?];
 
-/** Por chamado; um chamado sem som próprio não está aqui. */
+const SHEEP: Tone[] = [[0, 0.7, [420, 400, 370], 'triangle', 14]];
+const OX: Tone[] = [[0, 0.8, [150, 175, 150, 105], 'sawtooth', 6]];
+const GOAT: Tone[] = [[0, 0.6, [520, 560, 480], 'triangle', 24]];
+/** Para o par sem voz de bicho: duas notas que sobem. */
+const PAIR: Tone[] = [
+  [0, 0.14, [660, 660], 'sine'],
+  [0.12, 0.22, [990, 990], 'sine'],
+];
+
+/** Por chamado ou carta; quem não tem som próprio não está aqui. */
 const SOUNDS: Partial<Record<string, Tone[]>> = {
+  ovelhas: SHEEP,
+  boi: OX,
+  bois: OX,
+  cabra: GOAT,
+  cabras: GOAT,
+  par: PAIR,
   leao: [[0, 0.8, [90, 150, 110, 70], 'sawtooth', 28]],
   elefante: [[0, 0.75, [300, 620, 560, 340], 'sawtooth', 9]],
   girafa: [[0, 0.7, [150, 190, 160], 'sine', 5]],
-  ovelha: [[0, 0.7, [420, 400, 370], 'triangle', 14]],
+  ovelha: SHEEP,
   passaro: [0, 0.18, 0.36, 0.6].map((start): Tone => [
     start,
     0.14,

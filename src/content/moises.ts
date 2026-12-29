@@ -1,5 +1,5 @@
 /**
- * Episódio "Moisés e o êxodo" (Êxodo 1–14), em construção. O estado editorial
+ * Episódio "Moisés e o êxodo" (Êxodo 1–14), ainda fora do menu. O estado editorial
  * fica em moises-review.ts, que só um revisor humano muda. Tudo é paráfrase: não
  * há falas bíblicas nem citações, e Deus nunca é desenhado.
  */
@@ -9,12 +9,14 @@ import {
   type Celebration,
   type Character,
   type Gift,
+  type MemoryCard,
   type NarrationLine,
   type Scene,
 } from './episode.ts';
 import { moisesReview } from './moises-review.ts';
 
-export type MoisesSceneId = 'bebe' | 'sarca' | 'farao' | 'pragas' | 'pascoa';
+export type MoisesSceneId =
+  'bebe' | 'sarca' | 'farao' | 'pragas' | 'pascoa' | 'saida';
 
 export interface MoisesScene extends Scene {
   id: MoisesSceneId;
@@ -305,6 +307,87 @@ export const moisesStory = {
         done: 'À meia-noite, os filhos mais velhos do Egito morreram. Foi o juízo de Deus, e isso é muito sério. O Senhor passou por cima das casas marcadas com o sangue e as guardou. A Bíblia diz que Jesus é o nosso cordeiro da Páscoa: ele morreu para salvar o seu povo do pecado.',
       },
     },
+    {
+      id: 'saida',
+      title: 'A saída do Egito',
+      reference: 'Êxodo 12.31–42; 13.17–22',
+      picture:
+        'Um caminho saindo da cidade. Moisés está perto de pessoas do povo, prontas para viajar.',
+      narratorText:
+        'Naquela noite, o faraó mandou o povo ir embora. Depois de muitos anos, o povo de Israel ia sair do Egito! Era muita gente: homens, mulheres e crianças, com ovelhas e bois.',
+      meeting: {
+        say: {
+          characterId: 'moises',
+          kind: 'dramatization',
+          text: 'Venham todos! É hora de partir.',
+        },
+        instruction:
+          'Toque em cada pessoa para Moisés ir buscá-la. Toque no chão para andar.',
+        people: [
+          { id: 'saida-arao', say: 'Arão vai junto.' },
+          { id: 'saida-miria', say: 'Miriã, irmã de Moisés.' },
+          { id: 'saida-mae', say: 'Uma mãe com o seu bebê.' },
+          { id: 'saida-avo', say: 'Um avô com o seu cajado.' },
+          { id: 'saida-outro', say: 'Gente de outros povos também foi.' },
+        ],
+        gathered:
+          'O povo levou a massa do pão, ainda sem fermento, e também roupas, prata e ouro.',
+        gatheredSay: {
+          characterId: 'moises',
+          kind: 'dramatization',
+          text: 'Você me ajuda a chamar os animais?',
+        },
+        gatheredInstruction: 'Toque nos botões para chamar cada animal.',
+        callsLabel: 'Chamar os animais (brincadeira)',
+        calls: [
+          {
+            id: 'ovelhas',
+            label: 'Ovelhas',
+            art: 'ovelha',
+            drama: {
+              characterId: 'moises',
+              kind: 'dramatization',
+              text: 'Venham, ovelhas!',
+            },
+            say: 'Lá vêm as ovelhas!',
+          },
+          {
+            id: 'bois',
+            label: 'Bois',
+            art: 'boi',
+            drama: {
+              characterId: 'moises',
+              kind: 'dramatization',
+              text: 'Venham, bois!',
+            },
+            say: 'Lá vêm os bois!',
+          },
+          {
+            id: 'cabras',
+            label: 'Cabras',
+            art: 'cabra',
+            drama: {
+              characterId: 'moises',
+              kind: 'dramatization',
+              text: 'Venham, cabras!',
+            },
+            say: 'Lá vêm as cabras!',
+          },
+        ],
+        follow: 'Deus vai na frente. Toque no povo para seguir a coluna.',
+        closing:
+          'O Senhor ia na frente do povo para mostrar o caminho: de dia, em uma coluna de nuvem; de noite, em uma coluna de fogo.',
+      },
+      game: {
+        id: 'pares-saida',
+        type: 'memory',
+        reference: 'Êxodo 12.34–38',
+        instruction:
+          'O povo saiu levando muitas coisas. Toque nas cartas e ache as figuras iguais.',
+        right: 'Isso! Você achou o par.',
+        done: 'Muito bem! Você achou todos os pares. Deus tirou o seu povo do Egito, como tinha prometido.',
+      },
+    },
   ] satisfies MoisesScene[] as MoisesScene[],
 };
 
@@ -344,6 +427,10 @@ export const celebrations: Celebration[] = [
     sober: true,
     text: 'Você ouviu uma parte muito séria da história. O Senhor guardou as casas marcadas com o sangue do cordeiro.',
   },
+  {
+    sober: false,
+    text: 'Muito bem! O povo saiu do Egito, e Deus foi na frente.',
+  },
 ];
 
 export const celebrationLine = (index: number) =>
@@ -370,6 +457,37 @@ export const gifts: Gift[] = [
       'Um presente: o arbusto que pegava fogo e não se queimava.',
     ),
   },
+  {
+    id: 'pao',
+    afterGame: 'pares-saida',
+    phase: 6,
+    name: 'O pão sem fermento',
+    line: voice.narration(
+      'presente-pao',
+      'Um presente: o pão sem fermento que o povo levou na viagem.',
+    ),
+  },
+];
+
+const card = (
+  id: string,
+  art: MemoryCard['art'],
+  name: string,
+  sound: string,
+): MemoryCard => ({
+  id,
+  art,
+  sound,
+  line: voice.narration(`carta-${id}`, name),
+});
+
+/** Os pares da fase 6: o que o povo levou (Êxodo 12.34–38). */
+export const cards: MemoryCard[] = [
+  card('pao', 'pao', 'Pão', 'par'),
+  card('ovelha', 'ovelha', 'Ovelha', 'ovelha'),
+  card('boi', 'boi', 'Boi', 'boi'),
+  card('roupa', 'roupa', 'Roupa', 'par'),
+  card('jarro-prata', 'jarroPrata', 'Jarro de prata', 'par'),
 ];
 
 /** Ao abrir "Histórias". */
@@ -398,6 +516,7 @@ export function allLines(): NarrationLine[] {
     ...moisesStory.scenes.map((_, i) => phaseLine(i)),
     ...celebrations.map((_, i) => celebrationLine(i)),
     ...gifts.map((gift) => gift.line),
+    ...cards.map((card) => card.line),
     touchLine,
     storyLine,
     peopleLine,
@@ -417,6 +536,7 @@ export function allLines(): NarrationLine[] {
             ...gather.people.map((person) => person.line),
             ...gather.gathered,
             ...gather.calls.flatMap((call) => call.lines),
+            ...(gather.follow ? [gather.follow] : []),
             gather.closing,
           ]
         : []),

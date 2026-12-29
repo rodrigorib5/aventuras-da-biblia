@@ -25,7 +25,16 @@ const BIG: Partial<Record<Key, number>> = {
 };
 
 // Os desenhos de sempre que as cenas de Moisés também usam.
-const SHARED: ArtName[] = ['mao', 'sol', 'arbusto', 'ovelha', 'flor', 'pedra'];
+const SHARED: ArtName[] = [
+  'mao',
+  'sol',
+  'lua',
+  'estrela',
+  'arbusto',
+  'ovelha',
+  'flor',
+  'pedra',
+];
 
 /** Os desenhos comuns e os da história: a cena não carrega os da outra. */
 function filesOf(story: StoryId): [Key, string][] {

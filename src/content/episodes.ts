@@ -14,6 +14,13 @@ export const episodes: Record<StoryId, Episode> = {
     story: noe.noeStory,
     celebrations: noe.celebrations,
     gifts: noe.gifts,
+    cards: (Object.keys(noe.cardNames) as noe.CardId[]).map((id) => ({
+      id,
+      art: id,
+      line: noe.cardLine(id),
+      // O passarinho do mapa dá o canto da pomba.
+      sound: id === 'pomba' ? 'passaro' : id,
+    })),
     questionsOf: noeQuiz.questionsOf,
     phaseLine: noe.phaseLine,
     celebrationLine: noe.celebrationLine,
@@ -57,6 +64,7 @@ export const episodes: Record<StoryId, Episode> = {
     story: moises.moisesStory,
     celebrations: moises.celebrations,
     gifts: moises.gifts,
+    cards: moises.cards,
     questionsOf: moisesQuiz.questionsOf,
     phaseLine: moises.phaseLine,
     celebrationLine: moises.celebrationLine,
@@ -72,8 +80,8 @@ export const episodes: Record<StoryId, Episode> = {
     look: {
       walker: 'moises',
       goal: { art: 'mar', size: 128 },
-      parties: ['cestoBebe', 'sarca', 'palacio', 'luz', 'porta'],
-      gifts: { cesto: 'cestoBebe', arbusto: 'sarca' },
+      parties: ['cestoBebe', 'sarca', 'palacio', 'luz', 'porta', 'colunaNuvem'],
+      gifts: { cesto: 'cestoBebe', arbusto: 'sarca', pao: 'pao' },
       puzzle: {
         title: 'Montar o desenho',
         ground: '#e8cf8e',

@@ -92,11 +92,14 @@ export function GatherView({
     if (calledRef.current.includes(item.id)) return;
     calledRef.current = [...calledRef.current, item.id];
     setCalled(calledRef.current);
+    const done = calledRef.current.length === gather.calls.length;
     sendRef.current?.({ type: 'CALL', id: item.id });
     stop();
     // Sem a cena não há animação para esperar: o último chamado já conta o fecho.
-    const last = failed && calledRef.current.length === gather.calls.length;
+    const last = failed && done;
     const next = [...item.lines, ...(last ? [gather.closing] : [])];
+    // Com alvos ainda por tocar na cena, a voz diz o que fazer.
+    if (done && !failed && gather.follow) next.push(gather.follow);
     if (last) setClosed(true);
     setLines(next);
     clearTimeout(timer.current);
@@ -118,6 +121,10 @@ export function GatherView({
     if (item) call(item);
     else join(id);
   }
+
+  // Depois dos chamados, há cenas em que a criança ainda leva o povo.
+  const following =
+    !!gather.follow && !failed && called.length === gather.calls.length;
 
   return (
     <>
@@ -146,7 +153,20 @@ export function GatherView({
           <SilentHint show={unavailable} />
         </section>
         <div className="noe-footer">
-          {gathered && !closed && (
+          {following && !closed && (
+            <div className="noe-actions">
+              <button
+                type="button"
+                className="button-primary"
+                // O botão do último chamado saiu: o foco vem para cá.
+                autoFocus
+                onClick={() => sendRef.current?.({ type: 'TAP_NEXT' })}
+              >
+                Ajudar
+              </button>
+            </div>
+          )}
+          {gathered && !closed && !following && (
             <div
               className="noe-calls"
               role="group"

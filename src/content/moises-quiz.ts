@@ -160,6 +160,34 @@ export const quiz: QuizQuestion[] = [
     answer: ['o-pao'],
     right: 'Sim. Eles comeram pão sem fermento.',
   },
+  {
+    id: 'de-dia',
+    phase: 5,
+    reference: 'Êxodo 13.21',
+    prompt: 'De dia, o que ia na frente do povo? Toque nela.',
+    backdrop: 'ceu',
+    options: [
+      option('a-nuvem', 'colunaNuvem', 'A coluna de nuvem'),
+      option('o-sol', 'sol', 'O sol'),
+      option('uma-ovelha', 'ovelha', 'Uma ovelha'),
+    ],
+    answer: ['a-nuvem'],
+    right: 'Isso! De dia, uma coluna de nuvem mostrava o caminho.',
+  },
+  {
+    id: 'de-noite',
+    phase: 5,
+    reference: 'Êxodo 13.21',
+    prompt: 'E de noite? Toque no que ia na frente do povo.',
+    backdrop: 'campo',
+    options: [
+      option('a-lua', 'lua', 'A lua'),
+      option('a-coluna-fogo', 'colunaFogo', 'A coluna de fogo'),
+      option('uma-estrela', 'estrela', 'Uma estrela'),
+    ],
+    answer: ['a-coluna-fogo'],
+    right: 'Isso! De noite, uma coluna de fogo iluminava o caminho.',
+  },
 ];
 
 export const questionsOf = (phase: number) =>

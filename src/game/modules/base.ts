@@ -22,6 +22,8 @@ export abstract class SceneBase extends Phaser.Scene {
   protected calm = false;
   /** Partes sobre o juízo: fora dos alvos, o desenho não responde. */
   protected readonly serious: boolean = false;
+  /** A altura do anel dos alvos; acima das pessoas quando o alvo é o povo. */
+  protected readonly ringDepth: number = 20;
   /** Área de andar: tocar nela conta como tocar no desenho. */
   protected floor?: Phaser.GameObjects.Zone;
   private release?: () => void;
@@ -130,7 +132,7 @@ export abstract class SceneBase extends Phaser.Scene {
     const ring = this.add
       .circle(x, y, radius)
       .setStrokeStyle(10, 0xffffff)
-      .setDepth(20);
+      .setDepth(this.ringDepth);
     if (!this.calm) {
       this.tweens.add({
         targets: ring,
@@ -148,7 +150,7 @@ export abstract class SceneBase extends Phaser.Scene {
         hitAreaCallback: Phaser.Geom.Circle.Contains,
         useHandCursor: true,
       })
-      .setDepth(21);
+      .setDepth(this.ringDepth + 1);
     const act = () => {
       this.dropHand();
       onTap();

@@ -112,6 +112,60 @@ const piramide = `<ellipse cx="50" cy="88" rx="47" ry="5" fill="#7a5a20" opacity
 
 const jarro = `<path d="M38 20H62L58 34Q82 46 80 66Q76 92 50 92Q24 92 20 66Q18 46 42 34Z" fill="#c46a3c" stroke="#7d3a1c" stroke-width="4" ${ROUND}/><path d="M38 20H62" stroke="#7d3a1c" stroke-width="7" stroke-linecap="round"/><path d="M39 30Q22 26 24 46M61 30Q78 26 76 46" fill="none" stroke="#7d3a1c" stroke-width="5" stroke-linecap="round"/><path d="M26 62H74" stroke="#f2d3a0" stroke-width="5"/>`;
 
+/** As pessoas da saída: a mesma figura, com outra roupa e o que levam. */
+const miriaAdulta = person({
+  robe: '#e0a02e',
+  trim: '#1c9ca8',
+  hair: '#2b1d16',
+  skin: '#c98e5e',
+  style: 'braid',
+});
+
+const maeBebe = `${person({
+  robe: '#5c6bc0',
+  trim: '#f6d9a8',
+  hair: '#2b1d16',
+  skin: '#b47b52',
+  style: 'scarf',
+})}<g transform="rotate(-18 50 66)"><ellipse cx="50" cy="66" rx="22" ry="11" fill="#f6f1e3" stroke="#c9bfa4" stroke-width="2"/><circle cx="33" cy="64" r="9" fill="#d9a273"/><path d="M29 63q2 2 4 0M36 63q2 2 4 0" fill="none" stroke="#2b1d1a" stroke-width="1.5"/></g>`;
+
+const avo = `${person({
+  robe: '#6d7a3a',
+  trim: '#fff0cf',
+  hair: '#ecebe6',
+  skin: '#c98e5e',
+  style: 'short',
+})}${beard('#ecebe6')}<path d="M82 94V42q0-9 7-8" fill="none" stroke="#7d4520" stroke-width="5" stroke-linecap="round"/>`;
+
+/** Alguém de outro povo que saiu junto (Êxodo 12.38). */
+const outroPovo = `${person({
+  robe: '#c2416b',
+  trim: '#ffd02e',
+  hair: '#161018',
+  skin: '#7a4a32',
+  style: 'band',
+})}<circle cx="82" cy="70" r="12" fill="#d8b98a" stroke="#7d4520" stroke-width="3"/>`;
+
+/** Boi e cabra olham para a esquerda, como os outros bichos. */
+const legs = (xs: number[], color: string) =>
+  `<path d="${xs.map((x) => `M${x} 68V90`).join('')}" stroke="${color}" stroke-width="8" stroke-linecap="round"/>`;
+
+const boi = `${legs([38, 50, 72, 84], '#7a4a2a')}<rect x="28" y="40" width="64" height="36" rx="18" fill="#a8622f"/><path d="M90 50q8 8 4 24" fill="none" stroke="#7a4a2a" stroke-width="4" stroke-linecap="round"/><path d="M16 30Q4 26 8 14M40 30Q52 26 48 14" fill="none" stroke="#f2e2b3" stroke-width="6" stroke-linecap="round"/><ellipse cx="28" cy="44" rx="18" ry="20" fill="#b3743f"/><ellipse cx="28" cy="56" rx="13" ry="9" fill="#f2c9a4"/><circle cx="21" cy="40" r="3" fill="#2b1d1a"/><circle cx="35" cy="40" r="3" fill="#2b1d1a"/><circle cx="23" cy="56" r="2" fill="#7a4a2a"/><circle cx="33" cy="56" r="2" fill="#7a4a2a"/>`;
+
+const cabra = `${legs([40, 52, 70, 80], '#8a8078')}<rect x="32" y="46" width="56" height="30" rx="15" fill="#e8e2d6" stroke="#a89f90" stroke-width="3"/><path d="M84 50l10-10" stroke="#e8e2d6" stroke-width="7" stroke-linecap="round"/><path d="M26 28Q22 10 40 8M36 30Q40 18 52 18" fill="none" stroke="#7d4520" stroke-width="5" stroke-linecap="round"/><path d="M14 36Q24 22 40 34L44 56Q30 66 16 54Z" fill="#e8e2d6" stroke="#a89f90" stroke-width="3"/><circle cx="26" cy="40" r="3" fill="#2b1d1a"/><path d="M22 60l4 14 6-13Z" fill="#a89f90"/>`;
+
+/** Roupas dobradas, uma sobre a outra. */
+const roupa = [
+  [66, '#2f74d0'],
+  [46, '#e0a02e'],
+  [26, '#b5493b'],
+]
+  .map(
+    ([y, color]) =>
+      `<rect x="14" y="${y}" width="72" height="20" rx="8" fill="${color}"/><path d="M22 ${Number(y) + 10}H78" stroke="#fff0cf" stroke-width="3" stroke-dasharray="6 5"/>`,
+  )
+  .join('');
+
 /** O mar aberto: um caminho seco entre duas paredes de água. */
 const mar = `<path d="M36 34H64L82 94H18Z" fill="#e6cf9a"/><path d="M2 22Q14 10 24 20Q32 12 40 32L22 94H2Z" fill="#2b86d9"/><path d="M98 22Q86 10 76 20Q68 12 60 32L78 94H98Z" fill="#2b86d9"/><path d="M8 34Q16 30 22 36M6 54Q15 50 24 56M6 74Q12 70 20 76M92 34Q84 30 78 36M94 54Q85 50 76 56M94 74Q88 70 80 76" fill="none" stroke="#c9ecff" stroke-width="4" stroke-linecap="round"/><path d="M42 50h6M54 64h7M40 78h8" stroke="#c4a86c" stroke-width="3" stroke-linecap="round"/>`;
 
@@ -170,6 +224,46 @@ const filho = `<g transform="translate(16 30) scale(.68)">${person({
   style: 'curly',
 })}</g>`;
 
+/** O jarro, na cor da prata. */
+const jarroPrata = jarro
+  .replace('#c46a3c', '#d5dce3')
+  .replaceAll('#7d3a1c', '#6b7785')
+  .replace('#f2d3a0', '#ffffff');
+
+/** A coluna que guia: só nuvem e só fogo, sem rosto nem forma de gente. */
+const puffs = (color: string, places: number[][]) =>
+  `<g fill="${color}">${places
+    .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`)
+    .join('')}</g>`;
+
+const colunaNuvem = `${puffs('#cfdcf0', [
+  [38, 88, 12],
+  [61, 87, 13],
+  [50, 82, 14],
+  [40, 72, 11],
+  [60, 69, 12],
+  [50, 62, 13],
+  [39, 53, 11],
+  [59, 49, 12],
+  [48, 42, 13],
+  [61, 33, 11],
+  [41, 27, 11],
+  [53, 21, 13],
+  [45, 13, 10],
+  [58, 11, 9],
+])}${puffs('#fff', [
+  [44, 84, 9],
+  [56, 75, 9],
+  [45, 65, 9],
+  [54, 55, 8],
+  [44, 46, 9],
+  [54, 36, 9],
+  [47, 25, 9],
+  [54, 15, 7],
+])}`;
+
+const colunaFogo = `<path d="M50 2Q66 16 60 30Q76 34 68 50Q80 66 70 80Q68 97 50 98Q32 97 30 80Q20 66 32 50Q24 34 40 30Q34 16 50 2Z" fill="#f76707"/><path d="M50 24Q62 36 56 48Q68 62 60 76Q60 93 50 94Q40 93 40 76Q32 62 44 48Q38 36 50 24Z" fill="#ffc928"/><path d="M50 56Q58 68 54 80Q54 90 50 90Q46 90 46 80Q42 68 50 56Z" fill="#fff3bf"/>`;
+
 export const MOISES_ART = {
   rio,
   luz,
@@ -201,4 +295,14 @@ export const MOISES_ART = {
   piramide,
   jarro,
   mar,
+  miriaAdulta,
+  maeBebe,
+  avo,
+  outroPovo,
+  boi,
+  cabra,
+  roupa,
+  jarroPrata,
+  colunaNuvem,
+  colunaFogo,
 };
