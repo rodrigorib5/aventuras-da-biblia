@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { passAdultGate } from './adult';
 import { gifts, noeStory } from '../../src/content/noe';
 import { PIECES } from '../../src/features/noe/puzzleLogic';
-import { answerQuiz, passQuiz, slot } from './engine';
+import { answerQuiz, card, passQuiz, slot, solveMemory } from './engine';
 import { expectLayout, expectNoScroll } from './layout';
 import {
   createProfile,
@@ -237,5 +237,168 @@ for (const [width, height] of [
     await check('lugar à mostra');
     await build(page);
     await check('montagem com o presente');
+  });
+}
+
+/*
+ * Memória (fase 5). Onde o teste precisa de duas cartas diferentes, o sorteio é
+ * fixado: com Math.random em 0, as cartas 1, 2 e 3 são animais diferentes, e o
+ * par de cada uma está três adiante.
+ */
+
+const pairs = noeStory.scenes[4].game!;
+const animals = gifts.find((gift) => gift.id === 'animais')!;
+const folha = gifts.find((gift) => gift.id === 'folha')!;
+
+const fixedDeal = (page: Page) =>
+  page.addInitScript(() => {
+    Math.random = () => 0;
+  });
+
+/** Quatro fases feitas; do mapa até a memória, concluindo a cena da fase 5. */
+async function openMemory(
+  page: Page,
+  sound = '{"narration":false}',
+): Promise<string> {
+  await page.goto('./');
+  await createProfile(page, 'Ana', 'Leão');
+  await waitForStored(page, 'Ana');
+  const id = await activeId(page);
+  await writeRecord(page, 'settings', {
+    key: `noeProgress:${id}`,
+    value: '4',
+  });
+  await writeRecord(page, 'settings', { key: 'sound', value: sound });
+  await page.reload();
+  await button(page, 'Jogar').click();
+  await node(page, 5).click();
+  for (let i = 0; i < 3; i++) await button(page, 'Ajudar').click();
+  await button(page, 'Concluir fase').click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+    pairs.instruction,
+  );
+  return id;
+}
+
+const closedName = (n: number) => `Carta ${n}, fechada`;
+
+test('a cena da fase 5 abre a memória, que dá o presente e segue', async ({
+  page,
+}) => {
+  const id = await openMemory(page);
+  for (let n = 1; n <= 6; n++) {
+    await expect(card(page, n)).toHaveAccessibleName(closedName(n));
+  }
+  await expect(button(page, 'Continuar')).toHaveCount(0);
+  await solveMemory(page);
+
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(pairs.done);
+  await expect(page.getByRole('status')).toHaveText(animals.line.text);
+  await expect(page.locator('.memory-gift')).toBeVisible();
+  await expect(page.locator('[data-found="true"]')).toHaveCount(6);
+  await expect.poll(() => stored(page, id)).toBe('["pares"]');
+
+  await button(page, 'Continuar').click();
+  await answerQuiz(page, 4);
+  await expect(page.getByRole('dialog')).toContainText(folha.line.text);
+});
+
+test('duas diferentes viram de volta, sozinhas ou no próximo toque', async ({
+  page,
+}) => {
+  await fixedDeal(page);
+  const id = await openMemory(page);
+  const status = page.getByRole('status');
+
+  await card(page, 1).click();
+  await card(page, 2).click();
+  await expect(status).toHaveText('Quase! Tente de novo.');
+  await expect(card(page, 1)).toHaveAttribute('data-open', 'true');
+  await expect(card(page, 2)).toHaveAttribute('data-open', 'true');
+  await expect(card(page, 1)).toHaveAccessibleName(closedName(1));
+  await expect(card(page, 2)).toHaveAccessibleName(closedName(2));
+
+  // Segundo erro seguido; o toque na terceira fecha as duas e abre a nova.
+  await card(page, 3).click();
+  await card(page, 1).click();
+  await card(page, 2).click();
+  await expect(card(page, 1)).toHaveAccessibleName(closedName(1));
+  await expect(card(page, 3)).toHaveAccessibleName(closedName(3));
+  // Depois de dois erros, o par da carta aberta se destaca.
+  await expect(status).toContainText('Olhe!');
+  await expect(page.locator('[data-show="true"]')).toHaveCount(1);
+  await expect(card(page, 5)).toHaveAttribute('data-show', 'true');
+
+  await card(page, 5).click();
+  await expect(status).toHaveText(pairs.right);
+  await expect(page.locator('[data-show="true"]')).toHaveCount(0);
+  await expect(page.locator('[data-found="true"]')).toHaveCount(2);
+  // Um par achado continua aberto.
+  await card(page, 2).click();
+  await expect(card(page, 2)).toHaveAttribute('data-open', 'true');
+  expect(await stored(page, id)).toBeUndefined();
+});
+
+test('só com o teclado também se acham os pares, sem perder o foco', async ({
+  page,
+}) => {
+  await fixedDeal(page);
+  await openMemory(page);
+  await card(page, 1).press('Enter');
+  await expect(card(page, 1)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(card(page, 2)).toBeFocused();
+  await page.keyboard.press('Enter');
+  // Virando de volta, o foco continua onde estava.
+  await expect(card(page, 2)).toHaveAccessibleName(closedName(2));
+  await expect(card(page, 2)).toBeFocused();
+
+  await solveMemory(page, async (target) => {
+    await target.press('Enter');
+    await expect(target).toBeFocused();
+  });
+  await button(page, 'Continuar').press('Enter');
+  await expect(page.getByRole('heading', { name: 'Desafio' })).toBeVisible();
+});
+
+test('com efeitos e narração desligados, o jogo se completa', async ({
+  page,
+}) => {
+  const id = await openMemory(page, '{"narration":false,"effects":false}');
+  await solveMemory(page);
+  await expect(button(page, 'Continuar')).toBeVisible();
+  await expect.poll(() => stored(page, id)).toBe('["pares"]');
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [568, 320],
+  [768, 1024],
+  [1366, 768],
+]) {
+  test(`a memória cabe em ${width}x${height}, sem rolar`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await fixedDeal(page);
+    await openMemory(page);
+    const check = async (screen: string) => {
+      await page.waitForTimeout(500);
+      await expectLayout(page, screen);
+      await expectNoScroll(page, `${screen} em ${width}x${height}`);
+      // As cartas ficam dentro do cartão, sem cobrir o texto.
+      const box = (await page.locator('.quiz-card').boundingBox())!;
+      const title = (await page.locator('.quiz-card h2').boundingBox())!;
+      const foot = (await page.locator('.quiz-feedback').boundingBox())!;
+      const board = (await page.locator('.memory-board').boundingBox())!;
+      expect(board.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
+      expect(board.y + board.height).toBeLessThanOrEqual(foot.y + 1);
+      expect(board.x).toBeGreaterThanOrEqual(box.x);
+      expect(board.x + board.width).toBeLessThanOrEqual(box.x + box.width);
+    };
+    await check('memória');
+    await card(page, 1).click();
+    await card(page, 2).click();
+    await check('duas diferentes');
+    await solveMemory(page);
+    await check('memória com o presente');
   });
 }

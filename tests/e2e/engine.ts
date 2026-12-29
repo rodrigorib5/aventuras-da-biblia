@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { noeStory } from '../../src/content/noe';
 import { questionsOf } from '../../src/content/noe-quiz';
 import { PIECES } from '../../src/features/noe/puzzleLogic';
@@ -19,11 +19,53 @@ export const slot = (page: Page, index: number) =>
     ),
   });
 
-/** Monta o desenho, se a fase (0 a 5) tiver essa atividade, e segue. */
+/** A carta de memória número `n` (1 a 6). */
+export const card = (page: Page, n: number) =>
+  page.getByRole('button', { name: new RegExp(`^Carta ${n}\\b`) });
+
+/**
+ * Acha os três pares sem conhecer o baralho: só pelo nome acessível de cada
+ * carta virada.
+ */
+export async function solveMemory(
+  page: Page,
+  tap: (target: Locator) => Promise<void> = (target) => target.click(),
+): Promise<void> {
+  const cards = page.getByRole('button', { name: /^Carta \d/ });
+  await expect(cards).toHaveCount(6);
+  const known: (string | undefined)[] = [];
+  for (let turn = 0; turn < 40; turn++) {
+    const shown = await cards.evaluateAll((all) =>
+      all.map(
+        (element) => /: (.+)$/.exec(element.getAttribute('aria-label')!)?.[1],
+      ),
+    );
+    shown.forEach((name, i) => (known[i] = name ?? known[i]));
+    // Virada sem o par à vista.
+    const single = shown.flatMap((name, i) =>
+      name && shown.indexOf(name) === shown.lastIndexOf(name) ? [i] : [],
+    );
+    const closed = shown.flatMap((name, i) => (name ? [] : [i]));
+    if (!closed.length && !single.length) return;
+    const partner =
+      single.length === 1
+        ? known.findIndex(
+            (name, i) => i !== single[0] && name === known[single[0]],
+          )
+        : -1;
+    const target =
+      partner >= 0 ? partner : (closed.find((i) => !known[i]) ?? closed[0]);
+    await tap(card(page, target + 1));
+  }
+  throw new Error('Os pares não se completaram');
+}
+
+/** Faz a atividade da fase (0 a 5), se houver, e segue. */
 export async function passGame(page: Page, phase: number): Promise<void> {
   const { game } = noeStory.scenes[phase];
   if (!game) return;
-  for (const index of PIECES) await slot(page, index).click();
+  if (game.type === 'memory') await solveMemory(page);
+  else for (const index of PIECES) await slot(page, index).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
 }
 

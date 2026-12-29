@@ -30,6 +30,16 @@ describe('presentes', () => {
     expect(ids(2, ['outra-atividade'])).toEqual([]);
   });
 
+  it('os pares abrem os animais, e tudo feito abre os quatro', () => {
+    expect(ids(4, ['pares'])).toEqual(['animais']);
+    expect(ids(6, ['monte-arca', 'pares'])).toEqual([
+      'folha',
+      'arco',
+      'arca',
+      'animais',
+    ]);
+  });
+
   it('só é novo o que ainda não havia', () => {
     const before: NoeProgress = { completed: 2, activities: [] };
     const after: NoeProgress = { completed: 2, activities: ['monte-arca'] };

@@ -141,6 +141,26 @@ describe('aprovação editorial', () => {
   });
 });
 
+describe('memória', () => {
+  const scene = noeStory.scenes[4];
+
+  it('fica na fase 5, na saída da arca, com os textos completos', () => {
+    expect(scene.game).toMatchObject({
+      id: 'pares',
+      type: 'memory',
+      reference: 'Gênesis 8.15–19',
+    });
+    expect(storyProblems(noeStory, textCode())).toEqual([]);
+    for (const text of ['Leão', 'Elefante', 'Girafa', 'Ovelha', 'Pomba']) {
+      expect(allLines().map((line) => line.text)).toContain(text);
+    }
+  });
+
+  it('a nota de sensibilidade cita a memória junto de chamar os animais', () => {
+    expect(noeStory.sensitivityNotes.join(' ')).toContain('achar os pares');
+  });
+});
+
 describe('presente fechado', () => {
   it.each(gifts)('$id: a fala cita a fase da regra que o abre', (gift) => {
     const phase =

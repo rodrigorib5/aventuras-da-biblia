@@ -82,6 +82,7 @@ test('quem já tinha terminado encontra a folha e o arco, sem gravar nada', asyn
   await expect(
     button(page, `Presente fechado, abre na fase ${gift('arca').phase}`),
   ).toBeVisible();
+  await expect(closed(page)).toHaveCount(gifts.length - 2);
   await opened(page, 'folha').click();
 
   await button(page, 'Início').click();
