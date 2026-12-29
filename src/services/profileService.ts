@@ -1,3 +1,5 @@
+import { progressKey } from './progressService.ts';
+
 export const AVATAR_IDS = [
   'sheep',
   'lion',
@@ -73,4 +75,24 @@ export async function updateProfile(
 ): Promise<void> {
   const db = await openDb();
   await db.profiles.update(id, { nickname, avatar });
+}
+
+/** O perfil, o progresso dele e, se era o ativo, a escolha: tudo ou nada. */
+export async function deleteProfile(id: string): Promise<void> {
+  const db = await openDb();
+  await db.transaction('rw', db.profiles, db.settings, async () => {
+    await db.profiles.delete(id);
+    await db.settings.delete(progressKey(id));
+    const active = await db.settings.get(ACTIVE);
+    if (active?.value === id) await db.settings.delete(ACTIVE);
+  });
+}
+
+/** Os arquivos do uso sem internet não são dados da pessoa: ficam. */
+export async function deleteAllData(): Promise<void> {
+  const db = await openDb();
+  await db.transaction('rw', db.profiles, db.settings, async () => {
+    await db.profiles.clear();
+    await db.settings.clear();
+  });
 }

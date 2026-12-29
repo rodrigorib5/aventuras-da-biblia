@@ -13,7 +13,7 @@ const complete = new Set<string>();
 // Uma gravação que termina depois de recomeçar não traz o valor antigo de volta.
 const restarts = new Map<string, number>();
 
-const keyFor = (profileId: string | null) =>
+export const progressKey = (profileId: string | null): string =>
   `noeProgress:${profileId ?? 'sem-perfil'}`;
 
 /** Valor gravado estranho conta como nenhum progresso. */
@@ -38,7 +38,7 @@ function remember(key: string, completed: number): number {
 export async function loadNoeProgress(
   profileId: string | null,
 ): Promise<number> {
-  const key = keyFor(profileId);
+  const key = progressKey(profileId);
   if (complete.has(key)) return memory.get(key)!;
   try {
     const stored = await withTimeout(
@@ -62,7 +62,7 @@ export async function saveNoeProgress(
   profileId: string | null,
   completed: number,
 ): Promise<void> {
-  const key = keyFor(profileId);
+  const key = progressKey(profileId);
   const restart = restarts.get(key);
   remember(key, completed);
   try {
@@ -87,7 +87,7 @@ export async function saveNoeProgress(
 export async function restartNoeProgress(
   profileId: string | null,
 ): Promise<void> {
-  const key = keyFor(profileId);
+  const key = progressKey(profileId);
   restarts.set(key, (restarts.get(key) ?? 0) + 1);
   memory.set(key, 0);
   complete.add(key);
@@ -96,5 +96,19 @@ export async function restartNoeProgress(
     await db.settings.put({ key, value: '0' });
   } catch (error) {
     console.warn(error);
+  }
+}
+
+/**
+ * Esquece a cópia em memória de um progresso que foi apagado do aparelho; sem
+ * id, de todos. Uma gravação ainda em andamento não o traz de volta.
+ */
+export function forgetProgress(profileId?: string): void {
+  const keys =
+    profileId === undefined ? [...memory.keys()] : [progressKey(profileId)];
+  for (const key of keys) {
+    restarts.set(key, (restarts.get(key) ?? 0) + 1);
+    memory.delete(key);
+    complete.delete(key);
   }
 }

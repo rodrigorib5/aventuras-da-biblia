@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import {
+  deleteAllData,
+  deleteProfile,
   loadProfiles,
   saveActiveProfile,
   saveProfile,
@@ -7,7 +9,8 @@ import {
   type Profile,
   type ProfileInput,
 } from '../services/profileService';
-import { STORAGE_TIMEOUT } from '../services/storageTimeout';
+import { forgetProgress } from '../services/progressService';
+import { STORAGE_TIMEOUT, withTimeout } from '../services/storageTimeout';
 
 interface ProfileState {
   storage: 'loading' | 'available' | 'unavailable';
@@ -89,4 +92,35 @@ export async function editProfile(
     ),
   }));
   await updateProfile(id, changes).catch(unavailable);
+}
+
+// Para apagar, a ordem se inverte: primeiro o aparelho, depois a tela. Um perfil
+// que some e volta na próxima abertura é pior do que um aviso.
+async function confirmed(work: Promise<void>): Promise<boolean> {
+  try {
+    await withTimeout(work);
+    return true;
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
+}
+
+/** false: o aparelho não confirmou, e nada muda na tela. */
+export async function removeProfile(id: string): Promise<boolean> {
+  if (!(await confirmed(deleteProfile(id)))) return false;
+  forgetProgress(id);
+  useProfileStore.setState((state) => ({
+    profiles: state.profiles.filter((profile) => profile.id !== id),
+    activeProfileId:
+      state.activeProfileId === id ? null : state.activeProfileId,
+  }));
+  return true;
+}
+
+export async function eraseAllData(): Promise<boolean> {
+  if (!(await confirmed(deleteAllData()))) return false;
+  forgetProgress();
+  useProfileStore.setState({ profiles: [], activeProfileId: null });
+  return true;
 }

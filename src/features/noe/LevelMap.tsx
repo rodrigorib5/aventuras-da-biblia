@@ -24,6 +24,7 @@ import { Art } from '../../ui/Art';
 import { DRAFT_NOTE, Lines, SilentHint } from './parts';
 import { useNarration } from './useNarration';
 import { AdultGate } from '../parents/AdultGate';
+import { ConfirmAction } from '../../ui/ConfirmAction';
 
 interface LevelMapProps {
   completed: number;
@@ -88,7 +89,6 @@ export function LevelMap({
       : [celebrationLine(finished), ...(newGift ? [newGift.line] : [])],
   );
   const [adult, setAdult] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const { play, stop, playing, unavailable } = useNarration();
   const first = useRef(lines);
 
@@ -179,10 +179,7 @@ export function LevelMap({
             <IconButton
               label="Para o adulto"
               aria-expanded={adult}
-              onClick={() => {
-                setAdult(!adult);
-                setConfirming(false);
-              }}
+              onClick={() => setAdult(!adult)}
             >
               <AdultIcon />
             </IconButton>
@@ -338,36 +335,18 @@ export function LevelMap({
               {noeStory.parentNotes.map((note) => (
                 <p key={note}>{note}</p>
               ))}
-              {confirming ? (
-                <>
-                  <p>Apagar o progresso deste perfil no mapa?</p>
-                  <button
-                    type="button"
-                    className="button-danger"
-                    onClick={() => {
-                      setAdult(false);
-                      setConfirming(false);
-                      setParty(undefined);
-                      setShownGift(undefined);
-                      onRestart();
-                      say([levelMap.instruction]);
-                    }}
-                  >
-                    Sim, recomeçar
-                  </button>
-                  <button type="button" onClick={() => setConfirming(false)}>
-                    Cancelar
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className="button-danger"
-                  onClick={() => setConfirming(true)}
-                >
-                  Recomeçar o mapa
-                </button>
-              )}
+              <ConfirmAction
+                label="Recomeçar o mapa"
+                question="Apagar o progresso deste perfil no mapa?"
+                confirmLabel="Sim, recomeçar"
+                onConfirm={() => {
+                  setAdult(false);
+                  setParty(undefined);
+                  setShownGift(undefined);
+                  onRestart();
+                  say([levelMap.instruction]);
+                }}
+              />
             </AdultGate>
           </section>
         )}

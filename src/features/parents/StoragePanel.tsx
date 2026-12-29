@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { useProfileStore } from '../../stores/profileStore';
+import { useEffect, useRef, useState } from 'react';
+import { eraseAllData, useProfileStore } from '../../stores/profileStore';
+import { ConfirmAction } from '../../ui/ConfirmAction';
 
 const UNKNOWN = 'Este navegador não informa.';
 
@@ -34,6 +35,18 @@ async function readStorage() {
 export function StoragePanel() {
   const storage = useProfileStore((state) => state.storage);
   const [info, setInfo] = useState<Awaited<ReturnType<typeof readStorage>>>();
+  const [erased, setErased] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+
+  async function erase() {
+    setErased(false);
+    const done = await eraseAllData();
+    if (done) {
+      setErased(true);
+      title.current?.focus();
+    }
+    return done;
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -47,7 +60,9 @@ export function StoragePanel() {
 
   return (
     <section>
-      <h2>Dados neste aparelho</h2>
+      <h2 ref={title} tabIndex={-1}>
+        Dados neste aparelho
+      </h2>
       <p>Perfis: {PROFILES[storage]}</p>
       {info && (
         <>
@@ -56,6 +71,13 @@ export function StoragePanel() {
         </>
       )}
       <p>Limpar os dados do navegador ou desinstalar o app apaga os perfis.</p>
+      {erased && <p role="status">Dados apagados.</p>}
+      <ConfirmAction
+        label="Apagar todos os dados"
+        question="Apagar todos os perfis e todo o progresso deste aparelho? Não dá para desfazer. O app continua instalado."
+        confirmLabel="Sim, apagar tudo"
+        onConfirm={erase}
+      />
     </section>
   );
 }

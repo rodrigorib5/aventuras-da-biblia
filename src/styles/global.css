@@ -441,6 +441,31 @@ input:focus-visible {
   gap: var(--space-2);
 }
 
+/* Perguntando, a confirmação ocupa a linha inteira. */
+.managed-actions:has(.confirm) {
+  width: 100%;
+}
+
+/* A pergunta antes de apagar, e as duas respostas. */
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 32rem;
+  overflow-wrap: anywhere;
+}
+
+.confirm p {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 700;
+}
+
+.confirm button {
+  flex: 1 1 8rem;
+}
+
 .avatar-options {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));

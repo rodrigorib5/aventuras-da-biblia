@@ -1,5 +1,10 @@
 import { useRef, useState } from 'react';
-import { editProfile, useProfileStore } from '../../stores/profileStore';
+import {
+  editProfile,
+  removeProfile,
+  useProfileStore,
+} from '../../stores/profileStore';
+import { ConfirmAction } from '../../ui/ConfirmAction';
 import { avatarOf } from '../profiles/avatars';
 import { ProfileForm } from '../profiles/ProfileForm';
 import { StorageWarning } from '../profiles/StorageWarning';
@@ -11,6 +16,19 @@ export function ProfilesPanel() {
   const [editing, setEditing] = useState<string>();
   // A linha que volta a ter o foco quando o formulário fecha.
   const returnTo = useRef<string>(undefined);
+  const [removed, setRemoved] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+
+  async function remove(id: string) {
+    setRemoved(false);
+    const done = await removeProfile(id);
+    if (done) {
+      setRemoved(true);
+      // A linha sumiu com o botão que tinha o foco.
+      title.current?.focus();
+    }
+    return done;
+  }
 
   function close() {
     returnTo.current = editing;
@@ -19,8 +37,11 @@ export function ProfilesPanel() {
 
   return (
     <section className="profiles-panel">
-      <h2>Perfis</h2>
+      <h2 ref={title} tabIndex={-1}>
+        Perfis
+      </h2>
       <StorageWarning />
+      {removed && <p role="status">Perfil removido.</p>}
       {profiles.length === 0 ? (
         <p>{loading ? 'Carregando…' : 'Nenhum perfil neste aparelho.'}</p>
       ) : (
@@ -59,6 +80,13 @@ export function ProfilesPanel() {
                     >
                       Editar
                     </button>
+                    <ConfirmAction
+                      label="Remover"
+                      name={`Remover ${profile.nickname}`}
+                      question={`Remover ${profile.nickname}? O perfil e o progresso dele serão apagados deste aparelho. Não dá para desfazer.`}
+                      confirmLabel="Sim, remover"
+                      onConfirm={() => remove(profile.id)}
+                    />
                   </div>
                 </>
               )}

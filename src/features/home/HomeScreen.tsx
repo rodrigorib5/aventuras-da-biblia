@@ -23,6 +23,8 @@ export function HomeScreen({ onPlay, onProfiles, onParents }: HomeScreenProps) {
   const active = useProfileStore((state) =>
     state.profiles.find((profile) => profile.id === state.activeProfileId),
   );
+  // Depois de remover o perfil ativo, há perfis e nenhum escolhido.
+  const hasProfiles = useProfileStore((state) => state.profiles.length > 0);
   const prompt = useInstallStore((state) => state.prompt);
   const installed = useInstallStore((state) => state.installed);
 
@@ -56,8 +58,8 @@ export function HomeScreen({ onPlay, onProfiles, onParents }: HomeScreenProps) {
         ) : (
           !loading && (
             <button type="button" className="profile-chip" onClick={onProfiles}>
-              <PlusIcon />
-              Criar perfil
+              {hasProfiles ? <SwapIcon /> : <PlusIcon />}
+              {hasProfiles ? 'Escolher perfil' : 'Criar perfil'}
             </button>
           )
         )}
