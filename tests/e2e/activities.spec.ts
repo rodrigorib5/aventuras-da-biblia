@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { passAdultGate } from './adult';
 import { gifts, noeStory } from '../../src/content/noe';
 import { PIECES } from '../../src/features/noe/puzzleLogic';
@@ -26,6 +26,29 @@ const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true });
 const node = (page: Page, n: number) =>
   page.getByRole('button', { name: new RegExp(`^Fase ${n}:`) });
+
+/** A mãozinha que houver na tela. */
+const hand = (page: Page) => page.locator('.tap-hand');
+
+/** A mão, inteira, dentro do lugar ou da carta que ela aponta. */
+async function expectHandInside(target: Locator): Promise<void> {
+  const box = (await target.boundingBox())!;
+  for (const part of ['.tap-hand', '.tap-hand .art']) {
+    const inner = (await target.locator(part).boundingBox())!;
+    expect(inner.x).toBeGreaterThanOrEqual(box.x - 0.5);
+    expect(inner.y).toBeGreaterThanOrEqual(box.y - 0.5);
+    expect(inner.x + inner.width).toBeLessThanOrEqual(box.x + box.width + 0.5);
+    expect(inner.y + inner.height).toBeLessThanOrEqual(
+      box.y + box.height + 0.5,
+    );
+  }
+}
+
+/** Toca bem em cima da mão, que não recebe o toque: quem recebe é o alvo. */
+async function tapHand(page: Page): Promise<void> {
+  const box = (await hand(page).boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
 
 /** Outro lugar livre, que não é o da peça da vez. */
 const elsewhere = (placed: number) => PIECES[placed + 1];
@@ -130,6 +153,40 @@ test('dois erros mostram o lugar, e nada se perde', async ({ page }) => {
   await right.click();
   await expect(right).toHaveAttribute('data-filled', 'true');
   await expect(page.locator('[data-show="true"]')).toHaveCount(0);
+});
+
+test('na montagem, a mão mostra o primeiro lugar até o primeiro toque', async ({
+  page,
+}) => {
+  await start(page);
+  await openPuzzle(page);
+  const first = slot(page, PIECES[0]);
+  await expect(hand(page)).toHaveCount(1);
+  await expect(first.locator('.tap-hand')).toBeVisible();
+  await expect(first.locator('.tap-hand')).toHaveAttribute(
+    'aria-hidden',
+    'true',
+  );
+  await expect(first).toHaveAccessibleName(/^Linha \d, coluna \d$/);
+
+  // Um toque errado já basta.
+  await slot(page, elsewhere(0)).click();
+  await expect(hand(page)).toHaveCount(0);
+  await slot(page, elsewhere(0)).click();
+  await expect(hand(page)).toHaveCount(0);
+
+  // No fim, a mão volta só em "Continuar".
+  await build(page);
+  await expect(hand(page)).toHaveCount(1);
+  await expect(button(page, 'Continuar').locator('.tap-hand')).toBeVisible();
+});
+
+test('tocar em cima da mão põe a peça no lugar', async ({ page }) => {
+  await start(page);
+  await openPuzzle(page);
+  await tapHand(page);
+  await expect(slot(page, PIECES[0])).toHaveAttribute('data-filled', 'true');
+  await expect(hand(page)).toHaveCount(0);
 });
 
 test('só com o teclado também se monta', async ({ page }) => {
@@ -239,6 +296,7 @@ for (const [width, height] of [
       }
     };
     await check('montagem');
+    await expectHandInside(slot(page, PIECES[0]));
     await slot(page, elsewhere(0)).click();
     await slot(page, elsewhere(0)).click();
     await check('lugar à mostra');
@@ -308,6 +366,47 @@ test('a cena da fase 5 abre a memória, que dá o presente e segue', async ({
   await button(page, 'Continuar').click();
   await answerQuiz(page, 4);
   await expect(page.getByRole('dialog')).toContainText(folha.line.text);
+});
+
+test('na memória, a mão aponta a primeira carta até virar qualquer uma', async ({
+  page,
+}) => {
+  await openMemory(page);
+  await expect(hand(page)).toHaveCount(1);
+  await expect(card(page, 1).locator('.tap-hand')).toBeVisible();
+  await expect(card(page, 1)).toHaveAccessibleName(closedName(1));
+  await card(page, 4).click();
+  await expect(hand(page)).toHaveCount(0);
+  await solveMemory(page);
+  await expect(hand(page)).toHaveCount(1);
+  await expect(button(page, 'Continuar').locator('.tap-hand')).toBeVisible();
+});
+
+test('tocar em cima da mão vira a carta', async ({ page }) => {
+  await openMemory(page);
+  await tapHand(page);
+  await expect(card(page, 1)).toHaveAttribute('data-open', 'true');
+  await expect(hand(page)).toHaveCount(0);
+});
+
+test('com narração, a mão espera a instrução terminar', async ({ page }) => {
+  await openMemory(page, '{"narration":true,"music":false}');
+  await expect(button(page, 'Pausar')).toBeVisible();
+  await expect(hand(page)).toHaveCount(0);
+  await expect(card(page, 1).locator('.tap-hand')).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(button(page, 'Pausar')).toHaveCount(0);
+});
+
+test('antes de a instrução terminar, o toque já vale', async ({ page }) => {
+  await openMemory(page, '{"narration":true,"music":false}');
+  await expect(button(page, 'Pausar')).toBeVisible();
+  await card(page, 1).click();
+  await expect(card(page, 1)).toHaveAttribute('data-open', 'true');
+  // Terminadas as falas, a mão não volta.
+  await expect(button(page, 'Pausar')).toHaveCount(0, { timeout: 20_000 });
+  await expect(hand(page)).toHaveCount(0);
 });
 
 test('duas diferentes viram de volta, sozinhas ou no próximo toque', async ({
@@ -402,6 +501,7 @@ for (const [width, height] of [
       expect(board.x + board.width).toBeLessThanOrEqual(box.x + box.width);
     };
     await check('memória');
+    await expectHandInside(card(page, 1));
     await card(page, 1).click();
     await card(page, 2).click();
     await check('duas diferentes');
