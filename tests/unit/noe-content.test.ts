@@ -46,6 +46,7 @@ const FIELDS = [
   'vocabulary',
   'parentNotes',
   'sensitivityNotes',
+  'talk',
   'review',
 ] as const;
 
@@ -102,6 +103,17 @@ describe('campos do §4.4', () => {
       ]);
     },
   );
+
+  it('cada pergunta para conversar precisa de referência', () => {
+    const talk = structuredClone(noeStory.talk);
+    expect(talk).toHaveLength(5);
+    talk[0].reference = '';
+    talk[1].question = ' ';
+    expect(problemsOf({ talk })).toEqual([
+      'talk[0].reference: falta preencher',
+      'talk[1].question: falta preencher',
+    ]);
+  });
 
   it('fala adaptada das Escrituras precisa de referência', () => {
     const scenes = structuredClone(noeStory.scenes);
@@ -242,8 +254,12 @@ describe('documento de revisão', () => {
       ...noeStory.scenes.map((scene) => scene.reference),
       ...noeStory.characters.flatMap((person) => person.references),
       ...quiz.map((question) => question.reference),
+      ...noeStory.talk.map((entry) => entry.reference),
     ]) {
       expect(doc).toContain(reference);
+    }
+    for (const { question } of noeStory.talk) {
+      expect(doc).toContain(question);
     }
     expect(doc).toContain(textCode());
   });

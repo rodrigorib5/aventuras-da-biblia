@@ -6,7 +6,10 @@ import {
   questionField,
   readAnswer,
 } from './adult';
+import { noeStory } from '../../src/content/noe';
+import { isApproved, noeReview } from '../../src/content/noe-review';
 import { passQuiz } from './engine';
+import { expectLayout } from './layout';
 import {
   activeProfile,
   createProfile,
@@ -21,7 +24,14 @@ const PARENTS = 'Área dos responsáveis';
 const WRONG = 'Resposta errada. Tente esta outra conta.';
 const SIMPLE =
   'É uma proteção simples, para a criança não entrar sem querer. Não é uma senha.';
-const PANELS = ['Sons', 'Uso sem internet', 'Dados neste aparelho', 'Versão'];
+const PANELS = [
+  'Progresso',
+  'A história e a conversa',
+  'Sons',
+  'Uso sem internet',
+  'Dados neste aparelho',
+  'Versão',
+];
 
 const arrive = async (page: Page) => {
   await page.goto('./');
@@ -524,3 +534,188 @@ test('aparelho que não responde à exclusão: avisa em vez de fingir', async ({
   });
   await expect(button(page, 'Editar Ana')).toBeVisible();
 });
+
+const UNREAD = 'Não foi possível ler o progresso';
+const SEM_PERFIL = 'Sem perfil';
+
+const rows = (page: Page) => page.locator('.progress-list li');
+const row = (page: Page, name: string) => rows(page).filter({ hasText: name });
+const names = (page: Page) => page.locator('.progress-name');
+
+/** Três perfis: sem registro, três fases com a arca e a história concluída. */
+async function threeProfiles(page: Page) {
+  await page.goto('./');
+  const ids: Record<string, string> = {};
+  for (const [nickname, avatar] of [
+    ['Ana', 'Ovelha'],
+    ['Bia', 'Peixe'],
+    ['Caio', 'Leão'],
+  ]) {
+    await createProfile(page, nickname, avatar);
+    await waitForStored(page, nickname);
+    ids[nickname] = await activeId(page);
+  }
+  for (const [key, value] of [
+    [`noeProgress:${ids.Bia}`, '3'],
+    [`noeActivities:${ids.Bia}`, '["monte-arca"]'],
+    [`noeProgress:${ids.Caio}`, '6'],
+    [`noeActivities:${ids.Caio}`, '["monte-arca","pares"]'],
+  ]) {
+    await writeRecord(page, 'settings', { key, value });
+  }
+  await page.reload();
+  await expect(activeProfile(page)).toContainText('Caio');
+  return ids;
+}
+
+async function records(page: Page) {
+  const keys = await storedKeys(page, 'settings');
+  return Promise.all(keys.map((key) => readRecord(page, 'settings', key)));
+}
+
+test('o progresso de cada perfil, na ordem em que foram criados', async ({
+  page,
+}) => {
+  await threeProfiles(page);
+  const before = await records(page);
+  await openParents(page);
+
+  await expect(names(page)).toHaveText(['Ana', 'Bia', 'Caio']);
+  await expect(row(page, 'Ana')).toContainText('Ainda não começou');
+  await expect(row(page, 'Ana')).toContainText('Atividades: nenhuma ainda');
+  await expect(row(page, 'Ana')).toContainText('Presentes: nenhum ainda');
+  await expect(row(page, 'Bia')).toContainText('Começou: 3 de 6 fases');
+  await expect(row(page, 'Bia')).toContainText('Atividades: montar a arca.');
+  await expect(row(page, 'Bia')).toContainText('Presentes: A arca.');
+  await expect(row(page, 'Caio')).toContainText('Concluiu a história');
+  await expect(row(page, 'Caio')).toContainText(
+    'Atividades: montar a arca, achar os pares.',
+  );
+  await expect(row(page, 'Caio')).toContainText(
+    'Presentes: Folha de oliveira, Arco-íris, A arca, Os animais.',
+  );
+  await expect(row(page, SEM_PERFIL)).toHaveCount(0);
+  await expect(page.getByText(UNREAD)).toHaveCount(0);
+  // Abrir o painel não grava nada.
+  expect(await records(page)).toEqual(before);
+});
+
+test('quem jogou sem perfil aparece como "Sem perfil"', async ({ page }) => {
+  await page.goto('./');
+  await openParents(page);
+  await expect(page.getByText('Ninguém jogou ainda.')).toBeVisible();
+  await button(page, 'Voltar').click();
+
+  await writeRecord(page, 'settings', {
+    key: 'noeProgress:sem-perfil',
+    value: '2',
+  });
+  await openParents(page);
+  await expect(names(page)).toHaveText([SEM_PERFIL]);
+  await expect(row(page, SEM_PERFIL)).toContainText('Começou: 2 de 6 fases');
+});
+
+test('com a leitura falhando, o painel diz que não leu', async ({ page }) => {
+  await threeProfiles(page);
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.get = () => {
+      throw new DOMException('quebrado', 'UnknownError');
+    };
+  });
+  await openParents(page);
+
+  await expect(rows(page)).toHaveCount(3);
+  for (const name of ['Ana', 'Bia', 'Caio']) {
+    await expect(row(page, name)).toContainText(UNREAD);
+  }
+  await expect(page.getByText('Ainda não começou')).toHaveCount(0);
+  await expect(row(page, SEM_PERFIL)).toHaveCount(0);
+  // O resto da área continua funcionando.
+  const music = page.getByRole('switch', { name: /^Música/ });
+  await music.click();
+  await expect(music).not.toBeChecked();
+});
+
+test('perfil removido sai do progresso', async ({ page }) => {
+  await threeProfiles(page);
+  await openParents(page);
+  await expect(rows(page)).toHaveCount(3);
+  await button(page, 'Remover Bia').click();
+  await button(page, 'Sim, remover').click();
+  await expect(names(page)).toHaveText(['Ana', 'Caio']);
+});
+
+test('a história só aparece depois da proteção, com o que conversar', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await arrive(page);
+  await expect(page.getByText('Para conversar com a criança')).toHaveCount(0);
+  await expect(page.getByText(noeStory.learningGoal)).toHaveCount(0);
+  await expect(page.locator('.progress-list')).toHaveCount(0);
+  await button(page, 'Voltar').click();
+
+  await openParents(page);
+  const panel = page.locator('.story-panel');
+  await expect(panel).toContainText(noeStory.biblicalReferences[0]);
+  await expect(panel).toContainText(noeStory.learningGoal);
+  await expect(panel).toContainText(noeStory.theologicalTheme);
+  for (const scene of noeStory.scenes) {
+    await expect(
+      panel.getByRole('listitem').filter({ hasText: scene.title }),
+    ).toContainText(scene.reference);
+  }
+  for (const note of noeStory.parentNotes) {
+    await expect(panel.getByText(note)).toBeVisible();
+  }
+  await expect(
+    panel.getByRole('heading', { name: 'Para conversar com a criança' }),
+  ).toBeVisible();
+  for (const { question, reference } of noeStory.talk) {
+    await expect(
+      panel.getByRole('listitem').filter({ hasText: question }),
+    ).toContainText(reference);
+  }
+  await expect(panel).toContainText('não são citações da Bíblia');
+  await expect(
+    panel.getByText('Rascunho – aguardando revisão bíblica'),
+  ).toHaveCount(isApproved(noeReview) ? 0 : 1);
+
+  // O resumo e as notas de sensibilidade abrem ao toque.
+  const summary = panel.getByText(noeStory.summary);
+  await expect(summary).toBeHidden();
+  await panel.getByText('Resumo', { exact: true }).click();
+  await expect(summary).toBeVisible();
+  const note = panel.getByText(noeStory.sensitivityNotes[0]);
+  await expect(note).toBeHidden();
+  await panel.getByText('Notas de sensibilidade').click();
+  await expect(note).toBeVisible();
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [568, 320],
+  [768, 1024],
+  [1366, 768],
+]) {
+  test(`progresso e história cabem em ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    // 20 letras largas e sem espaço: o pior apelido.
+    const long = 'W'.repeat(20);
+    await createProfile(page, long, 'Elefante');
+    await waitForStored(page, long);
+    await writeRecord(page, 'settings', {
+      key: `noeActivities:${await activeId(page)}`,
+      value: '["monte-arca","pares"]',
+    });
+    await openParents(page);
+    await expect(row(page, long)).toContainText('Os animais');
+    await page.getByText('Resumo', { exact: true }).click();
+    await page.getByText('Notas de sensibilidade').click();
+    await expectLayout(page, 'progresso e história');
+    for (const summary of await page.locator('summary').all()) {
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    }
+  });
+}
