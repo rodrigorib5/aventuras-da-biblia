@@ -488,6 +488,18 @@
   font-size: var(--text-sm);
 }
 
+/* Celular deitado: o botão de segurar aparece sem rolar (arrastar nele não rola). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .level-adult {
+    padding-block: var(--space-2);
+  }
+
+  .level-adult .adult-gate h2,
+  .level-adult .adult-gate p {
+    margin-block: var(--space-1);
+  }
+}
+
 .level-confetti {
   position: absolute;
   inset: 0;

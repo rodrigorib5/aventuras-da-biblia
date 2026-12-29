@@ -23,6 +23,7 @@ import { Sprite } from './mapArt';
 import { Art } from '../../ui/Art';
 import { DRAFT_NOTE, Lines, SilentHint } from './parts';
 import { useNarration } from './useNarration';
+import { AdultGate } from '../parents/AdultGate';
 
 interface LevelMapProps {
   completed: number;
@@ -195,8 +196,9 @@ export function LevelMap({
       </div>
 
       <div className="level-area" ref={areaRef}>
+        {/* Coberto pelo painel do adulto, o mapa também fica fora do Tab. */}
         <div
-          inert={dialog}
+          inert={dialog || adult}
           className="level-board"
           style={{ '--ratio': layout.width / layout.height } as object}
         >
@@ -327,44 +329,46 @@ export function LevelMap({
 
         {adult && (
           <section className="level-adult" aria-label="Para o adulto">
-            <h2>Para o adulto</h2>
-            <p className="noe-reference">
-              {noeStory.biblicalReferences.join(', ')} ·{' '}
-              {noeStory.theologicalTheme}
-            </p>
-            {noeStory.parentNotes.map((note) => (
-              <p key={note}>{note}</p>
-            ))}
-            {confirming ? (
-              <>
-                <p>Apagar o progresso deste perfil no mapa?</p>
+            <AdultGate>
+              <h2>Para o adulto</h2>
+              <p className="noe-reference">
+                {noeStory.biblicalReferences.join(', ')} ·{' '}
+                {noeStory.theologicalTheme}
+              </p>
+              {noeStory.parentNotes.map((note) => (
+                <p key={note}>{note}</p>
+              ))}
+              {confirming ? (
+                <>
+                  <p>Apagar o progresso deste perfil no mapa?</p>
+                  <button
+                    type="button"
+                    className="button-danger"
+                    onClick={() => {
+                      setAdult(false);
+                      setConfirming(false);
+                      setParty(undefined);
+                      setShownGift(undefined);
+                      onRestart();
+                      say([levelMap.instruction]);
+                    }}
+                  >
+                    Sim, recomeçar
+                  </button>
+                  <button type="button" onClick={() => setConfirming(false)}>
+                    Cancelar
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
                   className="button-danger"
-                  onClick={() => {
-                    setAdult(false);
-                    setConfirming(false);
-                    setParty(undefined);
-                    setShownGift(undefined);
-                    onRestart();
-                    say([levelMap.instruction]);
-                  }}
+                  onClick={() => setConfirming(true)}
                 >
-                  Sim, recomeçar
+                  Recomeçar o mapa
                 </button>
-                <button type="button" onClick={() => setConfirming(false)}>
-                  Cancelar
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                className="button-danger"
-                onClick={() => setConfirming(true)}
-              >
-                Recomeçar o mapa
-              </button>
-            )}
+              )}
+            </AdultGate>
           </section>
         )}
       </div>

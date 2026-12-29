@@ -144,7 +144,8 @@ for (const [width, height] of [
 
     expect(await fits()).toBe(true);
     await holdButton(page).scrollIntoViewIfNeeded();
-    await expect(holdButton(page)).toBeInViewport({ ratio: 1 });
+    // 0,99: com a posição em frações de pixel, o navegador não informa 1.
+    await expect(holdButton(page)).toBeInViewport({ ratio: 0.99 });
     await passAdultGate(page);
     await adult(page).click();
     await adult(page).click();
@@ -155,7 +156,7 @@ for (const [width, height] of [
       page.getByRole('button', { name: 'Entrar' }),
     ]) {
       await target.scrollIntoViewIfNeeded();
-      await expect(target).toBeInViewport({ ratio: 1 });
+      await expect(target).toBeInViewport({ ratio: 0.99 });
     }
   });
 }
