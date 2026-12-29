@@ -25,7 +25,7 @@ import {
   hinted,
   type MemoryResult,
 } from './memoryLogic';
-import { ContinueButton } from './parts';
+import { ContinueButton, TapHand } from './parts';
 import { useNarration } from './useNarration';
 
 /** Quanto duas cartas diferentes ficam à vista. */
@@ -56,6 +56,8 @@ export function MemoryView({
   const done = finished(state);
   const shown = hinted(state);
   const mismatch = state.open.length === 2;
+  // Antes do primeiro toque, a mão mostra onde tocar.
+  const pointing = feedback === undefined && handDue(current);
 
   useEffect(() => {
     play([gameIntro(game)]);
@@ -156,6 +158,7 @@ export function MemoryView({
                 <span key={String(up)} className="memory-face">
                   {up ? art(card) : <span aria-hidden="true">★</span>}
                 </span>
+                {pointing && index === 0 && <TapHand />}
                 {found && (
                   <span className="puzzle-mark" aria-hidden="true">
                     <CheckIcon />

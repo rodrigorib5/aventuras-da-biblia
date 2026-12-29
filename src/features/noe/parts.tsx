@@ -66,16 +66,21 @@ export function SilentHint({ show }: { show: boolean }) {
   ) : null;
 }
 
+/** A mãozinha. Só se vê: não recebe toques nem muda o nome de um botão. */
+export function TapHand() {
+  return (
+    <span className="tap-hand" aria-hidden="true">
+      <Art name="mao" />
+    </span>
+  );
+}
+
 /** O nome de um botão, com a mãozinha que aponta para ele. */
 function Pointed({ hand, children }: { hand: boolean; children: string }) {
   return (
     <span className="tap-label">
       {children}
-      {hand && (
-        <span className="tap-hand" aria-hidden="true">
-          <Art name="mao" />
-        </span>
-      )}
+      {hand && <TapHand />}
     </span>
   );
 }

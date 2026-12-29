@@ -986,6 +986,18 @@
   }
 }
 
+/* Nas atividades a mão fica dentro do lugar ou da carta, no canto de baixo: o
+   lugar corta o que passa da borda, e o desenho continua à vista. */
+.puzzle-slot .tap-hand,
+.memory-card .tap-hand {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: auto;
+  width: min(60%, 4rem);
+  height: min(60%, 4rem);
+}
+
 /* Montar a arca: o quadro de 3 x 2 e a peça da vez, no tamanho que couber. */
 .puzzle {
   flex: 1;

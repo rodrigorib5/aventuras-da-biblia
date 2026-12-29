@@ -14,7 +14,7 @@ import { CheckIcon } from '../../ui/icons';
 import { ActivityFrame } from './ActivityFrame';
 import { handDue } from './handDue';
 import { Sprite } from './mapArt';
-import { ContinueButton } from './parts';
+import { ContinueButton, TapHand } from './parts';
 import {
   filled,
   PIECES,
@@ -72,6 +72,8 @@ export function PuzzleView({
   const { play, stop, current } = narration;
   const done = state.placed === PIECES.length;
   const shown = revealedSlot(state);
+  // Antes do primeiro toque, a mão mostra o lugar da primeira peça.
+  const pointing = feedback === undefined && handDue(current);
 
   useEffect(() => {
     play([gameIntro(game)]);
@@ -140,6 +142,7 @@ export function PuzzleView({
                   onClick={() => tap(slot)}
                 >
                   <Part slot={slot} />
+                  {pointing && slot === PIECES[0] && <TapHand />}
                   {full && !done && (
                     <span className="puzzle-mark" aria-hidden="true">
                       <CheckIcon />
