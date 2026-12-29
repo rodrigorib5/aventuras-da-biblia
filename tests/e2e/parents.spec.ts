@@ -6,6 +6,14 @@ import {
   questionField,
   readAnswer,
 } from './adult';
+import {
+  activeProfile,
+  createProfile,
+  openProfiles,
+  readRecord,
+  waitForStored,
+  writeRecord,
+} from './profiles';
 
 const PARENTS = 'Área dos responsáveis';
 const WRONG = 'Resposta errada. Tente esta outra conta.';
@@ -143,3 +151,133 @@ for (const key of ['Enter', ' ']) {
     await expectOpen(page);
   });
 }
+
+/** O id do perfil que está ativo, lido do aparelho. */
+async function activeId(page: Page): Promise<string> {
+  const active = await readRecord(page, 'settings', 'activeProfileId');
+  return String(active!.value);
+}
+
+/** "Ana" (ovelha, três fases concluídas) e "Davi" ativo, já na área. */
+async function twoProfiles(page: Page) {
+  await page.goto('./');
+  await createProfile(page, 'Ana', 'Ovelha');
+  await waitForStored(page, 'Ana');
+  const ana = await activeId(page);
+  await writeRecord(page, 'settings', {
+    key: `noeProgress:${ana}`,
+    value: '3',
+  });
+  await createProfile(page, 'Davi', 'Leão');
+  await waitForStored(page, 'Davi');
+  return { ana, davi: await activeId(page) };
+}
+
+const button = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true });
+
+const nickname = (page: Page) => page.getByRole('textbox', { name: 'Apelido' });
+
+test('editar um perfil mantém o progresso e o perfil ativo', async ({
+  page,
+}) => {
+  const { ana, davi } = await twoProfiles(page);
+  const before = await readRecord(page, 'profiles', ana);
+  await openParents(page);
+
+  await button(page, 'Editar Ana').click();
+  await expect(page.getByRole('heading', { name: 'Editar Ana' })).toBeFocused();
+  await expect(nickname(page)).toHaveValue('Ana');
+  await expect(page.getByRole('radio', { name: 'Ovelha' })).toBeChecked();
+  // Um por vez.
+  await button(page, 'Editar Davi').click();
+  await expect(nickname(page)).toHaveCount(1);
+  await expect(nickname(page)).toHaveValue('Davi');
+  await button(page, 'Editar Ana').click();
+
+  await nickname(page).fill('  Aninha ');
+  await page.getByRole('radio', { name: 'Leão' }).check();
+  await button(page, 'Salvar').click();
+  await expect(button(page, 'Editar Aninha')).toBeFocused();
+  await expect(nickname(page)).toHaveCount(0);
+  await expect
+    .poll(() => readRecord(page, 'profiles', ana))
+    .toEqual({ ...before, nickname: 'Aninha', avatar: 'lion' });
+
+  await page.reload();
+  const chip = activeProfile(page);
+  await expect(chip).toContainText('Davi');
+  expect(await activeId(page)).toBe(davi);
+  await openProfiles(page);
+  await page.getByRole('button', { name: 'Aninha' }).click();
+  await expect(chip.getByRole('img', { name: 'Leão' })).toBeVisible();
+  await page.getByRole('button', { name: 'Jogar' }).click();
+  await expect(
+    page.getByRole('button', { name: /^Fase 4:.*aberta/ }),
+  ).toBeVisible();
+});
+
+test('apelido vazio não grava e "Cancelar" não muda nada', async ({ page }) => {
+  const { ana } = await twoProfiles(page);
+  const before = await readRecord(page, 'profiles', ana);
+  await openParents(page);
+
+  await button(page, 'Editar Ana').click();
+  await nickname(page).fill('   ');
+  await button(page, 'Salvar').click();
+  await expect(
+    page.getByText('Digite um apelido de até 20 letras.'),
+  ).toBeVisible();
+  await expect(nickname(page)).toHaveAttribute('aria-invalid', 'true');
+
+  await nickname(page).fill('Outro');
+  await page.getByRole('radio', { name: 'Peixe' }).check();
+  await button(page, 'Cancelar').click();
+  await expect(button(page, 'Editar Ana')).toBeFocused();
+  expect(await readRecord(page, 'profiles', ana)).toEqual(before);
+
+  // Abrir de novo parte do que está guardado.
+  await button(page, 'Editar Ana').click();
+  await expect(nickname(page)).toHaveValue('Ana');
+  await expect(page.getByRole('radio', { name: 'Ovelha' })).toBeChecked();
+});
+
+test('gravação que falha: a edição vale até fechar e o painel avisa', async ({
+  page,
+}) => {
+  const { ana } = await twoProfiles(page);
+  await openParents(page);
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException('cheio', 'QuotaExceededError');
+    };
+  });
+
+  await button(page, 'Editar Ana').click();
+  await nickname(page).fill('Aninha');
+  await button(page, 'Salvar').click();
+  await expect(button(page, 'Editar Aninha')).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText(
+    'Este aparelho não está guardando dados.',
+  );
+
+  await page.reload();
+  await expect(activeProfile(page)).toContainText('Davi');
+  expect((await readRecord(page, 'profiles', ana))!.nickname).toBe('Ana');
+});
+
+test('sem perfis, a área diz que não há nenhum', async ({ page }) => {
+  await page.goto('./');
+  await openParents(page);
+  await expect(page.getByText('Nenhum perfil neste aparelho.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Editar/ })).toHaveCount(0);
+});
+
+test('"Quem vai jogar?" não edita nem remove', async ({ page }) => {
+  await twoProfiles(page);
+  await openProfiles(page);
+  await expect(page.getByRole('button', { name: 'Ana' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Editar|Remover|Apagar/ }),
+  ).toHaveCount(0);
+});
