@@ -40,6 +40,13 @@ export interface Story {
       calls: { noah: Dialogue; say: string }[];
     };
     activity?: Activity;
+    game?: {
+      id: string;
+      reference: string;
+      instruction: string;
+      right: string;
+      done: string;
+    };
   }[];
   vocabulary: { word: string; meaning: string }[];
   parentNotes: string[];
@@ -150,6 +157,16 @@ export function storyProblems(value: unknown, textCode: string): string[] {
       )) {
         texts(spot, `${at}.`, ['id', 'say']);
       }
+    }
+    if (scene.game) {
+      activities += 1;
+      texts(item(scene.game), `${path}.game.`, [
+        'id',
+        'reference',
+        'instruction',
+        'right',
+        'done',
+      ]);
     }
     if (scene.map) {
       activities += 1;

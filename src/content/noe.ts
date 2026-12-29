@@ -38,6 +38,16 @@ export interface NoeMap {
   door: string;
 }
 
+/** Montar um desenho peça por peça, depois da cena. */
+export interface NoeGame {
+  id: 'monte-arca';
+  type: 'puzzle';
+  reference: string;
+  instruction: string;
+  right: string;
+  done: string;
+}
+
 export interface NoeScene {
   id: NoeSceneId;
   title: string;
@@ -53,6 +63,7 @@ export interface NoeScene {
     hotspots: NoeHotspot[];
     done: string;
   };
+  game?: NoeGame;
 }
 
 export const noeStory = {
@@ -172,6 +183,15 @@ export const noeStory = {
           },
         ],
         done: 'Noé fez tudo como Deus tinha mandado.',
+      },
+      game: {
+        id: 'monte-arca',
+        type: 'puzzle',
+        reference: 'Gênesis 6.14–22',
+        instruction:
+          'Vamos montar o desenho da arca! Onde fica esta peça? Toque no lugar dela.',
+        right: 'Isso! Encaixou.',
+        done: 'Muito bem! Você montou a arca. Noé fez tudo como Deus mandou.',
       },
     },
     {
@@ -391,6 +411,13 @@ export const cueLine = narration(
   'Agora toque no botão com a mãozinha.',
 );
 
+export const gameIntro = (game: NoeGame) =>
+  narration(`${game.id}-instrucao`, game.instruction);
+export const gameRight = (game: NoeGame) =>
+  narration(`${game.id}-certo`, game.right);
+export const gameDone = (game: NoeGame) =>
+  narration(`${game.id}-fim`, game.done);
+
 /** Textos do mapa de fases. */
 export const levelMap = {
   instruction: narration(
@@ -433,11 +460,15 @@ export const celebrations: { sober: boolean; text: string }[] = [
 export const celebrationLine = (index: number) =>
   narration(`festa-${index + 1}`, celebrations[index].text);
 
-/** Lembranças fixas: sempre as mesmas, depois das mesmas fases. */
+/**
+ * Lembranças fixas: sempre as mesmas, depois das mesmas fases (`afterPhase`) ou
+ * atividades (`afterGame`). `phase` é a fase em que se ganha.
+ */
 export const gifts = [
   {
     id: 'folha' as const,
     afterPhase: 5,
+    phase: 5,
     name: 'Folha de oliveira',
     line: narration(
       'presente-folha',
@@ -447,13 +478,26 @@ export const gifts = [
   {
     id: 'arco' as const,
     afterPhase: 6,
+    phase: 6,
     name: 'Arco-íris',
     line: narration(
       'presente-arco',
       'Um presente: o arco nas nuvens, sinal da aliança de Deus.',
     ),
   },
+  {
+    id: 'arca' as const,
+    afterGame: 'monte-arca' as const,
+    phase: 2,
+    name: 'A arca',
+    line: narration(
+      'presente-arca',
+      'Um presente: a arca que Deus mandou Noé fazer.',
+    ),
+  },
 ];
+
+export type Gift = (typeof gifts)[number];
 
 /** Todos os trechos, para o gerador de áudio e para os testes. */
 export function allLines(): NarrationLine[] {
@@ -466,12 +510,13 @@ export function allLines(): NarrationLine[] {
     ...gifts.map((gift) => gift.line),
   ];
   const scenes = noeStory.scenes.flatMap((scene: NoeScene) => {
-    const { activity, map } = scene;
+    const { activity, map, game } = scene;
     return [
       ...introLines(scene),
       ...(activity?.hotspots.flatMap((spot) => tapLines(scene, spot, false)) ??
         []),
       ...(activity ? [narration(`${scene.id}-fim`, activity.done)] : []),
+      ...(game ? [gameIntro(game), gameRight(game), gameDone(game)] : []),
       ...(map
         ? [
             ...map.family.map(memberLine),

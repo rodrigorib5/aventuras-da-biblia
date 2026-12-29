@@ -8,7 +8,7 @@ Os desenhos e a voz só aparecem no app: <https://rodrigorib5.github.io/aventura
 
 ## 1. Estado e código do texto
 
-- **Código deste texto:** `1ccfe587d8fe`
+- **Código deste texto:** `4740d8e84530`
 - **Estado:** fica registrado no arquivo `src/content/noe-review.ts`. Enquanto não for `approved` (aprovado) ou `published` (publicado), o app mostra "Rascunho – aguardando revisão bíblica".
 
 ## 2. O que conferir
@@ -91,6 +91,13 @@ O que está marcado como **Encenação** foi criado para a brincadeira e não é
 - Toque 3: Comida! Deus mandou guardar alimento para a família e para os animais.
 
 **Ao terminar:** Noé fez tudo como Deus tinha mandado.
+
+**Montar o desenho da arca** (depois da cena; um toque no lugar de cada uma das seis peças; referência Gênesis 6.14–22):
+
+- Instrução: Vamos montar o desenho da arca! Onde fica esta peça? Toque no lugar dela.
+- Ao encaixar: Isso! Encaixou.
+- Ao montar tudo: Muito bem! Você montou a arca. Noé fez tudo como Deus mandou.
+- Ao errar: Quase! Tente de novo. Depois de dois erros: Olhe! É este aqui. Toque nele.
 
 **Cartão ao concluir** (com festa): Muito bem! Você ajudou com a arca.
 
@@ -275,6 +282,7 @@ O que está marcado como **Encenação** foi criado para a brincadeira e não é
 - Junto do botão que segue em frente, quando a narração termina (só falado): Agora toque no botão com a mãozinha.
 - Depois da fase 5: Um presente: a folha de oliveira, como a que a pomba trouxe no bico.
 - Depois da fase 6: Um presente: o arco nas nuvens, sinal da aliança de Deus.
+- Ao montar a arca, na fase 2 (uma vez só): Um presente: a arca que Deus mandou Noé fazer.
 
 ## 6. Orientação para os responsáveis
 
@@ -302,7 +310,7 @@ Para registrar a aprovação:
    editorialStatus: 'approved',
    reviewer: 'nome do revisor',
    approvedAt: 'AAAA-MM-DD',
-   textCode: '1ccfe587d8fe',
+   textCode: '4740d8e84530',
    ```
 
 3. Grave com o botão "Commit changes", direto na `main`.

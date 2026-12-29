@@ -17,6 +17,7 @@ import { Sprite } from './mapArt';
 import { Art } from '../../ui/Art';
 import { ContinueButton, EpisodeBar, Lines, SilentHint } from './parts';
 import { handDue } from './handDue';
+import { openGifts, phaseState } from '../../services/rewards';
 import { useNarration } from './useNarration';
 import { AdultGate } from '../parents/AdultGate';
 import { ConfirmAction } from '../../ui/ConfirmAction';
@@ -33,6 +34,9 @@ interface LevelMapProps {
 }
 
 const wide = '(orientation: landscape)';
+
+/** O mapa mostra só os presentes das fases, um em cada ponta do caminho. */
+const trailGifts = gifts.filter((gift) => gift.afterPhase !== undefined);
 
 function useLayout() {
   const landscape = useSyncExternalStore(
@@ -76,7 +80,7 @@ export function LevelMap({
   const frame = useRef(0);
   const busy = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const newGift = gifts.find(
+  const newGift = trailGifts.find(
     (gift) => finished !== undefined && gift.afterPhase === finished + 1,
   );
   const [shownGift, setShownGift] = useState(newGift);
@@ -241,8 +245,7 @@ export function LevelMap({
           </svg>
 
           {noeStory.scenes.map((scene, i) => {
-            const state =
-              i > completed ? 'locked' : i < completed ? 'done' : 'current';
+            const state = phaseState(i, completed);
             const note = {
               locked: 'fechada',
               done: 'concluída',
@@ -275,8 +278,10 @@ export function LevelMap({
             );
           })}
 
-          {gifts.map((gift, i) => {
-            const open = completed >= gift.afterPhase;
+          {trailGifts.map((gift, i) => {
+            const open = openGifts({ completed, activities: [] }).includes(
+              gift,
+            );
             return (
               <button
                 key={gift.id}
@@ -333,7 +338,7 @@ export function LevelMap({
               ))}
               <ConfirmAction
                 label="Recomeçar o mapa"
-                question="Apagar o progresso deste perfil no mapa?"
+                question="Apagar o progresso e os presentes deste perfil?"
                 confirmLabel="Sim, recomeçar"
                 onConfirm={() => {
                   setAdult(false);

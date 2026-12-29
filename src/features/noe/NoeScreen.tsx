@@ -7,6 +7,7 @@ import {
   tapLines,
 } from '../../content/noe';
 import { questionsOf } from '../../content/noe-quiz';
+import { PuzzleView } from './PuzzleView';
 import { QuizView } from './QuizView';
 import { useFitText } from './useFitText';
 import { NoeStage } from './NoeStage';
@@ -16,11 +17,14 @@ import { GatherView } from './GatherView';
 import { LevelMap } from './LevelMap';
 import type { GameCommand } from '../../game/gameEvents';
 import {
+  loadNoeActivities,
   loadNoeProgress,
   restartNoeProgress,
+  saveNoeActivity,
   saveNoeProgress,
   startNoe,
 } from '../../services/progressService';
+import { newGifts } from '../../services/rewards';
 import { useProfileStore } from '../../stores/profileStore';
 import { initSound } from '../../stores/soundStore';
 import {
@@ -39,6 +43,9 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
   const storage = useProfileStore((state) => state.storage);
   const profileId = useProfileStore((state) => state.activeProfileId);
   const [completed, setCompleted] = useState<number>();
+  const [activities, setActivities] = useState<string[]>([]);
+  // A fase cuja atividade de montar está na tela, entre a cena e o desafio.
+  const [building, setBuilding] = useState<number>();
   const [phase, setPhase] = useState<number>();
   // A fase que acabou de ser concluída: o mapa comemora e Noé anda dali.
   const [finished, setFinished] = useState<number>();
@@ -49,18 +56,22 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
     if (storage === 'loading') return;
     let cancelled = false;
     // O som também: com a narração desligada, o mapa não começa a falar.
-    void Promise.all([loadNoeProgress(profileId), initSound()]).then(
-      ([value]) => {
-        if (!cancelled) setCompleted(value);
-      },
-    );
+    void Promise.all([
+      loadNoeProgress(profileId),
+      loadNoeActivities(profileId),
+      initSound(),
+    ]).then(([value, done]) => {
+      if (cancelled) return;
+      setActivities(done);
+      setCompleted(value);
+    });
     return () => {
       cancelled = true;
     };
   }, [storage, profileId]);
 
   // Silêncio nas partes sobre o juízo: cena, desafio e cartão (§4.1).
-  const part = asking ?? phase ?? finished;
+  const part = asking ?? building ?? phase ?? finished;
   const sober = part !== undefined && celebrations[part].sober;
   const music = useMusic(completed !== undefined && !sober);
 
@@ -70,6 +81,8 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
   }
 
   const scene = phase === undefined ? undefined : noeStory.scenes[phase];
+  const game =
+    building === undefined ? undefined : noeStory.scenes[building].game;
   const View = scene?.map ? GatherView : SceneView;
 
   return (
@@ -86,6 +99,28 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
           />
           <p className="loading">Carregando…</p>
         </>
+      ) : game ? (
+        <PuzzleView
+          game={game}
+          gift={
+            newGifts(
+              { completed, activities },
+              { completed, activities: [...activities, game.id] },
+            )[0]
+          }
+          onComplete={() => {
+            setActivities([...activities, game.id]);
+            void saveNoeActivity(profileId, game.id);
+          }}
+          onDone={() => {
+            setAsking(building);
+            setBuilding(undefined);
+          }}
+          onMap={() => {
+            setFinished(building);
+            setBuilding(undefined);
+          }}
+        />
       ) : asking !== undefined ? (
         <QuizView
           key={asking}
@@ -105,7 +140,8 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
           onMap={() => setPhase(undefined)}
           onFinish={() => {
             if (phase! + 1 > completed) save(phase! + 1);
-            setAsking(phase);
+            if (scene.game) setBuilding(phase);
+            else setAsking(phase);
             setPhase(undefined);
           }}
         />
@@ -123,6 +159,7 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
           onRestart={() => {
             setFinished(undefined);
             setCompleted(0);
+            setActivities([]);
             void restartNoeProgress(profileId);
           }}
         />

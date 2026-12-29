@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { passAdultGate } from './adult';
 import { gifts, noeStory } from '../../src/content/noe';
 import { PIECES } from '../../src/features/noe/puzzleLogic';
-import { passQuiz, slot } from './engine';
+import { answerQuiz, passQuiz, slot } from './engine';
 import { expectLayout, expectNoScroll } from './layout';
 import {
   createProfile,
@@ -79,6 +79,10 @@ test('montar a arca dá o presente e fica só no perfil', async ({ page }) => {
     key: `noeProgress:${ana}`,
     value: '1',
   });
+  await writeRecord(page, 'settings', {
+    key: 'sound',
+    value: '{"narration":false}',
+  });
   await page.reload();
   await button(page, 'Jogar').click();
 
@@ -99,8 +103,8 @@ test('montar a arca dá o presente e fica só no perfil', async ({ page }) => {
 
   // Depois da montagem vêm o desafio e o cartão, como antes.
   await button(page, 'Continuar').click();
-  await expect(page.getByRole('heading', { name: 'Desafio' })).toBeVisible();
-  await passQuiz(page, 0);
+  await answerQuiz(page, 1);
+  await expect(page.getByRole('dialog')).toBeVisible();
 });
 
 test('dois erros mostram o lugar, e nada se perde', async ({ page }) => {
@@ -155,7 +159,7 @@ test('montar de novo mostra o fecho, sem outro presente', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText(present);
   await expect.poll(() => stored(page, id)).toBe('["monte-arca"]');
   await button(page, 'Continuar').click();
-  await passQuiz(page, 0);
+  await answerQuiz(page, 1);
   await button(page, 'Continuar').click();
 
   await openPuzzle(page);

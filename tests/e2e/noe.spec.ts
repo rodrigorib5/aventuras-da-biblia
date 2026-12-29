@@ -643,6 +643,20 @@ test.describe('mão nos botões que seguem em frente', () => {
         await page.waitForTimeout(500);
         await expectLayout(page, screen);
         await expectNoScroll(page, `${screen} em ${width}x${height}`);
+        // No desafio, nenhuma figura cobre a pergunta nem o retorno.
+        const covered = await page.locator('.quiz-card').evaluateAll((cards) =>
+          cards.flatMap((card) => {
+            const box = (selector: string) =>
+              card.querySelector(selector)!.getBoundingClientRect();
+            const top = box('h2').bottom;
+            const bottom = box('.quiz-feedback').top;
+            return [...card.querySelectorAll('.quiz-option')]
+              .map((option) => option.getBoundingClientRect())
+              .filter((o) => o.top < top - 1 || o.bottom > bottom + 1)
+              .map((o) => `${o.top}-${o.bottom} fora de ${top}-${bottom}`);
+          }),
+        );
+        expect(covered, screen).toEqual([]);
       };
       await check('fase 1');
       await page.getByRole('button', { name: 'Concluir fase' }).click();

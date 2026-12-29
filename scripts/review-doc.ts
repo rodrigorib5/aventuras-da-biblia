@@ -12,6 +12,9 @@ import {
   celebrations,
   cueLine,
   doorLine,
+  gameDone,
+  gameIntro,
+  gameRight,
   gifts,
   introLines,
   levelMap,
@@ -68,7 +71,7 @@ function question(q: QuizQuestion): string[] {
 }
 
 function play(scene: NoeScene): string[] {
-  const { activity, map } = scene;
+  const { activity, map, game } = scene;
   const out: string[] = [];
   if (activity) {
     const order =
@@ -87,6 +90,19 @@ function play(scene: NoeScene): string[] {
       ),
       '',
       `**Ao terminar:** ${activity.done}`,
+      '',
+    );
+  }
+  if (game) {
+    out.push(
+      `**Montar o desenho da arca** (depois da cena; um toque no lugar de cada uma das seis peças; referência ${game.reference}):`,
+      '',
+      ...bullets([
+        `Instrução: ${gameIntro(game).text}`,
+        `Ao encaixar: ${gameRight(game).text}`,
+        `Ao montar tudo: ${gameDone(game).text}`,
+        `Ao errar: ${almostLine.text} Depois de dois erros: ${showLine.text}`,
+      ]),
       '',
     );
   }
@@ -207,9 +223,13 @@ export function reviewDocument(): string {
       `Ao tocar em uma fase fechada: ${levelMap.locked.text}`,
       `Ao tocar em um presente fechado: ${levelMap.giftLocked.text}`,
       `Junto do botão que segue em frente, quando a narração termina (só falado): ${cueLine.text}`,
-      ...gifts.map(
-        (gift) => `Depois da fase ${gift.afterPhase}: ${gift.line.text}`,
-      ),
+      ...gifts.map((gift) => {
+        const when =
+          gift.afterGame === undefined
+            ? `Depois da fase ${gift.phase}`
+            : `Ao montar a arca, na fase ${gift.phase} (uma vez só)`;
+        return `${when}: ${gift.line.text}`;
+      }),
     ]),
     '',
     '## 6. Orientação para os responsáveis',

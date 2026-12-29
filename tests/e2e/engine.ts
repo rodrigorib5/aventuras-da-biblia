@@ -30,6 +30,11 @@ export async function passGame(page: Page, phase: number): Promise<void> {
 /** Passa pela atividade da fase e responde certo os desafios dela. */
 export async function passQuiz(page: Page, phase: number): Promise<void> {
   await passGame(page, phase);
+  await answerQuiz(page, phase);
+}
+
+/** Só os desafios, para quem já fez a atividade. */
+export async function answerQuiz(page: Page, phase: number): Promise<void> {
   const figures = page.getByRole('group', { name: 'Figuras para tocar' });
   for (const question of questionsOf(phase)) {
     await expect(

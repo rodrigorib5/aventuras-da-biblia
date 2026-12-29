@@ -9,12 +9,11 @@ import {
   type QuizQuestion,
 } from '../../content/noe-quiz';
 import { Art } from '../../ui/Art';
-import { BackIcon, CheckIcon } from '../../ui/icons';
-import { IconButton } from '../../ui/TopBar';
-import { ContinueButton, EpisodeBar, SilentHint } from './parts';
+import { CheckIcon } from '../../ui/icons';
+import { ActivityFrame } from './ActivityFrame';
+import { ContinueButton } from './parts';
 import { handDue } from './handDue';
 import { answer, revealed, solved, START } from './quizLogic';
-import { SoundToggle } from './SoundToggle';
 import { useNarration } from './useNarration';
 
 const said = (q: QuizQuestion) => [promptLine(q), ...q.options.map(optionLine)];
@@ -34,7 +33,7 @@ export function QuizView({
   const [feedback, setFeedback] = useState<'again' | 'reveal' | 'right'>();
   const [wrong, setWrong] = useState<{ id: string; time: number }>();
   const narration = useNarration();
-  const { play, stop, current, unavailable } = narration;
+  const { play, stop, current } = narration;
   const q = questions[index];
   const done = solved(q, state);
   const show = revealed(q, state);
@@ -80,17 +79,12 @@ export function QuizView({
   };
 
   return (
-    <>
-      <EpisodeBar
-        title="Desafio"
-        start={
-          <IconButton label="Mapa" onClick={onDone}>
-            <BackIcon />
-          </IconButton>
-        }
-        end={<SoundToggle pair {...narration} onRepeat={replay} />}
-      />
-      <div className="quiz">
+    <ActivityFrame
+      title="Desafio"
+      onMap={onDone}
+      narration={narration}
+      onRepeat={replay}
+      steps={
         <div
           className="quiz-steps"
           role="img"
@@ -100,61 +94,52 @@ export function QuizView({
             <span key={item.id} data-on={i <= index} />
           ))}
         </div>
-        <section className="quiz-card">
-          <h2>{q.prompt}</h2>
-          <div
-            className={`quiz-options quiz-${q.backdrop}`}
-            role="group"
-            aria-label="Figuras para tocar"
-          >
-            {q.options.map((option) => {
-              const order = q.answer.indexOf(option.id);
-              const picked = order >= 0 && order < state.step;
-              const shake = wrong?.id === option.id;
-              return (
-                <button
-                  // A key nova recomeça a tremida a cada erro.
-                  key={`${q.id}-${option.id}-${shake ? wrong.time : 0}`}
-                  type="button"
-                  className="quiz-option"
-                  data-picked={picked}
-                  data-show={show === option.id}
-                  data-miss={shake && !done}
-                  data-reading={current === optionLine(option).id}
-                  aria-label={option.say}
-                  aria-pressed={picked}
-                  onClick={() => tap(option.id)}
-                >
-                  <Art name={option.art} />
-                  {picked && (
-                    <span className="quiz-mark" aria-hidden="true">
-                      {q.answer.length > 1 ? order + 1 : <CheckIcon />}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <p className="quiz-feedback" role="status" data-kind={feedback}>
-            {feedback && message[feedback]}
-          </p>
-          <p className="noe-reference">{q.reference}</p>
-          <SilentHint show={unavailable} />
-        </section>
-        {/* Com a resposta à mostra, dá para seguir sem acertar. */}
-        <div className="quiz-footer">
-          {(done || show) && (
-            <ContinueButton hand={done && handDue(current)} onClick={proceed} />
-          )}
-        </div>
-        {done && !sober && (
-          <div className="level-confetti" aria-hidden="true">
-            {Array.from({ length: 14 }, (_, i) => (
-              <span key={i}>★</span>
-            ))}
-          </div>
-        )}
+      }
+      heading={q.prompt}
+      feedback={feedback && message[feedback]}
+      kind={feedback}
+      reference={q.reference}
+      // Com a resposta à mostra, dá para seguir sem acertar.
+      footer={
+        (done || show) && (
+          <ContinueButton hand={done && handDue(current)} onClick={proceed} />
+        )
+      }
+      party={done && !sober}
+    >
+      <div
+        className={`quiz-options quiz-${q.backdrop}`}
+        role="group"
+        aria-label="Figuras para tocar"
+      >
+        {q.options.map((option) => {
+          const order = q.answer.indexOf(option.id);
+          const picked = order >= 0 && order < state.step;
+          const shake = wrong?.id === option.id;
+          return (
+            <button
+              // A key nova recomeça a tremida a cada erro.
+              key={`${q.id}-${option.id}-${shake ? wrong.time : 0}`}
+              type="button"
+              className="quiz-option"
+              data-picked={picked}
+              data-show={show === option.id}
+              data-miss={shake && !done}
+              data-reading={current === optionLine(option).id}
+              aria-label={option.say}
+              aria-pressed={picked}
+              onClick={() => tap(option.id)}
+            >
+              <Art name={option.art} />
+              {picked && (
+                <span className="quiz-mark" aria-hidden="true">
+                  {q.answer.length > 1 ? order + 1 : <CheckIcon />}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
-    </>
+    </ActivityFrame>
   );
 }
