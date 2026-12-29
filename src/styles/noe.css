@@ -890,9 +890,7 @@
   font-size: var(--text-lg);
 }
 
-/* Em duas linhas, quem encolhe são as figuras, não a frase. */
 .quiz-feedback {
-  flex-shrink: 0;
   min-height: 1.6em;
   margin: 0;
   font-size: var(--text-lg);
@@ -911,12 +909,16 @@
   width: min(20rem, 100%);
 }
 
-/* Celular baixo em pé: menos folga em volta das figuras, para a pergunta longa
-   e o acerto em duas linhas caberem sem rolar. */
+/* Celular baixo em pé: em duas linhas, a frase do acerto não encolhe; quem cede
+   espaço são as figuras, para nada passar por cima nem rolar. */
 @media (orientation: portrait) and (max-height: 600px) {
   .quiz-options {
     min-height: 6rem;
     padding-block: var(--space-2);
+  }
+
+  .quiz-feedback {
+    flex-shrink: 0;
   }
 }
 
