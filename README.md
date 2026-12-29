@@ -106,6 +106,32 @@ Esses textos saem todos de [noe.ts](src/content/noe.ts), os mesmos que vão para
 documento do revisor, e levam o aviso de rascunho até a aprovação. As perguntas
 são só para o adulto ler: não têm áudio.
 
+## Cópia dos dados
+
+Na área dos responsáveis, em **Cópia dos dados**, o adulto guarda em um arquivo
+o que há no aparelho e o traz de volta, neste ou em outro.
+
+- **O que vai no arquivo** (`aventuras-da-biblia-AAAA-MM-DD.json`): os perfis,
+  **com os apelidos** e avatares, o perfil escolhido, o progresso e as
+  atividades de cada um (e de quem jogou sem perfil) e as três chaves de som. Os
+  presentes não vão porque saem do progresso e das atividades. O arquivo não tem
+  senha: guarde em um lugar seu.
+- **Restaurar troca tudo**, sem juntar. Antes, a tela mostra o que vai entrar e o
+  que vai ser apagado, oferece guardar uma cópia do que está no aparelho e
+  pergunta de novo. A troca é uma transação só: se o aparelho falhar no meio, os
+  dados de antes continuam.
+- **É recusado, sem mudar nada,** um arquivo que não é do app, tem mais de 256
+  KiB, foi alterado fora do formato (campo a mais ou a menos, valor fora da
+  faixa) ou veio de uma versão mais nova do app. Não há assinatura: quem editar o
+  arquivo respeitando o formato consegue restaurá-lo, e isso só alcança os dados
+  do próprio aparelho.
+- **Nada vai para a rede.** O arquivo é criado e lido no aparelho, e funciona sem
+  internet.
+
+O formato tem número de versão (`formatVersion`, hoje 1) e fica com as famílias:
+o app precisa continuar lendo a versão 1
+([backupService.ts](src/services/backupService.ts)).
+
 ## Sons
 
 Na Área dos responsáveis, em **Sons**, há três chaves independentes. Elas valem
@@ -242,8 +268,9 @@ para abrir o app de novo e conferir.
 
 Os perfis ficam só no aparelho, no IndexedDB do navegador (banco
 `aventuras-da-biblia`); nada é enviado a lugar nenhum. **Limpar os dados do
-navegador ou do app apaga os perfis**, e não há cópia em outro lugar. No iPhone
-e no iPad, o app instalado não enxerga os perfis criados no Safari.
+navegador ou do app apaga os perfis**, e só existe outra cópia se o adulto tiver
+guardado uma (veja [Cópia dos dados](#cópia-dos-dados)). No iPhone e no iPad, o
+app instalado não enxerga os perfis criados no Safari.
 
 Se o aparelho não guardar dados (armazenamento bloqueado ou cheio), o app abre e
 o jogo funciona, com um aviso de que os perfis não serão salvos. O mesmo
@@ -304,11 +331,11 @@ O workflow [deploy.yml](.github/workflows/deploy.yml) roda em cada push na
 
 1. `check`: `npm ci` e `npm run check`; guarda o `dist/` como o artefato
    `github-pages`.
-2. `e2e`: em três partes paralelas, baixa esse artefato e roda
-   `npm run test:e2e -- --shard=N/3`, com limite de 15 minutos cada.
+2. `e2e`: em quatro partes paralelas, baixa esse artefato e roda
+   `npm run test:e2e -- --shard=N/4`, com limite de 15 minutos cada.
 3. `deploy`: publica no GitHub Pages o mesmo `dist/` testado. Só roda na `main`
-   e só se o `check` e as três partes passarem.
-4. `smoke`: também em três partes, espera o endereço público mostrar a versão do
+   e só se o `check` e as quatro partes passarem.
+4. `smoke`: também em quatro partes, espera o endereço público mostrar a versão do
    commit (até 10 minutos) e roda o `npm run test:e2e` contra ele.
 
 O resumo de cada execução mostra os tamanhos comparados ao orçamento.
@@ -335,7 +362,7 @@ src/database/    banco Dexie (só os serviços o usam)
 src/features/    telas (home, noe, stories, characters, collection, parents, ...)
 src/game/        Phaser: adapter, eventos e módulos de jogo
 src/offline/     Service Worker e registro
-src/services/    regras e persistência de perfis, progresso e presentes
+src/services/    regras e persistência de perfis, progresso, presentes e cópia
 src/stores/      estado compartilhado (Zustand)
 src/styles/      CSS global
 src/ui/          peças de tela compartilhadas (barra, ícones, confirmação)
