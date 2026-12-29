@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { reviewDocument, textCode } from '../../scripts/review-doc';
-import { allLines, noeStory } from '../../src/content/noe';
+import {
+  allLines,
+  closedGiftLine,
+  gifts,
+  noeStory,
+} from '../../src/content/noe';
 import { quiz, quizLines } from '../../src/content/noe-quiz';
 import {
   isApproved,
@@ -133,6 +138,22 @@ describe('aprovação editorial', () => {
     expect(
       isApproved(approval({ editorialStatus: 'theological_review' })),
     ).toBe(false);
+  });
+});
+
+describe('presente fechado', () => {
+  it.each(gifts)('$id: a fala cita a fase da regra que o abre', (gift) => {
+    const phase =
+      gift.afterGame === undefined
+        ? gift.afterPhase
+        : noeStory.scenes.findIndex(
+            (scene) => scene.game?.id === gift.afterGame,
+          ) + 1;
+    expect(gift.phase).toBe(phase);
+    expect(closedGiftLine(gift).text).toBe(
+      `Este presente ainda está fechado. Ele abre na fase ${phase}.`,
+    );
+    expect(allLines()).toContainEqual(closedGiftLine(gift));
   });
 });
 

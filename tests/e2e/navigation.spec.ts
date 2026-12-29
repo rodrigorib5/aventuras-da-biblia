@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { holdButton, holdUntilQuestion, passAdultGate } from './adult';
 import { openEngine } from './engine';
-import { expectLayout } from './layout';
+import { expectLayout, expectNoScroll } from './layout';
 import { activeProfile, createProfile, openProfiles } from './profiles';
 
 // Estes testes definem os próprios tamanhos: uma orientação basta.
@@ -35,6 +35,15 @@ for (const [width, height] of SIZES) {
     await createProfile(page, LONG, 'Elefante');
     await expect(activeProfile(page)).toContainText(LONG);
     await expectLayout(page, 'início com apelido longo');
+    await expectWhole(page, 'início com apelido longo');
+
+    await button(page, 'Presentes').click();
+    await expect(page.locator('.gift-card').first()).toBeVisible();
+    await page.waitForTimeout(500);
+    await expectLayout(page, 'coleção');
+    await expectNoScroll(page, `coleção em ${width}x${height}`);
+    await expectWhole(page, 'coleção');
+    await button(page, 'Início').click();
 
     await openProfiles(page);
     await expectLayout(page, 'quem vai jogar');
@@ -93,6 +102,74 @@ for (const [width, height] of SIZES) {
     await expectLayout(page, 'painel do adulto: confirmação');
   });
 }
+
+/** Nenhum botão fica cortado nem coberto por outro. */
+async function expectWhole(page: Page, screen: string): Promise<void> {
+  const problems = await page.evaluate(() => {
+    const main = document.querySelector('main')!.getBoundingClientRect();
+    const buttons = [...document.querySelectorAll('main button')]
+      .filter((element) => element.checkVisibility())
+      .map((element) => ({
+        name: element.getAttribute('aria-label') ?? element.textContent,
+        box: element.getBoundingClientRect(),
+      }));
+    const found: string[] = [];
+    for (const [i, { name, box }] of buttons.entries()) {
+      if (box.top < main.top - 1 || box.bottom > main.bottom + 1) {
+        found.push(`cortado: ${name} (${box.top} a ${box.bottom})`);
+      }
+      for (const other of buttons.slice(i + 1)) {
+        const x =
+          Math.min(box.right, other.box.right) -
+          Math.max(box.left, other.box.left);
+        const y =
+          Math.min(box.bottom, other.box.bottom) -
+          Math.max(box.top, other.box.top);
+        if (x > 1 && y > 1) found.push(`sobrepostos: ${name} e ${other.name}`);
+      }
+    }
+    return found;
+  });
+  expect(problems, screen).toEqual([]);
+}
+
+for (const [width, height] of SIZES) {
+  test(`o início com o aviso de armazenamento não corta nada em ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() =>
+      Object.defineProperty(window, 'indexedDB', { value: undefined }),
+    );
+    await page.goto('./');
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(button(page, 'Presentes')).toBeVisible();
+    await expectLayout(page, 'início com aviso');
+    await expectWhole(page, 'início com aviso');
+    // O que passa da tela se alcança rolando.
+    const last = button(page, 'Área dos responsáveis');
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test('"Presentes" abre por toque e por teclado, e volta ao início', async ({
+  page,
+}) => {
+  const title = page.getByRole('heading', { name: 'Meus presentes' });
+  await page.goto('./');
+  await button(page, 'Presentes').tap();
+  await expect(title).toBeVisible();
+  await button(page, 'Início').tap();
+  await expect(button(page, 'Jogar')).toBeVisible();
+
+  await tabTo(page, button(page, 'Presentes'));
+  await page.keyboard.press('Enter');
+  await expect(title).toBeVisible();
+  await tabTo(page, button(page, 'Início'));
+  await page.keyboard.press('Enter');
+  await expect(button(page, 'Jogar')).toBeVisible();
+});
 
 /** Aperta Tab até o foco chegar; em cada parada, o foco tem de aparecer. */
 async function tabTo(page: Page, target: Locator): Promise<void> {
