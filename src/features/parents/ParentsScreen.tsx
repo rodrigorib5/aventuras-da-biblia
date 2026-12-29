@@ -5,6 +5,7 @@ import { checkForUpdate } from '../../offline/serviceWorker';
 import { useInstallStore } from '../../stores/installStore';
 import { InstallHelp } from '../install/InstallHelp';
 import { AdultGate } from './AdultGate';
+import { BackupPanel } from './BackupPanel';
 import { OfflinePanel } from './OfflinePanel';
 import { ProfilesPanel } from './ProfilesPanel';
 import { ProgressPanel } from './ProgressPanel';
@@ -45,6 +46,7 @@ export function ParentsScreen({ onExit }: { onExit: () => void }) {
           <StoryPanel />
           <SoundPanel />
           <OfflinePanel />
+          <BackupPanel />
           <StoragePanel />
           <section>
             <h2>Versão</h2>

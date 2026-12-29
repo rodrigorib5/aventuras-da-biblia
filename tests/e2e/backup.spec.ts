@@ -138,9 +138,9 @@ test('guardar, apagar tudo e restaurar devolve o que havia', async ({
   const file = await saveCopy(page);
   expect(file.name).toMatch(/^aventuras-da-biblia-\d{4}-\d{2}-\d{2}\.json$/);
   expect(JSON.parse(file.text).profiles).toHaveLength(3);
-  await expect(page.getByRole('status').filter({ hasText: CREATED })).toHaveText(
-    CREATED,
-  );
+  await expect(
+    page.getByRole('status').filter({ hasText: CREATED }),
+  ).toHaveText(CREATED);
 
   await button(page, 'Apagar todos os dados').click();
   await button(page, 'Sim, apagar tudo').click();
@@ -206,10 +206,7 @@ test('em um aparelho com outros perfis, o resumo diz o que sai; desistir não mu
   await expect(erased(page)).toHaveText(['Duda', 'Edu']);
 
   // Guardar antes o que está no aparelho.
-  const mine = await saveCopy(
-    page,
-    'Guardar antes uma cópia do que está aqui',
-  );
+  const mine = await saveCopy(page, 'Guardar antes uma cópia do que está aqui');
   expect(
     JSON.parse(mine.text).profiles.map(
       (profile: { nickname: string }) => profile.nickname,

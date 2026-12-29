@@ -489,6 +489,53 @@ input:focus-visible {
   width: 100%;
 }
 
+/* Cópia dos dados: botões da largura do bloco, um embaixo do outro. */
+.backup-panel > button,
+.backup-summary > button {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.backup-panel button:not(.button-danger) {
+  border: 3px solid var(--line);
+  background: var(--white);
+}
+
+.backup-panel label {
+  display: block;
+  margin-top: var(--space-5);
+  font-weight: 700;
+}
+
+.backup-panel input[type='file'] {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin-top: var(--space-2);
+  padding: var(--space-2) 0;
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.backup-summary {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 2px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.backup-summary h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+
+.backup-summary .confirm {
+  margin-top: var(--space-3);
+}
+
 /* A pergunta antes de apagar, e as duas respostas. */
 .confirm {
   display: flex;

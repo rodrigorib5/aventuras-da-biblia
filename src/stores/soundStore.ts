@@ -49,8 +49,13 @@ export async function setSound(
   }
 }
 
+/** O aparelho passou a ter estes sons: nenhuma leitura antiga passa por cima. */
+export function adoptSound(sound: SoundSettings): void {
+  Object.keys(ALL_ON).forEach((key) => chosen.add(key));
+  useSoundStore.setState(sound);
+}
+
 /** Os dados do aparelho foram apagados: tudo volta a ligado. */
 export function forgetSound(): void {
-  Object.keys(ALL_ON).forEach((key) => chosen.add(key));
-  useSoundStore.setState(ALL_ON);
+  adoptSound(ALL_ON);
 }

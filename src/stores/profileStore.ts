@@ -9,9 +9,10 @@ import {
   type Profile,
   type ProfileInput,
 } from '../services/profileService';
+import type { Backup } from '../services/backupService';
 import { forgetProgress } from '../services/progressService';
 import { STORAGE_TIMEOUT, withTimeout } from '../services/storageTimeout';
-import { forgetSound } from './soundStore';
+import { adoptSound, forgetSound } from './soundStore';
 
 interface ProfileState {
   storage: 'loading' | 'available' | 'unavailable';
@@ -116,6 +117,33 @@ export async function removeProfile(id: string): Promise<boolean> {
     activeProfileId:
       state.activeProfileId === id ? null : state.activeProfileId,
   }));
+  return true;
+}
+
+/** false: o aparelho não confirmou a troca, e a tela não muda. */
+export async function restoreBackup(backup: Backup): Promise<boolean> {
+  // import() dinâmico: a cópia usa os textos do episódio, que não pesam na
+  // abertura.
+  const work = import('../services/backupService').then(({ replaceAllData }) =>
+    replaceAllData(backup),
+  );
+  if (!(await confirmed(work))) return false;
+  forgetProgress();
+  adoptSound(backup.settings.sound);
+  useProfileStore.setState({
+    // Na ordem em que a próxima abertura vai ler.
+    profiles: backup.profiles
+      .map(({ id, nickname, avatar, createdAt }) => ({
+        id,
+        nickname,
+        avatar,
+        createdAt,
+      }))
+      .sort((a, b) => a.createdAt - b.createdAt),
+    activeProfileId: backup.activeProfileId,
+  });
+  // Como ao criar um perfil: pede para o navegador não apagar sozinho.
+  navigator.storage?.persist?.().catch(console.warn);
   return true;
 }
 

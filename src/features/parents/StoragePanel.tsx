@@ -34,6 +34,8 @@ async function readStorage() {
 /** Se os perfis estão sendo guardados e quanto espaço o app usa. */
 export function StoragePanel() {
   const storage = useProfileStore((state) => state.storage);
+  // Depois de restaurar uma cópia, o aviso de apagado já não vale.
+  const empty = useProfileStore((state) => state.profiles.length === 0);
   const [info, setInfo] = useState<Awaited<ReturnType<typeof readStorage>>>();
   const [erased, setErased] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
@@ -71,7 +73,7 @@ export function StoragePanel() {
         </>
       )}
       <p>Limpar os dados do navegador ou desinstalar o app apaga os perfis.</p>
-      {erased && <p role="status">Dados apagados.</p>}
+      {erased && empty && <p role="status">Dados apagados.</p>}
       <ConfirmAction
         label="Apagar todos os dados"
         question="Apagar todos os perfis e todo o progresso deste aparelho? Não dá para desfazer. O app continua instalado."
