@@ -6,8 +6,10 @@ import {
   questionField,
 } from './adult';
 import { noeStory } from '../../src/content/noe';
+import { questionsOf } from '../../src/content/noe-quiz';
 import { isApproved, noeReview } from '../../src/content/noe-review';
 import { gatherFamily, passQuiz } from './engine';
+import { expectLayout, expectNoScroll } from './layout';
 import {
   createProfile,
   openProfiles,
@@ -573,6 +575,87 @@ test.describe('mão que mostra onde tocar', () => {
         await buttons.first().click({ timeout: 5_000 });
         await expect(hinted).toHaveCount(0);
       });
+    });
+  }
+});
+
+/** Narração desligada: a mão aparece logo, sem esperar a voz. */
+async function openSilent(page: Page): Promise<void> {
+  await page.goto('./');
+  await createProfile(page, 'Ana', 'Leão');
+  await waitForStored(page, 'Ana');
+  await writeRecord(page, 'settings', {
+    key: 'sound',
+    value: '{"narration":false}',
+  });
+  await page.reload();
+  await openNoe(page);
+}
+
+test.describe('mão nos botões que seguem em frente', () => {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test.describe(`com movimento ${reducedMotion}`, () => {
+      test.use({ reducedMotion });
+      const moves = reducedMotion === 'no-preference';
+
+      test(`a mão ${moves ? 'se mexe' : 'fica parada'}, o botão não, e o toque nela vale`, async ({
+        page,
+      }) => {
+        await openSilent(page);
+        await node(page, 1).click();
+        const finish = page.getByRole('button', { name: 'Concluir fase' });
+        const hand = finish.locator('.tap-hand');
+        await expect(hand).toBeVisible();
+        const animation = await hand.evaluate(
+          (element) =>
+            getComputedStyle(element.querySelector('.art')!).animationName,
+        );
+        expect(animation === 'none').toBe(!moves);
+
+        // Depois da entrada da tela, o botão não sai mais do lugar.
+        await page.waitForTimeout(500);
+        const before = await finish.boundingBox();
+        await page.waitForTimeout(350);
+        expect(await finish.boundingBox()).toEqual(before);
+
+        const box = (await hand.boundingBox())!;
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await expect(
+          page.getByRole('heading', { name: 'Desafio' }),
+        ).toBeVisible();
+      });
+    });
+  }
+
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+  ]) {
+    test(`fase 1, desafio e cartão cabem em ${width}x${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await openSilent(page);
+      await node(page, 1).click();
+      const check = async (screen: string) => {
+        await expect(page.locator('.tap-hand')).toBeVisible();
+        // A entrada da tela termina antes da medida.
+        await page.waitForTimeout(500);
+        await expectLayout(page, screen);
+        await expectNoScroll(page, `${screen} em ${width}x${height}`);
+      };
+      await check('fase 1');
+      await page.getByRole('button', { name: 'Concluir fase' }).click();
+      const next = page.getByRole('button', { name: 'Continuar' });
+      for (const question of questionsOf(0)) {
+        for (const id of question.answer) {
+          const { say } = question.options.find((option) => option.id === id)!;
+          await page.getByRole('button', { name: say, exact: true }).click();
+        }
+        await check(`desafio ${question.id}`);
+        await next.click();
+      }
+      await check('cartão');
     });
   }
 });

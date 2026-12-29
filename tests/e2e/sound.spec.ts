@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { promptLine, questionsOf } from '../../src/content/noe-quiz';
+import { promptLine, questionsOf, rightLine } from '../../src/content/noe-quiz';
 import { openParents } from './adult';
 import { passQuiz } from './engine';
 import { readRecord, writeRecord } from './profiles';
@@ -610,3 +610,136 @@ test('na voz do aparelho, "Tocar" relê o trecho que foi interrompido', async ({
   await expect.poll(async () => (await spoken(page)).length).toBe(count + 1);
   expect((await spoken(page)).at(-1)).toContain('Deus avisou Noé');
 });
+
+/** A mãozinha dentro de um botão; sem o nome, qualquer uma na tela. */
+const hand = (page: Page, name?: string) =>
+  name ? button(page, name).locator('.tap-hand') : page.locator('.tap-hand');
+
+/** Espera o trecho tocar e pula para o fim dele. */
+async function skipFile(page: Page, file: string): Promise<void> {
+  await playingFile(page, file);
+  await skipToEnd(page);
+}
+
+const CUE = 'toque-mao.mp3';
+
+for (const [phase, intro] of [
+  [1, 'deus-viu-narracao.mp3'],
+  [4, 'diluvio-narracao.mp3'],
+] as const) {
+  test(`fase ${phase}: a mão vem com a fala, no fim da história`, async ({
+    page,
+  }) => {
+    await watchNarration(page);
+    await seed(page, phase - 1);
+    await button(page, 'Jogar').click();
+    await node(page, phase).click();
+    await playingFile(page, intro);
+    // Liberado desde o começo, mas sem mão enquanto a história toca.
+    await expect(button(page, 'Concluir fase')).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    );
+    await expect(hand(page)).toHaveCount(0);
+    await skipToEnd(page);
+    await playingFile(page, CUE);
+    await expect(hand(page, 'Concluir fase')).toBeVisible();
+    // Só tocada, não escrita.
+    await expect(page.locator('.noe-text')).not.toContainText('mãozinha');
+  });
+}
+
+test('na fase 2 a mão só chega depois da atividade completa', async ({
+  page,
+}) => {
+  await watchNarration(page);
+  const requests = narrationRequests(page);
+  await openPhase2(page);
+  await skipToEnd(page);
+  await skipFile(page, 'arca-instrucao.mp3');
+  await expect(listen(page)).toHaveCount(1);
+  await expect(hand(page)).toHaveCount(0);
+  expect(asked(requests, CUE)).toBe(false);
+
+  for (let i = 0; i < 3; i++) await button(page, 'Ajudar').click();
+  await skipFile(page, 'comida.mp3');
+  await playingFile(page, 'arca-fim.mp3');
+  await expect(hand(page)).toHaveCount(0);
+  await skipToEnd(page);
+  await playingFile(page, CUE);
+  await expect(hand(page, 'Concluir fase')).toBeVisible();
+});
+
+test('no desafio certo e no cartão, a mesma fala e a mão em "Continuar"', async ({
+  page,
+}) => {
+  await watchNarration(page);
+  const requests = narrationRequests(page);
+  await seed(page, 0);
+  await button(page, 'Jogar').click();
+  await node(page, 1).click();
+  await button(page, 'Concluir fase').click();
+
+  const [first, ...others] = questionsOf(0);
+  const figure = (id: string) =>
+    button(page, first.options.find((option) => option.id === id)!.say);
+  // Dois erros mostram a resposta: dá para seguir, mas sem mão nem fala.
+  for (const option of first.options
+    .filter((item) => !first.answer.includes(item.id))
+    .slice(0, 2)) {
+    await figure(option.id).click();
+  }
+  await skipFile(page, 'quiz-olhe.mp3');
+  await expect(listen(page)).toHaveCount(1);
+  await expect(button(page, 'Continuar')).toBeVisible();
+  await expect(hand(page)).toHaveCount(0);
+  expect(asked(requests, CUE)).toBe(false);
+
+  for (const id of first.answer) await figure(id).click();
+  await playingFile(page, `${rightLine(first).id}.mp3`);
+  await expect(hand(page)).toHaveCount(0);
+  await skipToEnd(page);
+  await playingFile(page, CUE);
+  await expect(hand(page, 'Continuar')).toBeVisible();
+  await button(page, 'Continuar').click();
+
+  for (const question of others) {
+    for (const id of question.answer) {
+      const { say } = question.options.find((option) => option.id === id)!;
+      await button(page, say).click();
+    }
+    await button(page, 'Continuar').click();
+  }
+  await playingFile(page, 'festa-1.mp3');
+  await expect(hand(page)).toHaveCount(0);
+  await skipToEnd(page);
+  await playingFile(page, CUE);
+  await expect(hand(page, 'Continuar')).toBeVisible();
+  await expect(page.getByRole('dialog')).not.toContainText('mãozinha');
+});
+
+for (const silent of ['narração desligada', 'sem mp3 e sem voz'] as const) {
+  test(`${silent}: a mão aparece logo`, async ({ page }) => {
+    if (silent === 'narração desligada') {
+      await seed(page, 0, { narration: false });
+    } else {
+      await fakeVoice(page, true);
+      await page.route('**/*.mp3', (route) => route.abort());
+      await seed(page, 0);
+    }
+    await button(page, 'Jogar').click();
+    await node(page, 1).click();
+    await expect(hand(page, 'Concluir fase')).toBeVisible();
+    await button(page, 'Concluir fase').click();
+    for (const question of questionsOf(0)) {
+      await expect(hand(page)).toHaveCount(0);
+      for (const id of question.answer) {
+        const { say } = question.options.find((option) => option.id === id)!;
+        await button(page, say).click();
+      }
+      await expect(hand(page, 'Continuar')).toBeVisible();
+      await button(page, 'Continuar').click();
+    }
+    await expect(page.getByRole('dialog').locator('.tap-hand')).toBeVisible();
+  });
+}

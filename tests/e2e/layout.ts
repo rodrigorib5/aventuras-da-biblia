@@ -91,3 +91,27 @@ export async function expectLayout(page: Page, screen: string): Promise<void> {
 
   expect(found, `${screen} em ${width}px`).toEqual([]);
 }
+
+/** A tela inteira à vista: nem a página nem um cartão dela rolam. */
+export async function expectNoScroll(
+  page: Page,
+  screen: string,
+): Promise<void> {
+  const found = await page.evaluate(() => {
+    const scrolling = [
+      document.documentElement,
+      ...document.querySelectorAll('main *'),
+    ]
+      .filter(
+        (element) =>
+          element === document.documentElement ||
+          /auto|scroll/.test(getComputedStyle(element).overflowY),
+      )
+      .filter((element) => element.scrollHeight > element.clientHeight + 1);
+    return scrolling.map(
+      (element) =>
+        `${element.className || element.tagName}: ${element.scrollHeight} de ${element.clientHeight}`,
+    );
+  });
+  expect(found, `${screen} rola`).toEqual([]);
+}
