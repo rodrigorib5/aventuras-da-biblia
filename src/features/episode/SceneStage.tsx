@@ -1,10 +1,23 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { NoeScene } from '../../content/noe';
-import type { GameHandle } from '../../game/adapters/gameAdapter';
+import type { Scene, StoryId } from '../../content/episode';
+import type { MoisesSceneId } from '../../content/moises';
+import type { NoeSceneId } from '../../content/noe';
+import type { GameHandle, GameModule } from '../../game/adapters/gameAdapter';
 import type { GameCommand, GameEvent } from '../../game/gameEvents';
 
+/** As cenas de cada história, baixadas quando uma delas abre. */
+const MODULES: Record<StoryId, (scene: string) => Promise<GameModule>> = {
+  noe: async (scene) =>
+    (await import('../../game/modules/noe')).noeModule(scene as NoeSceneId),
+  moises: async (scene) =>
+    (await import('../../game/modules/moises')).moisesModule(
+      scene as MoisesSceneId,
+    ),
+};
+
 interface SceneStageProps {
-  scene: NoeScene;
+  story: StoryId;
+  scene: Scene;
   onTap: (id: string) => void;
   onDoorClosed?: () => void;
   /** A cena já aceita pedidos (os botões só aparecem depois). */
@@ -17,6 +30,7 @@ interface SceneStageProps {
 
 /** O desenho de uma cena. Quem usa troca de cena mudando a `key`. */
 export function SceneStage({
+  story,
   scene,
   onTap,
   onDoorClosed,
@@ -64,12 +78,12 @@ export function SceneStage({
     }
 
     async function open() {
-      const [{ startGame }, { noeModule }] = await Promise.all([
+      const [{ startGame }, module] = await Promise.all([
         import('../../game/adapters/gameAdapter'),
-        import('../../game/modules/noe'),
+        MODULES[story](scene.id),
       ]);
       if (cancelled) return;
-      handle = startGame(areaRef.current!, noeModule(scene.id), handleEvent);
+      handle = startGame(areaRef.current!, module, handleEvent);
       // A cena pode ficar pronta, ou falhar, antes de startGame devolver o handle.
       if (sendRef && !failed) sendRef.current = handle.send;
     }
@@ -84,7 +98,7 @@ export function SceneStage({
       if (sendRef) sendRef.current = null;
       handle?.destroy();
     };
-  }, [scene.id, sendRef]);
+  }, [story, scene.id, sendRef]);
 
   return (
     <div className="noe-stage" data-state={loadState}>

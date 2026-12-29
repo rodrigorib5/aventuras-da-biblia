@@ -6,14 +6,14 @@ export type Point = [number, number];
 export interface Layout {
   width: number;
   height: number;
-  /** Seis fases e, por último, a arca no fim do caminho. */
+  /** As fases e, por último, o fim do caminho. */
   points: Point[];
   gifts: Point[];
   /** Enfeites: x, y, desenho e tamanho. Não encostam no caminho. */
   deco: [number, number, ArtName, number][];
 }
 
-export const PORTRAIT: Layout = {
+const SIX_PORTRAIT: Layout = {
   width: 400,
   height: 640,
   points: [
@@ -45,7 +45,7 @@ export const PORTRAIT: Layout = {
   ],
 };
 
-export const LANDSCAPE: Layout = {
+const SIX_LANDSCAPE: Layout = {
   width: 900,
   height: 360,
   points: [
@@ -76,6 +76,78 @@ export const LANDSCAPE: Layout = {
     [520, 322, 'flor', 40],
   ],
 };
+
+/** Sete fases e o fim, em pé: três curvas e meia de baixo para cima. */
+const SEVEN_PORTRAIT: Layout = {
+  width: 400,
+  height: 640,
+  points: [
+    [75, 578],
+    [255, 550],
+    [318, 440],
+    [170, 385],
+    [80, 290],
+    [215, 232],
+    [315, 150],
+    [150, 88],
+  ],
+  gifts: [
+    [180, 500],
+    [52, 100],
+  ],
+  deco: [
+    [42, 204, 'palmeira', 78],
+    [356, 318, 'piramide', 76],
+    [48, 420, 'palmeira', 72],
+    [170, 178, 'arbusto', 52],
+    [362, 596, 'piramide', 68],
+    [184, 610, 'ovelha', 62],
+    [265, 340, 'flor', 40],
+    [240, 470, 'pedra', 40],
+    [66, 500, 'flor', 40],
+    [258, 36, 'palmeira', 58],
+    [356, 232, 'pedra', 38],
+  ],
+};
+
+const SEVEN_LANDSCAPE: Layout = {
+  width: 900,
+  height: 360,
+  points: [
+    [65, 285],
+    [165, 180],
+    [280, 285],
+    [395, 180],
+    [505, 290],
+    [615, 180],
+    [715, 275],
+    [825, 120],
+  ],
+  gifts: [
+    [100, 72],
+    [835, 285],
+  ],
+  deco: [
+    [228, 66, 'palmeira', 84],
+    [340, 80, 'piramide', 86],
+    [180, 318, 'ovelha', 64],
+    [390, 318, 'palmeira', 72],
+    [498, 88, 'piramide', 68],
+    [615, 318, 'arbusto', 58],
+    [690, 70, 'palmeira', 78],
+    [280, 168, 'flor', 40],
+    [505, 180, 'pedra', 42],
+    [42, 188, 'flor', 40],
+    [768, 330, 'pedra', 38],
+  ],
+};
+
+/** Um caminho por total de fases. */
+export const LAYOUTS: Record<number, { portrait: Layout; landscape: Layout }> =
+  {
+    6: { portrait: SIX_PORTRAIT, landscape: SIX_LANDSCAPE },
+    7: { portrait: SEVEN_PORTRAIT, landscape: SEVEN_LANDSCAPE },
+  };
 
 const clamp = (value: number) => Math.max(0.65, Math.min(1.4, value));
 

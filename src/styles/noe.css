@@ -292,6 +292,42 @@
   }
 }
 
+/* Só quando nem a menor letra basta (useFitText): o resto da tela cede. */
+.noe-body[data-tight] {
+  gap: var(--space-2) var(--space-3);
+}
+
+.noe-body[data-tight] .noe-stage {
+  min-height: 6rem;
+}
+
+.noe-body[data-tight] .noe-panel {
+  padding: var(--space-2) var(--space-3);
+}
+
+.noe-body[data-tight] .noe-reference {
+  margin: 0;
+  line-height: 1.15;
+}
+
+.noe-body[data-tight] .noe-text {
+  line-height: 1.2;
+}
+
+.noe-body[data-tight] .noe-text p {
+  margin-block: var(--space-1) 0;
+}
+
+.noe-body[data-tight] .noe-footer button {
+  min-height: 48px;
+}
+
+@media (orientation: landscape) {
+  .noe-body[data-tight] {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
 /* Mapa de fases. */
 .level {
   position: relative;

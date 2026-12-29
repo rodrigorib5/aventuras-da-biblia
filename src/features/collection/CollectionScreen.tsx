@@ -7,11 +7,8 @@ import {
   type Gift,
   type NarrationLine,
 } from '../../content/noe';
-import {
-  loadNoeActivities,
-  loadNoeProgress,
-} from '../../services/progressService';
-import { openGifts, type NoeProgress } from '../../services/rewards';
+import { loadActivities, loadProgress } from '../../services/progressService';
+import { openGifts, type Progress } from '../../services/rewards';
 import { useProfileStore } from '../../stores/profileStore';
 import { initSound } from '../../stores/soundStore';
 import type { ArtName } from '../../art/art';
@@ -39,7 +36,7 @@ const inOrder = [...gifts].sort(
 export function CollectionScreen({ onExit }: { onExit: () => void }) {
   const storage = useProfileStore((state) => state.storage);
   const profileId = useProfileStore((state) => state.activeProfileId);
-  const [progress, setProgress] = useState<NoeProgress>();
+  const [progress, setProgress] = useState<Progress>();
   const [picked, setPicked] = useState<Gift['id']>();
   const [line, setLine] = useState<NarrationLine>(collectionLine);
   const narration = useNarration();
@@ -49,8 +46,8 @@ export function CollectionScreen({ onExit }: { onExit: () => void }) {
     if (storage === 'loading') return;
     let cancelled = false;
     void Promise.all([
-      loadNoeProgress(profileId),
-      loadNoeActivities(profileId),
+      loadProgress('noe', profileId),
+      loadActivities('noe', profileId),
       initSound(),
     ]).then(([completed, activities]) => {
       if (cancelled) return;
@@ -62,7 +59,7 @@ export function CollectionScreen({ onExit }: { onExit: () => void }) {
     };
   }, [storage, profileId, play]);
 
-  const open = progress ? openGifts(progress) : [];
+  const open = progress ? openGifts(gifts, progress) : [];
 
   function choose(gift: Gift) {
     const next = open.includes(gift) ? gift.line : closedGiftLine(gift);
@@ -74,6 +71,7 @@ export function CollectionScreen({ onExit }: { onExit: () => void }) {
   return (
     <main className="noe-screen">
       <EpisodeBar
+        story="noe"
         title="Meus presentes"
         start={
           <IconButton label="Início" onClick={onExit}>

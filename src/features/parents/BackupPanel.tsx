@@ -7,7 +7,8 @@ import {
   type BackupProblem,
   type NoeRecord,
 } from '../../services/backupService';
-import { loadNoeState } from '../../services/progressService';
+import { gifts as noeGifts } from '../../content/noe';
+import { loadState, PHASES } from '../../services/progressService';
 import { openGifts, storyWords } from '../../services/rewards';
 import { restoreBackup, useProfileStore } from '../../stores/profileStore';
 import { ConfirmAction } from '../../ui/ConfirmAction';
@@ -35,12 +36,11 @@ const played = ({ progress, activities }: NoeRecord) =>
 /** Até onde chegou, com as palavras da tela. */
 function reached({ progress, activities }: NoeRecord): string {
   const completed = progress ?? 0;
-  const words = storyWords({
-    started: progress !== null,
-    completed,
-    activities,
-  });
-  const gifts = openGifts({ completed, activities }).length;
+  const words = storyWords(
+    { started: progress !== null, completed, activities },
+    PHASES.noe,
+  );
+  const gifts = openGifts(noeGifts, { completed, activities }).length;
   const count =
     gifts === 0
       ? 'Nenhum presente'
@@ -135,7 +135,7 @@ export function BackupPanel() {
     const result = parseBackup(text);
     if ('problem' in result) return refuse(result.problem);
 
-    const nobody = await loadNoeState(null);
+    const nobody = await loadState('noe', null);
     if (turn !== latest.current) return;
     setChosen({
       backup: result.backup,

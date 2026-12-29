@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import type { NarrationLine } from '../../content/noe';
+import type { NarrationLine } from '../../content/episode';
 import { useSoundStore } from '../../stores/soundStore';
 import {
   narratingId,

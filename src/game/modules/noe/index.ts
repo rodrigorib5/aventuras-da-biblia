@@ -5,6 +5,6 @@ import { SCENES } from './scenes';
 export function noeModule(sceneId: NoeSceneId): GameModule {
   return {
     id: `noe-${sceneId}`,
-    createScene: (emit) => new SCENES[sceneId](sceneId, emit),
+    createScene: (emit) => new SCENES[sceneId](sceneId, 'noe', emit),
   };
 }

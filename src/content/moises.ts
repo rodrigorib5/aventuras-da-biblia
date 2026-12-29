@@ -1,0 +1,259 @@
+/**
+ * Episódio "Moisés e o êxodo" (Êxodo 1–14), em construção. O estado editorial
+ * fica em moises-review.ts, que só um revisor humano muda. Tudo é paráfrase: não
+ * há falas bíblicas nem citações, e Deus nunca é desenhado.
+ */
+import {
+  makeVoice,
+  type Celebration,
+  type Character,
+  type Gift,
+  type NarrationLine,
+  type Scene,
+} from './episode.ts';
+import { moisesReview } from './moises-review.ts';
+
+export type MoisesSceneId = 'bebe';
+
+export interface MoisesScene extends Scene {
+  id: MoisesSceneId;
+}
+
+export const moisesStory = {
+  id: 'moises-e-o-exodo',
+  title: 'Moisés e o êxodo',
+  review: moisesReview,
+  contentVersion: 1,
+  period: 'O povo de Israel no Egito e a sua saída (Êxodo 1–14)',
+  characters: [
+    {
+      id: 'moises',
+      name: 'Moisés',
+      say: 'Moisés nasceu em uma família do povo de Israel. Ele disse que não sabia falar bem, mas Deus prometeu ajudá-lo e o mandou tirar o povo do Egito.',
+      references: ['Êxodo 2.1–10', 'Êxodo 3.10', 'Êxodo 4.10–12'],
+    },
+    {
+      id: 'arao',
+      name: 'Arão',
+      say: 'Arão, irmão de Moisés. Deus o mandou ajudar Moisés e falar por ele ao povo.',
+      references: ['Êxodo 4.14–16, 27–30'],
+    },
+    {
+      id: 'miria',
+      name: 'Miriã',
+      say: 'Miriã, irmã de Moisés e de Arão. Ela deve ser a irmã que ficou olhando o cesto no rio.',
+      references: ['Êxodo 2.4, 7–8', 'Êxodo 15.20', 'Números 26.59'],
+    },
+    {
+      id: 'joquebede',
+      name: 'Joquebede, mãe de Moisés',
+      say: 'Joquebede, mãe de Moisés. Ela escondeu o bebê por três meses e depois fez um cesto para ele.',
+      references: ['Êxodo 2.1–3', 'Êxodo 6.20', 'Hebreus 11.23'],
+    },
+    {
+      id: 'filha-farao',
+      name: 'A filha do faraó',
+      say: 'A filha do faraó. Ela achou o bebê no rio, teve pena dele e o adotou como filho. A Bíblia não diz o nome dela.',
+      references: ['Êxodo 2.5–10'],
+    },
+    {
+      id: 'farao',
+      name: 'O faraó',
+      say: 'O faraó era o rei do Egito. Um faraó fez o povo de Israel trabalhar como escravo. Outro, depois dele, não quis deixar o povo ir. A Bíblia não diz o nome deles.',
+      references: ['Êxodo 1.8–14', 'Êxodo 2.23', 'Êxodo 5.1–2'],
+    },
+  ] satisfies Character[] as Character[],
+  biblicalReferences: ['Êxodo 1–14'],
+  summary:
+    'Os descendentes de Israel viviam no Egito, e um novo rei os fez escravos e mandou matar os meninos recém-nascidos (Êxodo 1.8–22). Moisés foi guardado em um cesto e criado pela filha do faraó (2.1–10). Já adulto, fugiu para Midiã (2.11–22). Deus ouviu o clamor do povo, lembrou-se da sua aliança e chamou Moisés de dentro do arbusto em chamas (2.23 – 4.17). O faraó não deixou o povo ir, e Deus julgou o Egito com pragas (5 – 10). Na última, morreram os primogênitos, mas o Senhor passou por cima das casas marcadas com o sangue do cordeiro (11 – 12). O povo saiu, guiado pela nuvem e pelo fogo (12.37 – 13.22). O Senhor abriu o mar, o povo passou em terra seca, e o exército egípcio morreu nas águas (14).',
+  learningGoal:
+    'A criança ouve que Deus ouve o seu povo, julga o mal, salva pelo sangue do cordeiro, que aponta para Jesus, e conduz quem ele salvou.',
+  theologicalTheme: 'Deus ouve, liberta e conduz seu povo',
+  vocabulary: [
+    {
+      word: 'êxodo',
+      meaning: 'Saída. É o nome do livro da Bíblia que conta esta história.',
+    },
+    { word: 'faraó', meaning: 'O rei do Egito (Êxodo 1.8; 5.1).' },
+    {
+      word: 'escravo',
+      meaning:
+        'Uma pessoa obrigada a trabalhar para outra, sem poder ir embora (Êxodo 1.13–14).',
+    },
+    {
+      word: 'santo',
+      meaning: 'Separado e puro. Ninguém é santo como Deus (Êxodo 3.5).',
+    },
+    {
+      word: 'praga',
+      meaning: 'Um castigo que Deus mandou sobre o Egito (Êxodo 9.14).',
+    },
+    {
+      word: 'Páscoa',
+      meaning:
+        'A refeição que lembra a noite em que o Senhor passou por cima das casas marcadas (Êxodo 12.11–14, 26–27).',
+    },
+    { word: 'cordeiro', meaning: 'O filhote da ovelha (Êxodo 12.3–5).' },
+    {
+      word: 'fermento',
+      meaning: 'O que faz a massa do pão crescer (Êxodo 12.39).',
+    },
+  ],
+  sensitivityNotes: [
+    'A ordem contra os meninos (Êxodo 1.22), a morte dos filhos mais velhos (12.29–30) e a morte dos egípcios no mar (14.27–28) são ditas em poucas palavras, sem imagem. Elas não devem virar ameaça para a criança.',
+    'As pragas não têm brincadeira, de propósito. O desenho mostra só o céu escuro e a luz nas casas do povo de Israel (Êxodo 10.22–23).',
+    'Buscar as pessoas, chamar os animais, montar o desenho e achar os pares são brincadeiras: o texto não conta que Moisés foi buscar cada um.',
+    'Ficaram fora da narração: as parteiras (Êxodo 1.15–21), a morte do egípcio (2.11–14), os sinais da vara (4.1–9; 7.8–13) e a circuncisão no caminho (4.24–26). O adulto encontra esses trechos ao ler com a criança.',
+    'Deus não é desenhado. O arbusto em chamas, a nuvem e o fogo aparecem porque o texto fala deles.',
+  ],
+  parentNotes: [
+    'O centro da história não é Moisés: é o Senhor, que ouve, julga, salva e conduz o seu povo (Êxodo 3.7–10; 14.30–31).',
+    'O povo não foi guardado na Páscoa por ser melhor que os egípcios, mas pelo sangue do cordeiro, como Deus mandou (Êxodo 12.13). O Novo Testamento chama Cristo de nosso cordeiro pascal (1 Coríntios 5.7; João 1.29).',
+    'O texto diz que o faraó endureceu o coração (Êxodo 8.15, 32) e que o Senhor o endureceu (Êxodo 4.21; 9.12). Não esconda nenhuma das duas partes: leia também Romanos 9.14–18.',
+    'O texto conta que Deus separou a terra de Gósen, onde Israel morava, a partir da praga das moscas (Êxodo 8.22; 9.4, 26; 10.23).',
+    'As mortes são juízo de Deus sobre um reino que escravizou o povo e matou crianças. Fale disso com seriedade, sem festejar.',
+    'Os desenhos são ilustrativos. A aparência das pessoas e dos lugares não é informada dessa forma pelo texto bíblico.',
+  ],
+  /** Perguntas que só o adulto lê, para conversar com a Bíblia aberta. */
+  talk: [
+    {
+      question: 'O que Deus fez quando ouviu o seu povo sofrendo?',
+      reference: 'Êxodo 2.23–25; 3.7–8',
+    },
+    {
+      question: 'O que Deus prometeu quando Moisés achou que não ia conseguir?',
+      reference: 'Êxodo 3.11–12',
+    },
+    {
+      question: 'Por que a porta das casas foi marcada?',
+      reference: 'Êxodo 12.7, 13',
+    },
+    {
+      question: 'Quem a Bíblia chama de nosso cordeiro da Páscoa?',
+      reference: '1 Coríntios 5.7',
+    },
+    {
+      question: 'Como Deus mostrava o caminho?',
+      reference: 'Êxodo 13.21–22',
+    },
+    {
+      question: 'Quem abriu o caminho no mar?',
+      reference: 'Êxodo 14.21–22',
+    },
+  ],
+  scenes: [
+    {
+      id: 'bebe',
+      title: 'O bebê no cesto',
+      reference: 'Êxodo 1.8 – 2.10',
+      picture:
+        'Um rio com plantas altas na beira e um cesto na água. A mãe, a irmã e a filha do faraó estão perto.',
+      narratorText:
+        'O povo de Israel vivia no Egito. O faraó, o rei de lá, fez o povo trabalhar como escravo. Ele até mandou jogar no rio os bebês meninos. Isso foi muito mau. Mas Deus cuidava do seu povo. Um menino nasceu, e a mãe dele o escondeu por três meses.',
+      activity: {
+        instruction: 'Toque no cesto e acompanhe o bebê.',
+        order: 'sequencia',
+        hotspots: [
+          {
+            id: 'cesto-1',
+            say: 'A mãe fez um cesto que não deixava entrar água. Pôs o bebê dentro e deixou o cesto entre as plantas, na beira do rio.',
+          },
+          { id: 'cesto-2', say: 'A irmã do bebê ficou de longe, olhando.' },
+          {
+            id: 'cesto-3',
+            say: 'A filha do faraó achou o cesto. O bebê chorava, e ela teve pena dele.',
+          },
+          {
+            id: 'cesto-4',
+            say: 'A irmã chamou a própria mãe do bebê para cuidar dele. Quando ele ficou maior, a filha do faraó o adotou como filho.',
+          },
+        ],
+        done: 'Ela deu a ele o nome de Moisés.',
+      },
+    },
+  ] satisfies MoisesScene[] as MoisesScene[],
+};
+
+const voice = makeVoice('moises', 'Moisés');
+export const {
+  introLines,
+  tapLines,
+  gameIntro,
+  gameRight,
+  gameDone,
+  closedGiftLine,
+} = voice;
+
+export const phaseLine = (index: number) =>
+  voice.phaseLine(index, moisesStory.scenes[index].title);
+
+/** `sober`: partes sobre o juízo se concluem sem festa. */
+export const celebrations: Celebration[] = [
+  {
+    sober: true,
+    text: 'Você ouviu esta parte da história. Deus guardou o bebê Moisés.',
+  },
+];
+
+export const celebrationLine = (index: number) =>
+  voice.celebrationLine(index, celebrations[index].text);
+
+export const gifts: Gift[] = [
+  {
+    id: 'cesto',
+    afterPhase: 1,
+    phase: 1,
+    name: 'O cesto',
+    line: voice.narration(
+      'presente-cesto',
+      'Um presente: o cesto que guardou o bebê Moisés no rio.',
+    ),
+  },
+];
+
+/** Ao abrir "Histórias". */
+export const storyLine = voice.narration(
+  'historia-moises',
+  'Moisés e o êxodo. Deus ouviu o seu povo, tirou-o do Egito e abriu um caminho no mar.',
+);
+
+/** Ao abrir "Pessoas". */
+export const peopleLine = voice.narration(
+  'pessoas-instrucao',
+  'Estas são as pessoas da história de Moisés. Toque em cada uma para conhecer.',
+);
+
+export const characterLine = (id: string) =>
+  voice.characterLine(
+    moisesStory.characters.find((person) => person.id === id)!,
+  );
+
+/**
+ * Os trechos deste episódio, para o gerador de áudio e para os testes. As falas
+ * comuns ficam de fora: já estão em audio/noe.
+ */
+export function allLines(): NarrationLine[] {
+  const shared = [
+    ...moisesStory.scenes.map((_, i) => phaseLine(i)),
+    ...celebrations.map((_, i) => celebrationLine(i)),
+    ...gifts.map((gift) => gift.line),
+    storyLine,
+    peopleLine,
+    ...moisesStory.characters.map((person) => characterLine(person.id)),
+    // Dois presentes da mesma fase dizem a mesma frase, em um só arquivo.
+    ...new Map(
+      gifts.map(closedGiftLine).map((line) => [line.id, line]),
+    ).values(),
+  ];
+  const scenes = moisesStory.scenes.flatMap((scene: Scene) => {
+    const { activity, game } = scene;
+    return [
+      ...introLines(scene),
+      ...(activity?.hotspots.flatMap((spot) => tapLines(scene, spot, false)) ??
+        []),
+      ...(activity ? [voice.narration(`${scene.id}-fim`, activity.done)] : []),
+      ...(game ? [gameIntro(game), gameRight(game), gameDone(game)] : []),
+    ];
+  });
+  return [...shared, ...scenes];
+}

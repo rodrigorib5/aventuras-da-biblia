@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import type { NoeSceneId } from '../../content/noe';
+import type { StoryId } from '../../content/episode';
 import type { EmitGameEvent, GameCommand } from '../gameEvents';
 import { art, hill, loadArt } from './art';
 
@@ -7,20 +7,23 @@ import { art, hill, loadArt } from './art';
 const TIP = { x: 0.23, y: 0.17 };
 const PALM = { x: 0.66, y: 0.58 };
 
-export abstract class NoeBase extends Phaser.Scene {
+export abstract class SceneBase extends Phaser.Scene {
   protected readonly emit: EmitGameEvent;
   protected calm = false;
   private release?: () => void;
   private hand?: Phaser.GameObjects.Image;
   private taps: { visible: boolean; onTap: () => void }[] = [];
 
-  constructor(id: NoeSceneId, emit: EmitGameEvent) {
+  private readonly story: StoryId;
+
+  constructor(id: string, story: StoryId, emit: EmitGameEvent) {
     super(id);
+    this.story = story;
     this.emit = emit;
   }
 
   preload(): void {
-    this.release = loadArt(this);
+    this.release = loadArt(this, this.story);
   }
 
   create(): void {

@@ -8,6 +8,8 @@ import {
   type ArtName,
   type MemberName,
 } from '../../art/art';
+import { MOISES_ART } from '../../art/moises';
+import type { StoryId } from '../../content/episode';
 
 export const INK = 0x1d2050;
 
@@ -22,19 +24,29 @@ const BIG: Partial<Record<Key, number>> = {
   arcoirisSemNuvens: 1024,
 };
 
-/** Põe todos os desenhos na fila do carregador; devolve como liberar as URLs. */
-export function loadArt(scene: Scene): () => void {
-  const files: [Key, string][] = [
-    ...(Object.keys(ART) as ArtName[]).map((name): [Key, string] => [
-      name,
-      ART[name],
-    ]),
+// Os desenhos de sempre que as cenas de Moisés também usam.
+const SHARED: ArtName[] = ['mao', 'sol', 'arbusto', 'ovelha', 'flor', 'pedra'];
+
+/** Os desenhos comuns e os da história: a cena não carrega os da outra. */
+function filesOf(story: StoryId): [Key, string][] {
+  const names =
+    story === 'moises'
+      ? [...SHARED, ...(Object.keys(MOISES_ART) as ArtName[])]
+      : (Object.keys(ART) as ArtName[]).filter((name) => !(name in MOISES_ART));
+  const drawings = names.map((name): [Key, string] => [name, ART[name]]);
+  if (story === 'moises') return drawings;
+  return [
+    ...drawings,
     ...MEMBERS.map((name): [Key, string] => [
       `membro-${name}`,
       memberArt(name),
     ]),
   ];
-  const urls = files.map(([key, inner]) => {
+}
+
+/** Põe os desenhos da história na fila; devolve como liberar as URLs. */
+export function loadArt(scene: Scene, story: StoryId): () => void {
+  const urls = filesOf(story).map(([key, inner]) => {
     const size = BIG[key] ?? 320;
     const url = URL.createObjectURL(
       new Blob([svgFile(inner, size)], { type: 'image/svg+xml' }),
@@ -98,7 +110,7 @@ export function person(
   scene: Scene,
   x: number,
   y: number,
-  who: MemberName | 'noe',
+  who: MemberName | ArtName,
   s = 1,
 ) {
   const shadow = scene.add.ellipse(0, 0, 100, 24, 0x000000, 0.18);
@@ -108,7 +120,7 @@ export function person(
     return g;
   };
   const legs = [leg(-1), leg(1)];
-  const key: Key = who === 'noe' ? 'noe' : `membro-${who}`;
+  const key: Key = who in FAMILY ? `membro-${who as MemberName}` : (who as Key);
   // Os pés ficam a 93% da altura do desenho.
   const body = art(scene, 0, -10, key, 200, 0.5, 0.93);
   const figure = scene.add.container(0, 0, [...legs, body]);

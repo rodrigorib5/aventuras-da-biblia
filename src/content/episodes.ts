@@ -1,0 +1,74 @@
+/**
+ * As histórias que as telas jogam. Só as telas baixadas depois do início
+ * importam este arquivo: ele traz o texto de todas.
+ */
+import type { Episode, StoryId } from './episode.ts';
+import * as moises from './moises.ts';
+import * as moisesQuiz from './moises-quiz.ts';
+import * as noe from './noe.ts';
+import * as noeQuiz from './noe-quiz.ts';
+
+export const episodes: Record<StoryId, Episode> = {
+  noe: {
+    id: 'noe',
+    story: noe.noeStory,
+    celebrations: noe.celebrations,
+    gifts: noe.gifts,
+    questionsOf: noeQuiz.questionsOf,
+    phaseLine: noe.phaseLine,
+    celebrationLine: noe.celebrationLine,
+    introLines: noe.introLines,
+    tapLines: noe.tapLines,
+    gameIntro: noe.gameIntro,
+    gameRight: noe.gameRight,
+    gameDone: noe.gameDone,
+    promptLine: noeQuiz.promptLine,
+    rightLine: noeQuiz.rightLine,
+    optionLine: noeQuiz.optionLine,
+    look: {
+      walker: 'noe',
+      goal: { art: 'arca', size: 136 },
+      parties: ['noe', 'madeira', 'arca', 'nuvem', 'pombaFolha', 'arcoiris'],
+      gifts: {
+        arca: 'arca',
+        folha: 'folha',
+        arco: 'arcoiris',
+        animais: 'animais',
+      },
+      puzzle: {
+        title: 'Montar a arca',
+        ground: '#7ed15a',
+        sprites: [
+          ['sol', 45, 48, 72],
+          ['pinheiro', 258, 60, 92],
+          ['arca', 150, 100, 166],
+          ['noe', 44, 150, 88],
+          ['flor', 262, 156, 64],
+        ],
+      },
+    },
+  },
+  moises: {
+    id: 'moises',
+    story: moises.moisesStory,
+    celebrations: moises.celebrations,
+    gifts: moises.gifts,
+    questionsOf: moisesQuiz.questionsOf,
+    phaseLine: moises.phaseLine,
+    celebrationLine: moises.celebrationLine,
+    introLines: moises.introLines,
+    tapLines: moises.tapLines,
+    gameIntro: moises.gameIntro,
+    gameRight: moises.gameRight,
+    gameDone: moises.gameDone,
+    promptLine: moisesQuiz.promptLine,
+    rightLine: moisesQuiz.rightLine,
+    optionLine: moisesQuiz.optionLine,
+    look: {
+      walker: 'moises',
+      goal: { art: 'mar', size: 128 },
+      parties: ['cestoBebe'],
+      gifts: { cesto: 'cestoBebe' },
+    },
+  },
+};

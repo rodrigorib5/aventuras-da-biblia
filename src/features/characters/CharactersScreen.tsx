@@ -72,6 +72,7 @@ export function CharactersScreen({ onExit }: { onExit: () => void }) {
   return (
     <main className="noe-screen">
       <EpisodeBar
+        story="noe"
         title="Pessoas"
         start={
           <IconButton label="Início" onClick={onExit}>

@@ -3,7 +3,7 @@
  * (speechSynthesis) é só o plano B, quando um arquivo falha, e só com uma voz
  * do próprio aparelho.
  */
-import type { NarrationLine } from '../../content/noe';
+import type { NarrationLine } from '../../content/episode';
 import { useSoundStore } from '../../stores/soundStore';
 import { getAudioContext } from './audioContext';
 
@@ -121,7 +121,7 @@ export async function playNarration(
       // Baixar inteiro e tocar o blob: o cache offline não atende pedidos
       // parciais (Range), que o Safari faz para áudio.
       const response = await fetch(
-        `${import.meta.env.BASE_URL}audio/noe/${line.id}.mp3`,
+        `${import.meta.env.BASE_URL}audio/${line.folder ?? 'noe'}/${line.id}.mp3`,
       );
       if (!response.ok) throw new Error(`Áudio ${line.id}: ${response.status}`);
       const blob = await response.blob();

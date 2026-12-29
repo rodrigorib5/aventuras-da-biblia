@@ -3,7 +3,12 @@
  * linhas seguem a ordem em que os perfis foram criados.
  */
 import { useEffect, useState } from 'react';
-import { loadNoeState, type NoeState } from '../../services/progressService';
+import { gifts as noeGifts } from '../../content/noe';
+import {
+  loadState,
+  PHASES,
+  type StoryState,
+} from '../../services/progressService';
 import { openGifts, storyWords } from '../../services/rewards';
 import { useProfileStore } from '../../stores/profileStore';
 import { avatarOf } from '../profiles/avatars';
@@ -16,14 +21,14 @@ const ACTIVITIES: Record<string, string> = {
 /** A chave de quem jogou sem perfil; nenhum id de perfil é vazio. */
 const NOBODY = '';
 
-function Details({ state }: { state: NoeState | undefined }) {
+function Details({ state }: { state: StoryState | undefined }) {
   // Sem resposta não é o mesmo que não ter começado.
   if (!state) return <p>Não foi possível ler o progresso.</p>;
   const done = state.activities.flatMap((id) => ACTIVITIES[id] ?? []);
-  const gifts = openGifts(state).map((gift) => gift.name);
+  const gifts = openGifts(noeGifts, state).map((gift) => gift.name);
   return (
     <>
-      <p>{storyWords(state)}</p>
+      <p>{storyWords(state, PHASES.noe)}</p>
       <p>Atividades: {done.join(', ') || 'nenhuma ainda'}.</p>
       <p>Presentes: {gifts.join(', ') || 'nenhum ainda'}.</p>
     </>
@@ -33,14 +38,14 @@ function Details({ state }: { state: NoeState | undefined }) {
 export function ProgressPanel() {
   const storage = useProfileStore((state) => state.storage);
   const profiles = useProfileStore((state) => state.profiles);
-  const [states, setStates] = useState<Map<string, NoeState | undefined>>();
+  const [states, setStates] = useState<Map<string, StoryState | undefined>>();
 
   useEffect(() => {
     if (storage === 'loading') return;
     let cancelled = false;
     const ids = [...profiles.map((profile) => profile.id), NOBODY];
     void Promise.all(
-      ids.map(async (id) => [id, await loadNoeState(id || null)] as const),
+      ids.map(async (id) => [id, await loadState('noe', id || null)] as const),
     ).then((read) => {
       if (!cancelled) setStates(new Map(read));
     });

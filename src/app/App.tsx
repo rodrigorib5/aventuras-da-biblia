@@ -28,18 +28,28 @@ const ParentsScreen = lazy(async () => ({
 
 // A cena de teste do motor saiu do menu: só abre pelo endereço.
 const ENGINE_TEST = '#teste-motor';
+// A história em construção: nenhuma tela a oferece, só o endereço.
+const MOSES = '#moises';
+
+const hashScreen = () =>
+  location.hash === ENGINE_TEST
+    ? 'game'
+    : location.hash === MOSES
+      ? 'moises'
+      : undefined;
 
 export function App() {
   const [screen, setScreen] = useState<
     | 'home'
     | 'game'
     | 'noe'
+    | 'moises'
     | 'stories'
     | 'characters'
     | 'collection'
     | 'profiles'
     | 'parents'
-  >(() => (location.hash === ENGINE_TEST ? 'game' : 'home'));
+  >(() => hashScreen() ?? 'home');
   const goHome = () => {
     // O estado fica: é nele que está a profundidade do voltar.
     if (location.hash) {
@@ -52,11 +62,20 @@ export function App() {
 
   useEffect(() => {
     const follow = () => {
-      if (location.hash === ENGINE_TEST) setScreen('game');
+      const next = hashScreen();
+      if (next) setScreen(next);
     };
     addEventListener('hashchange', follow);
     return () => removeEventListener('hashchange', follow);
   }, []);
+
+  // O "#" sai assim que a história abre: com ele no endereço, o voltar do
+  // aparelho não desfaria os passos dentro dela (useBackLevel).
+  useEffect(() => {
+    if (screen === 'moises' && location.hash) {
+      history.replaceState(history.state, '', location.pathname);
+    }
+  }, [screen]);
 
   // O áudio precisa ser liberado dentro do toque, antes de a tela carregar.
   const openWithSound =
@@ -69,7 +88,8 @@ export function App() {
   if (screen === 'profiles') return <ProfilesScreen onDone={goHome} />;
   if (screen !== 'home') {
     const content = {
-      noe: <EpisodeScreen onExit={goHome} />,
+      noe: <EpisodeScreen story="noe" onExit={goHome} />,
+      moises: <EpisodeScreen story="moises" onExit={goHome} />,
       stories: <StoriesScreen onExit={goHome} onPlay={openWithSound('noe')} />,
       characters: <CharactersScreen onExit={goHome} />,
       collection: <CollectionScreen onExit={goHome} />,

@@ -7,6 +7,7 @@ import {
   introLines,
   memberLine,
   type NoeCall,
+  type NoeScene,
 } from '../../content/noe';
 import type { GameCommand } from '../../game/gameEvents';
 import { Art } from '../../ui/Art';
@@ -25,12 +26,14 @@ import { useNarration } from './useNarration';
 
 /** O mapa: juntar a família, brincar de chamar os animais e entrar na arca. */
 export function GatherView({
+  story,
   scene,
   position,
   onMap,
   onFinish,
 }: SceneViewProps) {
-  const map = scene.map!;
+  // Só Noé tem uma cena de juntar.
+  const map = (scene as NoeScene).map!;
   const [lines, setLines] = useState(() => introLines(scene));
   const [joined, setJoined] = useState<string[]>([]);
   const [called, setCalled] = useState<string[]>([]);
@@ -120,6 +123,7 @@ export function GatherView({
   return (
     <>
       <SceneHeader
+        story={story}
         title={scene.title}
         onMap={onMap}
         {...narration}
@@ -127,6 +131,7 @@ export function GatherView({
       />
       <div className="noe-body">
         <SceneStage
+          story={story}
           scene={scene}
           onTap={join}
           onDoorClosed={close}

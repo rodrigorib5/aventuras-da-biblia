@@ -5,11 +5,12 @@ import {
   phaseState,
   storyState,
   storyWords,
-  type NoeProgress,
+  type Progress,
 } from '../../src/services/rewards';
+import { gifts } from '../../src/content/noe';
 
 const ids = (completed: number, activities: string[] = []) =>
-  openGifts({ completed, activities }).map((gift) => gift.id);
+  openGifts(gifts, { completed, activities }).map((gift) => gift.id);
 
 describe('fases', () => {
   it.each([0, 1, 2, 3, 4, 5, 6])('com %i concluídas', (completed) => {
@@ -29,18 +30,18 @@ describe('estado da história', () => {
   });
 
   it('é nova, iniciada ou concluída', () => {
-    expect(storyState(state(false, 0))).toBe('new');
-    expect(storyState(state(true, 0))).toBe('started');
-    expect(storyState(state(true, 5))).toBe('started');
-    expect(storyState(state(true, 6))).toBe('done');
+    expect(storyState(state(false, 0), 6)).toBe('new');
+    expect(storyState(state(true, 0), 6)).toBe('started');
+    expect(storyState(state(true, 5), 6)).toBe('started');
+    expect(storyState(state(true, 6), 6)).toBe('done');
     // Jogado sem o aparelho guardar o início.
-    expect(storyState(state(false, 2))).toBe('started');
+    expect(storyState(state(false, 2), 6)).toBe('started');
   });
 
   it('é dita em palavras', () => {
-    expect(storyWords(state(false, 0))).toBe('Ainda não começou');
-    expect(storyWords(state(true, 3))).toBe('Começou: 3 de 6 fases');
-    expect(storyWords(state(true, 6))).toBe('Concluiu a história');
+    expect(storyWords(state(false, 0), 6)).toBe('Ainda não começou');
+    expect(storyWords(state(true, 3), 6)).toBe('Começou: 3 de 6 fases');
+    expect(storyWords(state(true, 6), 6)).toBe('Concluiu a história');
   });
 });
 
@@ -66,10 +67,12 @@ describe('presentes', () => {
   });
 
   it('só é novo o que ainda não havia', () => {
-    const before: NoeProgress = { completed: 2, activities: [] };
-    const after: NoeProgress = { completed: 2, activities: ['monte-arca'] };
-    expect(newGifts(before, after).map((gift) => gift.id)).toEqual(['arca']);
-    expect(newGifts(after, after)).toEqual([]);
-    expect(newGifts(before, before)).toEqual([]);
+    const before: Progress = { completed: 2, activities: [] };
+    const after: Progress = { completed: 2, activities: ['monte-arca'] };
+    expect(newGifts(gifts, before, after).map((gift) => gift.id)).toEqual([
+      'arca',
+    ]);
+    expect(newGifts(gifts, after, after)).toEqual([]);
+    expect(newGifts(gifts, before, before)).toEqual([]);
   });
 });

@@ -1,14 +1,14 @@
-/** Montar o desenho da arca: tocar no lugar de cada peça. */
+/** Montar o desenho da história: tocar no lugar de cada peça. */
 import { useEffect, useState } from 'react';
 import {
+  almostLine,
   cueLine,
-  gameDone,
-  gameIntro,
-  gameRight,
+  showLine,
+  type Episode,
+  type Game,
   type Gift,
-  type NoeGame,
-} from '../../content/noe';
-import { almostLine, showLine } from '../../content/noe-quiz';
+  type PuzzlePicture,
+} from '../../content/episode';
 import { Art } from '../../ui/Art';
 import { CheckIcon } from '../../ui/icons';
 import { ActivityFrame } from './ActivityFrame';
@@ -32,30 +32,30 @@ const SLOTS = [0, 1, 2, 3, 4, 5];
  * A parte de um lugar no desenho de 3 x 2. Cada parte tem um elemento próprio:
  * ninguém depende de cor.
  */
-function Part({ slot }: { slot: number }) {
+function Part({ slot, picture }: { slot: number; picture: PuzzlePicture }) {
   const x = (slot % 3) * CELL;
   const y = Math.floor(slot / 3) * CELL;
   return (
     <svg viewBox={`${x} ${y} ${CELL} ${CELL}`} aria-hidden="true">
       <rect width="300" height="200" fill="#b9e8ff" />
-      <rect y="150" width="300" height="50" fill="#7ed15a" />
-      <Sprite name="sol" x={45} y={48} size={72} />
-      <Sprite name="pinheiro" x={258} y={60} size={92} />
-      <Sprite name="arca" x={150} y={100} size={166} />
-      <Sprite name="noe" x={44} y={150} size={88} />
-      <Sprite name="flor" x={262} y={156} size={64} />
+      <rect y="150" width="300" height="50" fill={picture.ground} />
+      {picture.sprites.map(([name, px, py, size]) => (
+        <Sprite key={name} name={name} x={px} y={py} size={size} />
+      ))}
     </svg>
   );
 }
 
 export function PuzzleView({
+  episode,
   game,
   gift,
   onComplete,
   onDone,
   onMap,
 }: {
-  game: NoeGame;
+  episode: Episode;
+  game: Game;
   /** O presente que a montagem abriria agora, se ainda não foi ganho. */
   gift?: Gift;
   /** A sexta peça entrou: é a hora de registrar. */
@@ -64,6 +64,8 @@ export function PuzzleView({
   onDone: () => void;
   onMap: () => void;
 }) {
+  const { gameIntro, gameRight, gameDone } = episode;
+  const picture = episode.look.puzzle!;
   const [state, setState] = useState(START);
   const [feedback, setFeedback] = useState<PuzzleResult>();
   // Registrar muda o que seria novo: vale o presente de quando a tela abriu.
@@ -77,7 +79,7 @@ export function PuzzleView({
 
   useEffect(() => {
     play([gameIntro(game)]);
-  }, [game, play]);
+  }, [game, gameIntro, play]);
 
   const ending = [gameDone(game), ...(prize ? [prize.line] : []), cueLine];
   const replay = () =>
@@ -105,7 +107,8 @@ export function PuzzleView({
 
   return (
     <ActivityFrame
-      title="Montar a arca"
+      story={episode.id}
+      title={picture.title}
       onMap={onMap}
       narration={narration}
       onRepeat={replay}
@@ -141,7 +144,7 @@ export function PuzzleView({
                   aria-label={`Linha ${Math.floor(slot / 3) + 1}, coluna ${(slot % 3) + 1}${full ? ', preenchido' : ''}`}
                   onClick={() => tap(slot)}
                 >
-                  <Part slot={slot} />
+                  <Part slot={slot} picture={picture} />
                   {pointing && slot === PIECES[0] && <TapHand />}
                   {full && !done && (
                     <span className="puzzle-mark" aria-hidden="true">
@@ -158,12 +161,12 @@ export function PuzzleView({
               role="img"
               aria-label="Peça da vez"
             >
-              <Part slot={PIECES[state.placed]} />
+              <Part slot={PIECES[state.placed]} picture={picture} />
             </div>
           )}
           {done && prize && (
             <div className="puzzle-side puzzle-gift" aria-hidden="true">
-              <Art name="arca" />
+              <Art name={episode.look.gifts[prize.id]} />
               <Art className="puzzle-ribbon" name="presente" />
             </div>
           )}

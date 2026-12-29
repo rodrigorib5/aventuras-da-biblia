@@ -1,5 +1,5 @@
 /**
- * Gera public/audio/noe/*.mp3 com o Piper (voz pt_BR cadu, dados CC0).
+ * Gera public/audio/<história>/*.mp3 com o Piper (voz pt_BR cadu, dados CC0).
  *
  *   PIPER_VENV=/caminho/venv PIPER_MODEL=/caminho/pt_BR-cadu-medium.onnx \
  *     npm run narration
@@ -20,8 +20,10 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { allLines } from '../src/content/noe.ts';
-import { quizLines } from '../src/content/noe-quiz.ts';
+import { allLines as moisesLines } from '../src/content/moises.ts';
+import { quizLines as moisesQuizLines } from '../src/content/moises-quiz.ts';
+import { allLines as noeLines } from '../src/content/noe.ts';
+import { quizLines as noeQuizLines } from '../src/content/noe-quiz.ts';
 
 const { PIPER_VENV, PIPER_MODEL } = process.env;
 if (!PIPER_VENV || !PIPER_MODEL) {
@@ -44,42 +46,52 @@ open(sys.argv[2], 'wb').write(data)
 `;
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const outDir = join(root, 'public/audio/noe');
 const temp = mkdtempSync(join(tmpdir(), 'narracao-'));
-const manifestFile = join(root, 'src/content/noe-audio.json');
-const previous = JSON.parse(readFileSync(manifestFile, 'utf8')) as Record<
-  string,
-  string
->;
-mkdirSync(outDir, { recursive: true });
 
-const manifest: Record<string, string> = {};
-for (const { id, text } of [...allLines(), ...quizLines()]) {
-  // Do texto da tela: o teste acusa áudio velho quando o texto muda.
-  manifest[id] = createHash('sha256').update(text).digest('hex');
-  const file = join(outDir, `${id}.mp3`);
-  // Mudou só a pronúncia? Apague o arquivo para refazer.
-  if (previous[id] === manifest[id] && existsSync(file)) continue;
-  const input = Object.entries(PRONUNCIATION).reduce(
-    (result, [word, spoken]) => result.replaceAll(word, spoken),
-    text,
-  );
-  const wav = join(temp, `${id}.wav`);
-  execFileSync(
-    join(PIPER_VENV, 'bin/piper'),
-    [
-      ...['--model', PIPER_MODEL, '--output_file', wav],
-      ...['--length-scale', '1.15', '--sentence-silence', '0.5'],
-    ],
-    { input, stdio: ['pipe', 'ignore', 'inherit'] },
-  );
-  execFileSync(join(PIPER_VENV, 'bin/python'), [
-    ...['-I', '-c', TO_MP3, wav, file],
-  ]);
-  console.log(id);
+// Cada história tem a sua pasta e o seu manifesto.
+const stories = {
+  noe: [...noeLines(), ...noeQuizLines()],
+  moises: [...moisesLines(), ...moisesQuizLines()],
+};
+
+for (const [story, lines] of Object.entries(stories)) {
+  const outDir = join(root, 'public/audio', story);
+  const manifestFile = join(root, `src/content/${story}-audio.json`);
+  const previous = (
+    existsSync(manifestFile)
+      ? JSON.parse(readFileSync(manifestFile, 'utf8'))
+      : {}
+  ) as Record<string, string>;
+  mkdirSync(outDir, { recursive: true });
+
+  const manifest: Record<string, string> = {};
+  for (const { id, text } of lines) {
+    // Do texto da tela: o teste acusa áudio velho quando o texto muda.
+    manifest[id] = createHash('sha256').update(text).digest('hex');
+    const file = join(outDir, `${id}.mp3`);
+    // Mudou só a pronúncia? Apague o arquivo para refazer.
+    if (previous[id] === manifest[id] && existsSync(file)) continue;
+    const input = Object.entries(PRONUNCIATION).reduce(
+      (result, [word, spoken]) => result.replaceAll(word, spoken),
+      text,
+    );
+    const wav = join(temp, `${id}.wav`);
+    execFileSync(
+      join(PIPER_VENV, 'bin/piper'),
+      [
+        ...['--model', PIPER_MODEL, '--output_file', wav],
+        ...['--length-scale', '1.15', '--sentence-silence', '0.5'],
+      ],
+      { input, stdio: ['pipe', 'ignore', 'inherit'] },
+    );
+    execFileSync(join(PIPER_VENV, 'bin/python'), [
+      ...['-I', '-c', TO_MP3, wav, file],
+    ]);
+    console.log(`${story}/${id}`);
+  }
+  for (const name of readdirSync(outDir)) {
+    if (!(name.replace('.mp3', '') in manifest)) rmSync(join(outDir, name));
+  }
+  writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 rmSync(temp, { recursive: true });
-for (const name of readdirSync(outDir)) {
-  if (!(name.replace('.mp3', '') in manifest)) rmSync(join(outDir, name));
-}
-writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);

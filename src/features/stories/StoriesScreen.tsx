@@ -2,10 +2,10 @@
 import { useEffect, useState } from 'react';
 import { noeStory, storyLine } from '../../content/noe';
 import {
-  loadNoeProgress,
-  loadNoeState,
-  NOE_PHASES,
-  type NoeState,
+  loadProgress,
+  loadState,
+  PHASES,
+  type StoryState,
 } from '../../services/progressService';
 import { storyState, storyWords } from '../../services/rewards';
 import { useProfileStore } from '../../stores/profileStore';
@@ -26,7 +26,7 @@ interface Props {
 export function StoriesScreen({ onExit, onPlay }: Props) {
   const storage = useProfileStore((state) => state.storage);
   const profileId = useProfileStore((state) => state.activeProfileId);
-  const [state, setState] = useState<NoeState>();
+  const [state, setState] = useState<StoryState>();
   const narration = useNarration();
   const { play } = narration;
 
@@ -34,8 +34,8 @@ export function StoriesScreen({ onExit, onPlay }: Props) {
     if (storage === 'loading') return;
     let cancelled = false;
     void Promise.all([
-      loadNoeState(profileId),
-      loadNoeProgress(profileId),
+      loadState('noe', profileId),
+      loadProgress('noe', profileId),
       initSound(),
     ]).then(([stored, completed]) => {
       if (cancelled) return;
@@ -55,6 +55,7 @@ export function StoriesScreen({ onExit, onPlay }: Props) {
   return (
     <main className="noe-screen">
       <EpisodeBar
+        story="noe"
         title="Histórias"
         start={
           <IconButton label="Início" onClick={onExit}>
@@ -81,16 +82,18 @@ export function StoriesScreen({ onExit, onPlay }: Props) {
               <SilentHint show={narration.unavailable} />
               {/* Os desenhos repetem o que as palavras dizem. */}
               <div className="story-marks" aria-hidden="true">
-                {Array.from({ length: NOE_PHASES }, (_, i) => (
+                {Array.from({ length: PHASES.noe }, (_, i) => (
                   <span key={i} data-done={i < state.completed}>
                     {i < state.completed && <CheckIcon />}
                   </span>
                 ))}
               </div>
-              <p className="story-state">{storyWords(state)}</p>
+              <p className="story-state">{storyWords(state, PHASES.noe)}</p>
               <button type="button" className="button-primary" onClick={onPlay}>
                 <PlayIcon />
-                {storyState(state) === 'done' ? 'Jogar de novo' : 'Jogar'}
+                {storyState(state, PHASES.noe) === 'done'
+                  ? 'Jogar de novo'
+                  : 'Jogar'}
               </button>
             </div>
           </section>

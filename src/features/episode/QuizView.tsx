@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
-import { cueLine } from '../../content/noe';
 import {
   almostLine,
-  optionLine,
-  promptLine,
-  rightLine,
+  cueLine,
   showLine,
+  type Episode,
   type QuizQuestion,
-} from '../../content/noe-quiz';
+} from '../../content/episode';
 import { Art } from '../../ui/Art';
 import { CheckIcon } from '../../ui/icons';
 import { ActivityFrame } from './ActivityFrame';
@@ -16,13 +14,18 @@ import { handDue } from './handDue';
 import { answer, revealed, solved, START } from './quizLogic';
 import { useNarration } from './useNarration';
 
-const said = (q: QuizQuestion) => [promptLine(q), ...q.options.map(optionLine)];
+const said = (episode: Episode, q: QuizQuestion) => [
+  episode.promptLine(q),
+  ...q.options.map(episode.optionLine),
+];
 
 export function QuizView({
+  episode,
   questions,
   sober,
   onDone,
 }: {
+  episode: Episode;
   questions: QuizQuestion[];
   /** Nas partes sobre o juízo, o acerto não faz festa. */
   sober: boolean;
@@ -34,16 +37,17 @@ export function QuizView({
   const [wrong, setWrong] = useState<{ id: string; time: number }>();
   const narration = useNarration();
   const { play, stop, current } = narration;
+  const { rightLine, optionLine } = episode;
   const q = questions[index];
   const done = solved(q, state);
   const show = revealed(q, state);
 
   useEffect(() => {
-    play(said(q));
-  }, [q, play]);
+    play(said(episode, q));
+  }, [episode, q, play]);
 
   const replay = () =>
-    play(done ? [rightLine(q), cueLine] : show ? [showLine] : said(q));
+    play(done ? [rightLine(q), cueLine] : show ? [showLine] : said(episode, q));
 
   function tap(id: string) {
     const outcome = answer(q, state, id);
@@ -80,6 +84,7 @@ export function QuizView({
 
   return (
     <ActivityFrame
+      story={episode.id}
       title="Desafio"
       onMap={onDone}
       narration={narration}

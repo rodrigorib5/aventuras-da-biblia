@@ -1,13 +1,21 @@
 import type { ComponentProps } from 'react';
-import type { NarrationLine, NoeScene } from '../../content/noe';
-import { isApproved, noeReview } from '../../content/noe-review';
+import type { NarrationLine, Scene, StoryId } from '../../content/episode';
+import { moisesReview } from '../../content/moises-review';
+import { isApproved, noeReview, type Review } from '../../content/noe-review';
 import { Art } from '../../ui/Art';
 import { BackIcon, CheckIcon, NextIcon } from '../../ui/icons';
 import { IconButton, TopBar } from '../../ui/TopBar';
 import { SoundToggle, type SoundProps } from './SoundToggle';
 
+/** Só os registros: o texto das histórias não vem junto. */
+const REVIEWS: Record<StoryId, Review> = {
+  noe: noeReview,
+  moises: moisesReview,
+};
+
 export interface SceneViewProps {
-  scene: NoeScene;
+  story: StoryId;
+  scene: Scene;
   position: string;
   /** Volta ao mapa sem concluir. */
   onMap: () => void;
@@ -21,7 +29,7 @@ export function Lines({ lines }: { lines: NarrationLine[] }) {
       {lines.map((line) =>
         line.kind === 'dramatization' ? (
           <p key={line.id} className="noe-drama">
-            <strong>Encenação · Noé:</strong> {line.text}
+            <strong>Encenação · {line.speaker ?? 'Noé'}:</strong> {line.text}
           </p>
         ) : (
           <p key={line.id}>{line.text}</p>
@@ -32,8 +40,11 @@ export function Lines({ lines }: { lines: NarrationLine[] }) {
 }
 
 /** A barra das telas do episódio, com o aviso até um revisor humano aprovar. */
-export function EpisodeBar(props: Omit<ComponentProps<typeof TopBar>, 'note'>) {
-  const note = isApproved(noeReview)
+export function EpisodeBar({
+  story,
+  ...props
+}: { story: StoryId } & Omit<ComponentProps<typeof TopBar>, 'note'>) {
+  const note = isApproved(REVIEWS[story])
     ? undefined
     : 'Rascunho – aguardando revisão bíblica';
   return <TopBar {...props} note={note} />;
@@ -41,12 +52,14 @@ export function EpisodeBar(props: Omit<ComponentProps<typeof TopBar>, 'note'>) {
 
 /** A barra de uma cena: volta ao mapa, pausa e repete a narração. */
 export function SceneHeader({
+  story,
   title,
   onMap,
   ...sound
-}: { title: string; onMap: () => void } & SoundProps) {
+}: { story: StoryId; title: string; onMap: () => void } & SoundProps) {
   return (
     <EpisodeBar
+      story={story}
       title={title}
       start={
         <IconButton label="Mapa" onClick={onMap}>

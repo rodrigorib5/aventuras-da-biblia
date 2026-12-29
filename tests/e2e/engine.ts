@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { noeStory } from '../../src/content/noe';
-import { questionsOf } from '../../src/content/noe-quiz';
+import type { StoryId } from '../../src/content/episode';
+import { episodes } from '../../src/content/episodes';
 import { PIECES } from '../../src/features/episode/puzzleLogic';
 
 /** A cena de teste do motor não está no menu: abre pelo endereço. */
@@ -9,6 +9,15 @@ export async function openEngine(page: Page): Promise<void> {
   await page.evaluate(() => {
     location.hash = 'teste-motor';
   });
+}
+
+/** A história em construção também só abre pelo endereço. */
+export async function openMoises(page: Page): Promise<void> {
+  await expect(page.locator('h1').first()).toBeVisible();
+  await page.evaluate(() => {
+    location.hash = 'moises';
+  });
+  await expect(page.getByRole('button', { name: /^Fase 1:/ })).toBeVisible();
 }
 
 /** O lugar do quadro de montar (0 a 5, por linha). */
@@ -60,9 +69,13 @@ export async function solveMemory(
   throw new Error('Os pares não se completaram');
 }
 
-/** Faz a atividade da fase (0 a 5), se houver, e segue. */
-export async function passGame(page: Page, phase: number): Promise<void> {
-  const { game } = noeStory.scenes[phase];
+/** Faz a atividade da fase (índice a partir de 0), se houver, e segue. */
+export async function passGame(
+  page: Page,
+  phase: number,
+  story: StoryId = 'noe',
+): Promise<void> {
+  const { game } = episodes[story].story.scenes[phase];
   if (!game) return;
   if (game.type === 'memory') await solveMemory(page);
   else for (const index of PIECES) await slot(page, index).click();
@@ -70,15 +83,23 @@ export async function passGame(page: Page, phase: number): Promise<void> {
 }
 
 /** Passa pela atividade da fase e responde certo os desafios dela. */
-export async function passQuiz(page: Page, phase: number): Promise<void> {
-  await passGame(page, phase);
-  await answerQuiz(page, phase);
+export async function passQuiz(
+  page: Page,
+  phase: number,
+  story: StoryId = 'noe',
+): Promise<void> {
+  await passGame(page, phase, story);
+  await answerQuiz(page, phase, story);
 }
 
 /** Só os desafios, para quem já fez a atividade. */
-export async function answerQuiz(page: Page, phase: number): Promise<void> {
+export async function answerQuiz(
+  page: Page,
+  phase: number,
+  story: StoryId = 'noe',
+): Promise<void> {
   const figures = page.getByRole('group', { name: 'Figuras para tocar' });
-  for (const question of questionsOf(phase)) {
+  for (const question of episodes[story].questionsOf(phase)) {
     await expect(
       page.getByRole('heading', { name: question.prompt }),
     ).toBeVisible();
@@ -105,9 +126,13 @@ export async function clickUntilGone(page: Page, name: string): Promise<void> {
 export const gatherFamily = (page: Page) =>
   clickUntilGone(page, 'Buscar a família');
 
-/** Joga uma fase inteira (0 a 5) pelos botões, do mapa até fechar o cartão. */
-export async function playPhase(page: Page, phase: number): Promise<void> {
-  const { map, activity } = noeStory.scenes[phase];
+/** Joga uma fase inteira pelos botões, do mapa até fechar o cartão. */
+export async function playPhase(
+  page: Page,
+  phase: number,
+  story: StoryId = 'noe',
+): Promise<void> {
+  const { map, activity } = episodes[story].story.scenes[phase];
   await page
     .getByRole('button', { name: new RegExp(`^Fase ${phase + 1}:`) })
     .click();
@@ -123,6 +148,6 @@ export async function playPhase(page: Page, phase: number): Promise<void> {
   // No mapa, o botão só aparece quando a porta fecha.
   await expect(finish).toBeVisible({ timeout: 240_000 });
   await finish.click();
-  await passQuiz(page, phase);
+  await passQuiz(page, phase, story);
   await page.getByRole('button', { name: 'Continuar' }).click();
 }

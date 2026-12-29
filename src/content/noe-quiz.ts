@@ -4,28 +4,16 @@
  * Não há pontos, e nada liga a resposta da criança à aprovação de Deus.
  */
 import type { ArtName } from '../art/art';
-import type { NarrationLine } from './noe';
+import {
+  almostLine,
+  makeVoice,
+  showLine,
+  type NarrationLine,
+  type QuizOption,
+  type QuizQuestion,
+} from './episode.ts';
 
-export interface QuizOption {
-  id: string;
-  art: ArtName;
-  /** Falado e usado como nome acessível. */
-  say: string;
-}
-
-export interface QuizQuestion {
-  id: string;
-  /** Índice da fase (0 a 5). */
-  phase: number;
-  reference: string;
-  prompt: string;
-  /** Cenário onde as figuras aparecem. */
-  backdrop: 'campo' | 'ceu' | 'chuva';
-  options: QuizOption[];
-  /** Uma resposta só, ou a sequência em que as figuras devem ser tocadas. */
-  answer: string[];
-  right: string;
-}
+export { almostLine, showLine, type QuizOption, type QuizQuestion };
 
 const option = (id: string, art: ArtName, say: string): QuizOption => ({
   id,
@@ -194,18 +182,8 @@ export const quiz: QuizQuestion[] = [
 export const questionsOf = (phase: number) =>
   quiz.filter((item) => item.phase === phase);
 
-const line = (id: string, text: string): NarrationLine => ({
-  id,
-  text,
-  kind: 'narration',
-});
-
-export const promptLine = (q: QuizQuestion) => line(`quiz-${q.id}`, q.prompt);
-export const rightLine = (q: QuizQuestion) =>
-  line(`quiz-${q.id}-certo`, q.right);
-export const optionLine = (o: QuizOption) => line(`quiz-op-${o.id}`, o.say);
-export const almostLine = line('quiz-quase', 'Quase! Tente de novo.');
-export const showLine = line('quiz-olhe', 'Olhe! É este aqui. Toque nele.');
+const voice = makeVoice();
+export const { promptLine, rightLine, optionLine } = voice;
 
 /** Todos os trechos dos desafios, sem repetir as figuras. */
 export function quizLines(): NarrationLine[] {

@@ -11,7 +11,7 @@ import {
   type Animal,
 } from '../art';
 import type { MemberName } from '../../../art/art';
-import { NoeBase } from '../base';
+import { SceneBase } from '../base';
 
 type Body = Phaser.GameObjects.Container;
 type Point = { x: number; y: number };
@@ -31,7 +31,7 @@ const SIZE = 0.82;
 const DOOR = { x: 780, y: 360 };
 const RAMP = { x: 715, y: 455 };
 
-export class MapScene extends NoeBase {
+export class MapScene extends SceneBase {
   private noah!: Body;
   private goal?: Point;
   private arrive?: () => void;

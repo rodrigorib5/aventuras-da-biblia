@@ -1,16 +1,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  celebrationLine,
-  celebrations,
   cueLine,
-  gifts,
   levelMap,
-  noeStory,
-  phaseLine,
+  type Episode,
   type Gift,
   type NarrationLine,
-} from '../../content/noe';
-import { fitLayout, LANDSCAPE, PORTRAIT, pathData, pointAt } from './levelPath';
+} from '../../content/episode';
+import { fitLayout, LAYOUTS, pathData, pointAt } from './levelPath';
 import { AdultIcon, BackIcon, CheckIcon, LockIcon } from '../../ui/icons';
 import { IconButton } from '../../ui/TopBar';
 import { SoundToggle } from './SoundToggle';
@@ -18,6 +14,7 @@ import { Sprite } from './mapArt';
 import { Art } from '../../ui/Art';
 import { ContinueButton, EpisodeBar, Lines, SilentHint } from './parts';
 import { handDue } from './handDue';
+import { PHASES } from '../../services/progressService';
 import { openGifts, phaseState } from '../../services/rewards';
 import { useNarration } from './useNarration';
 import { AdultGate } from '../parents/AdultGate';
@@ -25,6 +22,7 @@ import { ConfirmAction } from '../../ui/ConfirmAction';
 import { useBackLevel } from '../../ui/useBackLevel';
 
 interface LevelMapProps {
+  episode: Episode;
   completed: number;
   /** Índice da fase que acabou de ser concluída. */
   finished?: number;
@@ -39,10 +37,7 @@ interface LevelMapProps {
 
 const wide = '(orientation: landscape)';
 
-/** O mapa mostra só os presentes das fases, um em cada ponta do caminho. */
-const trailGifts = gifts.filter((gift) => gift.afterPhase !== undefined);
-
-function useLayout() {
+function useLayout(phases: number) {
   const landscape = useSyncExternalStore(
     (notify) => {
       const query = matchMedia(wide);
@@ -51,10 +46,12 @@ function useLayout() {
     },
     () => matchMedia(wide).matches,
   );
-  return landscape ? LANDSCAPE : PORTRAIT;
+  const layouts = LAYOUTS[phases];
+  return landscape ? layouts.landscape : layouts.portrait;
 }
 
 export function LevelMap({
+  episode,
   completed,
   finished,
   newGift,
@@ -63,7 +60,12 @@ export function LevelMap({
   onPlay,
   onRestart,
 }: LevelMapProps) {
-  const base = useLayout();
+  const { story, look, gifts, celebrations, phaseLine, celebrationLine } =
+    episode;
+  const total = PHASES[episode.id];
+  // O mapa mostra só os presentes das fases, um em cada ponta do caminho.
+  const trailGifts = gifts.filter((gift) => gift.afterPhase !== undefined);
+  const base = useLayout(total);
   const areaRef = useRef<HTMLDivElement>(null);
   const [ratio, setRatio] = useState(base.width / base.height);
   const layout = fitLayout(base, ratio);
@@ -76,9 +78,9 @@ export function LevelMap({
     observer.observe(areaRef.current!);
     return () => observer.disconnect();
   }, []);
-  const last = noeStory.scenes.length - 1;
+  const last = story.scenes.length - 1;
   const current = Math.min(completed, last);
-  // Onde Noé está no caminho (0 = primeira fase).
+  // Onde o personagem está no caminho (0 = primeira fase).
   const [at, setAt] = useState(finished ?? current);
   const [walking, setWalking] = useState(false);
   const atRef = useRef(at);
@@ -103,7 +105,7 @@ export function LevelMap({
   function walk(target: number, done?: () => void) {
     cancelAnimationFrame(frame.current);
     const from = atRef.current;
-    // Noé anda mesmo com "reduzir movimento": é o que a criança acompanha.
+    // Ele anda mesmo com "reduzir movimento": é o que a criança acompanha.
     const duration = Math.abs(target - from) * 800;
     let start: number | undefined;
     setWalking(duration > 0);
@@ -136,7 +138,7 @@ export function LevelMap({
 
   const dialog = party !== undefined || shownGift !== undefined;
 
-  /** Fecha o cartão; depois de uma fase, Noé anda até o lugar que se abriu. */
+  /** Fecha o cartão; depois de uma fase, o personagem anda até o lugar que se abriu. */
   function proceed() {
     onProceed();
     setParty(undefined);
@@ -162,7 +164,7 @@ export function LevelMap({
     const name = new Promise<void>((resolve) => {
       timer.current = setTimeout(resolve, 2000);
     });
-    // Abre quando Noé chega e o nome da fase já foi dito.
+    // Abre quando ele chega e o nome da fase já foi dito.
     walk(index, () => void name.then(() => onPlay(index)));
   }
 
@@ -179,7 +181,8 @@ export function LevelMap({
       {/* inert: com o cartão aberto, só ele recebe toques e o teclado. */}
       <EpisodeBar
         inert={dialog}
-        title="Noé e a arca"
+        story={episode.id}
+        title={story.title}
         start={
           <IconButton label="Início" onClick={onExit}>
             <BackIcon />
@@ -252,15 +255,15 @@ export function LevelMap({
               strokeDasharray="0 20"
             />
             <Sprite
-              name="arca"
-              x={layout.points[6][0]}
-              y={Math.max(layout.points[6][1], 106)}
-              size={136}
+              name={look.goal.art}
+              x={layout.points[total][0]}
+              y={Math.max(layout.points[total][1], 106)}
+              size={look.goal.size}
               ay={0.75}
             />
           </svg>
 
-          {noeStory.scenes.map((scene, i) => {
+          {story.scenes.map((scene, i) => {
             const state = phaseState(i, completed);
             const note = {
               locked: 'fechada',
@@ -295,9 +298,10 @@ export function LevelMap({
           })}
 
           {trailGifts.map((gift, i) => {
-            const open = openGifts({ completed, activities: [] }).includes(
-              gift,
-            );
+            const open = openGifts(gifts, {
+              completed,
+              activities: [],
+            }).includes(gift);
             return (
               <button
                 key={gift.id}
@@ -324,9 +328,9 @@ export function LevelMap({
             aria-hidden="true"
           >
             <g transform={`translate(${x} ${y - 22 + bob})`}>
-              {/* Parado, Noé dá pulinhos; o CSS respeita "reduzir movimento". */}
+              {/* Parado, dá pulinhos; o CSS respeita "reduzir movimento". */}
               <g className={walking ? undefined : 'level-idle'}>
-                <Sprite name="noe" x={0} y={0} size={82} ay={0.95} />
+                <Sprite name={look.walker} x={0} y={0} size={82} ay={0.95} />
               </g>
             </g>
           </svg>
@@ -354,10 +358,9 @@ export function LevelMap({
             <AdultGate>
               <h2>Para o adulto</h2>
               <p className="noe-reference">
-                {noeStory.biblicalReferences.join(', ')} ·{' '}
-                {noeStory.theologicalTheme}
+                {story.biblicalReferences.join(', ')} · {story.theologicalTheme}
               </p>
-              {noeStory.parentNotes.map((note) => (
+              {story.parentNotes.map((note) => (
                 <p key={note}>{note}</p>
               ))}
               <ConfirmAction
@@ -386,30 +389,13 @@ export function LevelMap({
             aria-label={shownGift ? shownGift.name : 'Fase concluída'}
           >
             {shownGift ? (
-              <Art
-                className="level-prize"
-                name={shownGift.id === 'arco' ? 'arcoiris' : 'folha'}
-              />
+              <Art className="level-prize" name={look.gifts[shownGift.id]} />
             ) : (
               <>
                 <p className="level-title" aria-hidden="true">
                   Fase {party! + 1} ✓
                 </p>
-                <Art
-                  className="level-prize"
-                  name={
-                    (
-                      [
-                        'noe',
-                        'madeira',
-                        'arca',
-                        'nuvem',
-                        'pombaFolha',
-                        'arcoiris',
-                      ] as const
-                    )[party!]
-                  }
-                />
+                <Art className="level-prize" name={look.parties[party!]} />
               </>
             )}
             <div aria-live="polite">

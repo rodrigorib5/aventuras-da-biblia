@@ -1,11 +1,12 @@
 import * as Phaser from 'phaser';
+import type { StoryId } from '../../../content/episode';
 import type { NoeSceneId } from '../../../content/noe';
 import type { EmitGameEvent } from '../../gameEvents';
 import { art, ark, cloud, dove, person, sky } from '../art';
-import { NoeBase } from '../base';
+import { SceneBase } from '../base';
 import { MapScene } from './map';
 
-class GodSawScene extends NoeBase {
+class GodSawScene extends SceneBase {
   draw(): void {
     sky(this, 0x7f93b5, 0xd5dcea);
     cloud(this, 220, 140, 0x6b7ea2, 1.4);
@@ -22,7 +23,7 @@ class GodSawScene extends NoeBase {
   }
 }
 
-class ArkScene extends NoeBase {
+class ArkScene extends SceneBase {
   draw(): void {
     sky(this, 0x9bdcff, 0xdff3ff);
     cloud(this, 170, 110);
@@ -59,7 +60,7 @@ class ArkScene extends NoeBase {
   }
 }
 
-class FloodScene extends NoeBase {
+class FloodScene extends SceneBase {
   draw(): void {
     sky(this, 0x5f7396, 0x9db0cc);
     cloud(this, 180, 100, 0x46587c, 1.6);
@@ -97,7 +98,7 @@ class FloodScene extends NoeBase {
   }
 }
 
-class DoveScene extends NoeBase {
+class DoveScene extends SceneBase {
   draw(): void {
     sky(this, 0x9bdcff, 0xeaf8ff);
     cloud(this, 860, 120);
@@ -150,7 +151,7 @@ class DoveScene extends NoeBase {
   }
 }
 
-class CovenantScene extends NoeBase {
+class CovenantScene extends SceneBase {
   draw(): void {
     sky(this, 0x9bdcff, 0xfff4df);
     const bow = art(
@@ -196,7 +197,7 @@ class CovenantScene extends NoeBase {
 
 export const SCENES: Record<
   NoeSceneId,
-  new (id: NoeSceneId, emit: EmitGameEvent) => Phaser.Scene
+  new (id: string, story: StoryId, emit: EmitGameEvent) => Phaser.Scene
 > = {
   'deus-viu': GodSawScene,
   arca: ArkScene,

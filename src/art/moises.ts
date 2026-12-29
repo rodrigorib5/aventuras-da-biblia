@@ -1,0 +1,79 @@
+/**
+ * Desenhos originais de "Moisés e o êxodo", no estilo dos demais: grade de
+ * 100 x 100, sem contorno pesado. A aparência é ilustrativa, e Deus nunca é
+ * desenhado.
+ */
+import { person } from './person';
+
+const ROUND = 'stroke-linecap="round" stroke-linejoin="round"';
+
+/** Moisés adulto: barba e cabelo escuros e o cajado curvo de pastor. */
+const moises = `${person({
+  robe: '#1f7a8c',
+  trim: '#f2e2b3',
+  hair: '#33211a',
+  skin: '#c98e5e',
+  style: 'short',
+})}<path d="M40 52L60 92" stroke="#f2e2b3" stroke-width="6"/><path d="M33 31Q33 55 50 58Q67 55 67 31Q61 41 50 39Q39 41 33 31Z" fill="#33211a"/><path d="M45 42Q50 46 55 42" fill="none" stroke="#f2c9a4" stroke-width="2.5" stroke-linecap="round"/><path d="M84 94V30q0-9 7-9q6 0 6 7" fill="none" stroke="#7d4520" stroke-width="5" stroke-linecap="round"/>`;
+
+const joquebede = person({
+  robe: '#a4533a',
+  trim: '#f6d9a8',
+  hair: '#2b1d16',
+  skin: '#c98e5e',
+  style: 'scarf',
+});
+
+/** A irmã é criança: a mesma figura, menor, com os pés no mesmo chão. */
+const miria = `<g transform="translate(14 25.8) scale(.72)">${person({
+  robe: '#e0a02e',
+  trim: '#1c9ca8',
+  hair: '#2b1d16',
+  skin: '#c98e5e',
+  style: 'braid',
+})}</g>`;
+
+const filhaFarao = `${person({
+  robe: '#f6f1e3',
+  trim: '#e8b100',
+  hair: '#161018',
+  skin: '#b47b52',
+  style: 'long',
+})}<path d="M32 21Q50 14 68 21" fill="none" stroke="#e8b100" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="16" r="4" fill="#1c9ca8"/><path d="M36 53Q50 66 64 53" fill="none" stroke="#e8b100" stroke-width="6" stroke-linecap="round"/><path d="M41 56Q50 63 59 56" fill="none" stroke="#1c9ca8" stroke-width="3" stroke-linecap="round"/>`;
+
+const weave = `<path d="M14 56H86L76 88Q50 94 24 88Z" fill="#c9924f" stroke="#7d4520" stroke-width="4" ${ROUND}/><path d="M18 68H82M21 79H79M32 58L37 90M50 58V92M68 58L63 90" fill="none" stroke="#7d4520" stroke-width="3"/>`;
+
+/** O cesto vazio, escuro por dentro: passado com betume (Êxodo 2.3). */
+const cesto = `<ellipse cx="50" cy="56" rx="37" ry="12" fill="#3a2a20" stroke="#7d4520" stroke-width="4"/>${weave}`;
+
+const cestoBebe = `<ellipse cx="50" cy="56" rx="37" ry="12" fill="#3a2a20" stroke="#7d4520" stroke-width="4"/><path d="M26 58Q32 38 56 42Q76 44 76 58Z" fill="#f6f1e3" stroke="#c9bfa4" stroke-width="2"/><circle cx="38" cy="42" r="14" fill="#d9a273"/><path d="M34 29q6-4 9 2" fill="none" stroke="#33211a" stroke-width="3" stroke-linecap="round"/><path d="M31 41q3 3 6 0M42 41q3 3 6 0" fill="none" stroke="#2b1d1a" stroke-width="2" stroke-linecap="round"/><path d="M36 49q3 2 6 0" fill="none" stroke="#2b1d1a" stroke-width="2" stroke-linecap="round"/>${weave}`;
+
+const reed = (x: number, top: number, lean: number) =>
+  `<path d="M${x} 96Q${x + lean / 3} 60 ${x + lean} ${top}" fill="none" stroke="#2f8a47" stroke-width="5" stroke-linecap="round"/>`;
+const cattail = (x: number, y: number) =>
+  `<rect x="${x - 4}" y="${y}" width="8" height="20" rx="4" fill="#8a5a33"/>`;
+
+const juncos = `${reed(24, 24, -8)}${reed(40, 10, -2)}${reed(58, 18, 4)}${reed(74, 30, 9)}${reed(32, 48, -18)}${reed(66, 52, 20)}${cattail(16, 24)}${cattail(38, 10)}${cattail(62, 18)}${cattail(83, 30)}`;
+
+const palmeira = `<ellipse cx="50" cy="94" rx="24" ry="4" fill="#0b3d1a" opacity=".22"/><path d="M46 94Q44 62 54 34" fill="none" stroke="#9a6a3a" stroke-width="10" stroke-linecap="round"/><path d="M45 78h9M46 64h9M48 50h9" stroke="#7a4a2a" stroke-width="3"/><g fill="#2f9e44"><path d="M54 34Q30 14 8 34Q34 28 54 34Z"/><path d="M54 34Q78 10 96 32Q72 27 54 34Z"/><path d="M54 34Q36 36 24 58Q44 40 54 34Z"/><path d="M54 34Q76 36 84 58Q68 40 54 34Z"/><path d="M54 34Q40 8 54 4Q62 16 54 34Z"/></g><circle cx="50" cy="38" r="5" fill="#a8622f"/><circle cx="60" cy="38" r="5" fill="#a8622f"/>`;
+
+const piramide = `<ellipse cx="50" cy="88" rx="47" ry="5" fill="#7a5a20" opacity=".25"/><path d="M50 14L94 86H6Z" fill="#e6c069"/><path d="M50 14L94 86H62Z" fill="#c99d48"/><path d="M28 50H65M17 68H69" stroke="#b9893a" stroke-width="2.5"/>`;
+
+const jarro = `<path d="M38 20H62L58 34Q82 46 80 66Q76 92 50 92Q24 92 20 66Q18 46 42 34Z" fill="#c46a3c" stroke="#7d3a1c" stroke-width="4" ${ROUND}/><path d="M38 20H62" stroke="#7d3a1c" stroke-width="7" stroke-linecap="round"/><path d="M39 30Q22 26 24 46M61 30Q78 26 76 46" fill="none" stroke="#7d3a1c" stroke-width="5" stroke-linecap="round"/><path d="M26 62H74" stroke="#f2d3a0" stroke-width="5"/>`;
+
+/** O mar aberto: um caminho seco entre duas paredes de água. */
+const mar = `<path d="M36 34H64L82 94H18Z" fill="#e6cf9a"/><path d="M2 22Q14 10 24 20Q32 12 40 32L22 94H2Z" fill="#2b86d9"/><path d="M98 22Q86 10 76 20Q68 12 60 32L78 94H98Z" fill="#2b86d9"/><path d="M8 34Q16 30 22 36M6 54Q15 50 24 56M6 74Q12 70 20 76M92 34Q84 30 78 36M94 54Q85 50 76 56M94 74Q88 70 80 76" fill="none" stroke="#c9ecff" stroke-width="4" stroke-linecap="round"/><path d="M42 50h6M54 64h7M40 78h8" stroke="#c4a86c" stroke-width="3" stroke-linecap="round"/>`;
+
+export const MOISES_ART = {
+  moises,
+  joquebede,
+  miria,
+  filhaFarao,
+  cesto,
+  cestoBebe,
+  juncos,
+  palmeira,
+  piramide,
+  jarro,
+  mar,
+};

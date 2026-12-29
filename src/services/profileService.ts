@@ -1,4 +1,4 @@
-import { activitiesKey, progressKey } from './progressService.ts';
+import { storyKeys } from './progressService.ts';
 
 export const AVATAR_IDS = [
   'sheep',
@@ -78,15 +78,14 @@ export async function updateProfile(
 }
 
 /**
- * O perfil, o progresso e as atividades dele e, se era o ativo, a escolha: tudo
- * ou nada.
+ * O perfil, o progresso e as atividades dele em todas as histórias e, se era o
+ * ativo, a escolha: tudo ou nada.
  */
 export async function deleteProfile(id: string): Promise<void> {
   const db = await openDb();
   await db.transaction('rw', db.profiles, db.settings, async () => {
     await db.profiles.delete(id);
-    await db.settings.delete(progressKey(id));
-    await db.settings.delete(activitiesKey(id));
+    await db.settings.bulkDelete(storyKeys(id));
     const active = await db.settings.get(ACTIVE);
     if (active?.value === id) await db.settings.delete(ACTIVE);
   });

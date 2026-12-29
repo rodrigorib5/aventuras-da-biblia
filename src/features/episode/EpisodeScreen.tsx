@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  celebrations,
-  cueLine,
-  introLines,
-  noeStory,
-  tapLines,
-  type Gift,
-} from '../../content/noe';
-import { questionsOf } from '../../content/noe-quiz';
+import { cueLine, type Gift, type StoryId } from '../../content/episode';
+import { episodes } from '../../content/episodes';
 import { MemoryView } from './MemoryView';
 import { PuzzleView } from './PuzzleView';
 import { QuizView } from './QuizView';
@@ -19,12 +12,12 @@ import { GatherView } from './GatherView';
 import { LevelMap } from './LevelMap';
 import type { GameCommand } from '../../game/gameEvents';
 import {
-  loadNoeActivities,
-  loadNoeProgress,
-  restartNoeProgress,
-  saveNoeActivity,
-  saveNoeProgress,
-  startNoe,
+  loadActivities,
+  loadProgress,
+  restartProgress,
+  saveActivity,
+  saveProgress,
+  startStory,
 } from '../../services/progressService';
 import { newGifts } from '../../services/rewards';
 import { useProfileStore } from '../../stores/profileStore';
@@ -42,7 +35,16 @@ import { IconButton } from '../../ui/TopBar';
 import { BackIcon } from '../../ui/icons';
 import { useBackLevel } from '../../ui/useBackLevel';
 
-export function EpisodeScreen({ onExit }: { onExit: () => void }) {
+export function EpisodeScreen({
+  story,
+  onExit,
+}: {
+  story: StoryId;
+  onExit: () => void;
+}) {
+  const episode = episodes[story];
+  const { celebrations, gifts } = episode;
+  const { scenes } = episode.story;
   const storage = useProfileStore((state) => state.storage);
   const profileId = useProfileStore((state) => state.activeProfileId);
   const [completed, setCompleted] = useState<number>();
@@ -62,8 +64,8 @@ export function EpisodeScreen({ onExit }: { onExit: () => void }) {
     let cancelled = false;
     // O som também: com a narração desligada, o mapa não começa a falar.
     void Promise.all([
-      loadNoeProgress(profileId),
-      loadNoeActivities(profileId),
+      loadProgress(story, profileId),
+      loadActivities(story, profileId),
       initSound(),
     ]).then(([value, done]) => {
       if (cancelled) return;
@@ -73,7 +75,7 @@ export function EpisodeScreen({ onExit }: { onExit: () => void }) {
     return () => {
       cancelled = true;
     };
-  }, [storage, profileId]);
+  }, [story, storage, profileId]);
 
   // Silêncio nas partes sobre o juízo: cena, desafio e cartão (§4.1).
   const part = asking ?? building ?? phase ?? finished;
@@ -82,12 +84,11 @@ export function EpisodeScreen({ onExit }: { onExit: () => void }) {
 
   function save(value: number) {
     setCompleted(value);
-    void saveNoeProgress(profileId, value);
+    void saveProgress(story, profileId, value);
   }
 
-  const scene = phase === undefined ? undefined : noeStory.scenes[phase];
-  const game =
-    building === undefined ? undefined : noeStory.scenes[building].game;
+  const scene = phase === undefined ? undefined : scenes[phase];
+  const game = building === undefined ? undefined : scenes[building].game;
   const View = scene?.map ? GatherView : SceneView;
   const Game = game?.type === 'memory' ? MemoryView : PuzzleView;
 
@@ -117,7 +118,8 @@ export function EpisodeScreen({ onExit }: { onExit: () => void }) {
       {completed === undefined ? (
         <>
           <EpisodeBar
-            title="Noé e a arca"
+            story={story}
+            title={episode.story.title}
             start={
               <IconButton label="Início" onClick={onExit}>
                 <BackIcon />
@@ -129,16 +131,18 @@ export function EpisodeScreen({ onExit }: { onExit: () => void }) {
       ) : game ? (
         <Game
           key={building}
+          episode={episode}
           game={game}
           gift={
             newGifts(
+              gifts,
               { completed, activities },
               { completed, activities: [...activities, game.id] },
             )[0]
           }
           onComplete={() => {
             setActivities([...activities, game.id]);
-            void saveNoeActivity(profileId, game.id);
+            void saveActivity(story, profileId, game.id);
           }}
           onDone={() => {
             setAsking(building);
@@ -149,7 +153,8 @@ export function EpisodeScreen({ onExit }: { onExit: () => void }) {
       ) : asking !== undefined ? (
         <QuizView
           key={asking}
-          questions={questionsOf(asking)}
+          episode={episode}
+          questions={episode.questionsOf(asking)}
           sober={celebrations[asking].sober}
           onDone={leaveQuiz}
         />
@@ -157,13 +162,15 @@ export function EpisodeScreen({ onExit }: { onExit: () => void }) {
         // A key zera o progresso e o desenho a cada fase.
         <View
           key={scene.id}
+          story={story}
           scene={scene}
-          position={`${phase! + 1} de ${noeStory.scenes.length}`}
+          position={`${phase! + 1} de ${scenes.length}`}
           onMap={leaveScene}
           onFinish={() => {
             const next = Math.max(completed, phase! + 1);
             setEarned(
               newGifts(
+                gifts,
                 { completed, activities },
                 { completed: next, activities },
               )[0],
@@ -176,13 +183,14 @@ export function EpisodeScreen({ onExit }: { onExit: () => void }) {
         />
       ) : (
         <LevelMap
+          episode={episode}
           completed={completed}
           finished={finished}
           newGift={finished === undefined ? undefined : earned}
           onExit={onExit}
           onProceed={() => setFinished(undefined)}
           onPlay={(index) => {
-            void startNoe(profileId);
+            void startStory(story, profileId);
             setFinished(undefined);
             setPhase(index);
           }}
@@ -190,7 +198,7 @@ export function EpisodeScreen({ onExit }: { onExit: () => void }) {
             setFinished(undefined);
             setCompleted(0);
             setActivities([]);
-            void restartNoeProgress(profileId);
+            void restartProgress(story, profileId);
           }}
         />
       )}
@@ -198,7 +206,14 @@ export function EpisodeScreen({ onExit }: { onExit: () => void }) {
   );
 }
 
-function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
+function SceneView({
+  story,
+  scene,
+  position,
+  onMap,
+  onFinish,
+}: SceneViewProps) {
+  const { introLines, tapLines } = episodes[story];
   const [found, setFound] = useState<string[]>([]);
   const foundRef = useRef<string[]>([]);
   const narration = useNarration();
@@ -215,7 +230,7 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
   const latest = activity?.hotspots.find((spot) => spot.id === found.at(-1));
   const lines = useMemo(
     () => (latest ? tapLines(scene, latest, complete) : introLines(scene)),
-    [scene, latest, complete],
+    [scene, latest, complete, introLines, tapLines],
   );
   const panelRef = useFitText<HTMLElement>(`${lines.map((l) => l.id)}${ready}`);
   // Com o botão liberado, a fala termina dizendo onde tocar.
@@ -227,7 +242,7 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
   // Ao trocar de cena este componente sai, e useNarration para o áudio.
   useEffect(() => {
     aloud(introLines(scene), !scene.activity);
-  }, [scene, aloud]);
+  }, [scene, aloud, introLines]);
 
   const tap = useCallback(
     (id: string) => {
@@ -238,7 +253,7 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
       const finished = foundRef.current.length === activity!.hotspots.length;
       aloud(tapLines(scene, spot, finished), finished);
     },
-    [scene, activity, aloud],
+    [scene, activity, aloud, tapLines],
   );
 
   function help() {
@@ -252,6 +267,7 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
   return (
     <>
       <SceneHeader
+        story={story}
         title={scene.title}
         onMap={onMap}
         {...narration}
@@ -259,6 +275,7 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
       />
       <div className="noe-body">
         <SceneStage
+          story={story}
           scene={scene}
           onTap={tap}
           onReady={onReady}

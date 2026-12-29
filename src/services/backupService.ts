@@ -11,7 +11,7 @@ import {
   type Profile,
 } from './profileService.ts';
 import {
-  NOE_PHASES,
+  PHASES,
   activitiesKey,
   parseActivities,
   parseProgress,
@@ -92,7 +92,7 @@ function noeRecord(value: unknown): NoeRecord {
   });
   check(new Set(done).size === done.length);
   return {
-    progress: progress === null ? null : integer(progress, NOE_PHASES),
+    progress: progress === null ? null : integer(progress, PHASES.noe),
     activities: done,
   };
 }
@@ -218,10 +218,10 @@ export async function readDeviceBackup(): Promise<string> {
   const stored = new Map(settings.map(({ key, value }) => [key, value]));
 
   const record = (id: string | null): NoeRecord => {
-    const progress = stored.get(progressKey(id));
+    const progress = stored.get(progressKey('noe', id));
     return {
-      progress: progress === undefined ? null : parseProgress(progress),
-      activities: parseActivities(stored.get(activitiesKey(id))).filter(
+      progress: progress === undefined ? null : parseProgress('noe', progress),
+      activities: parseActivities(stored.get(activitiesKey('noe', id))).filter(
         (activity) => ACTIVITY_IDS.includes(activity),
       ),
     };
@@ -267,11 +267,14 @@ export async function replaceAllData(backup: Backup): Promise<void> {
   ];
   for (const [id, { progress, activities }] of noe) {
     if (progress !== null) {
-      records.push({ key: progressKey(id), value: String(progress) });
+      records.push({
+        key: progressKey('noe', id),
+        value: String(progress),
+      });
     }
     if (activities.length > 0) {
       records.push({
-        key: activitiesKey(id),
+        key: activitiesKey('noe', id),
         value: JSON.stringify(activities),
       });
     }

@@ -1,17 +1,14 @@
 /** Achar os pares de animais que saíram da arca. */
 import { useEffect, useState } from 'react';
+import { cardLine, cardNames, type CardId } from '../../content/noe';
 import {
-  cardLine,
-  cardNames,
+  almostLine,
   cueLine,
-  gameDone,
-  gameIntro,
-  gameRight,
-  type CardId,
+  showLine,
+  type Episode,
+  type Game,
   type Gift,
-  type NoeGame,
-} from '../../content/noe';
-import { almostLine, showLine } from '../../content/noe-quiz';
+} from '../../content/episode';
 import { Art } from '../../ui/Art';
 import { CheckIcon } from '../../ui/icons';
 import { ActivityFrame } from './ActivityFrame';
@@ -32,13 +29,15 @@ import { useNarration } from './useNarration';
 const SHOWN_MS = 1500;
 
 export function MemoryView({
+  episode,
   game,
   gift,
   onComplete,
   onDone,
   onMap,
 }: {
-  game: NoeGame;
+  episode: Episode;
+  game: Game;
   /** O presente que os pares abririam agora, se ainda não foi ganho. */
   gift?: Gift;
   /** O último par foi achado: é a hora de registrar. */
@@ -47,6 +46,7 @@ export function MemoryView({
   onDone: () => void;
   onMap: () => void;
 }) {
+  const { gameIntro, gameRight, gameDone } = episode;
   const [state, setState] = useState(() => deal(Math.random));
   const [feedback, setFeedback] = useState<MemoryResult | 'hint'>();
   // Registrar muda o que seria novo: vale o presente de quando a tela abriu.
@@ -61,7 +61,7 @@ export function MemoryView({
 
   useEffect(() => {
     play([gameIntro(game)]);
-  }, [game, play]);
+  }, [game, gameIntro, play]);
 
   useEffect(() => {
     if (!mismatch) return;
@@ -105,6 +105,7 @@ export function MemoryView({
 
   return (
     <ActivityFrame
+      story={episode.id}
       title="Achar os pares"
       onMap={onMap}
       narration={narration}

@@ -2,49 +2,45 @@
  * Episódio "Noé e a arca". O estado editorial fica em noe-review.ts, que só um
  * revisor humano muda. Tudo é paráfrase: não há falas bíblicas nem citações.
  */
+import {
+  makeVoice,
+  cueLine,
+  levelMap,
+  collectionLine,
+  type Call,
+  type Character,
+  type DialogueLine as Dialogue,
+  type GatherMap,
+  type Game,
+  type Hotspot,
+  type NarrationLine,
+  type Scene,
+} from './episode.ts';
 import { noeReview } from './noe-review.ts';
+
+export { cueLine, levelMap, collectionLine, type NarrationLine };
 
 export type NoeSceneId =
   'deus-viu' | 'arca' | 'entrada' | 'diluvio' | 'pomba' | 'alianca';
 
-export interface NoeHotspot {
-  id: string;
-  /** Narrado quando a criança toca. */
-  say: string;
-}
+export type NoeHotspot = Hotspot;
 
 /** Fala criada para a brincadeira. Nunca é citação da Bíblia. */
-export interface DialogueLine {
-  characterId: 'noe';
-  kind: 'dramatization';
-  text: string;
-}
+export type DialogueLine = Dialogue & { characterId: 'noe' };
 
-export interface NoeCall {
+export interface NoeCall extends Call {
   id: 'leao' | 'elefante' | 'girafa' | 'ovelha' | 'passaro';
-  label: string;
   noah: DialogueLine;
-  say: string;
 }
 
-export interface NoeMap {
+export interface NoeMap extends GatherMap {
   noah: DialogueLine;
-  instruction: string;
-  family: NoeHotspot[];
-  animalsText: string;
   animalsNoah: DialogueLine;
-  animalsInstruction: string;
   calls: NoeCall[];
-  door: string;
 }
 
-/** Uma brincadeira depois da cena: montar um desenho ou achar os pares. */
-export type NoeGame = {
-  reference: string;
-  instruction: string;
-  right: string;
-  done: string;
-} & ({ id: 'monte-arca'; type: 'puzzle' } | { id: 'pares'; type: 'memory' });
+export type NoeGame = Game &
+  ({ id: 'monte-arca'; type: 'puzzle' } | { id: 'pares'; type: 'memory' });
 
 /** Os animais das cartas de memória, com o nome falado e escrito. */
 export const cardNames = {
@@ -57,30 +53,13 @@ export const cardNames = {
 
 export type CardId = keyof typeof cardNames;
 
-/** Uma pessoa da história, para a criança conhecer. */
-export interface NoeCharacter {
+export interface NoeCharacter extends Character {
   id: 'noe' | 'esposa' | 'sem' | 'cam' | 'jafe' | 'esposas';
-  name: string;
-  /** Lido e narrado. Paráfrase do que as referências dizem. */
-  say: string;
-  references: string[];
 }
 
-export interface NoeScene {
+export interface NoeScene extends Scene {
   id: NoeSceneId;
-  title: string;
-  reference: string;
-  /** Descrição do desenho, para leitores de tela. */
-  picture: string;
-  narratorText: string;
   map?: NoeMap;
-  activity?: {
-    instruction: string;
-    /** 'qualquer': em qualquer ordem. 'sequencia': o mesmo alvo, passo a passo. */
-    order: 'qualquer' | 'sequencia';
-    hotspots: NoeHotspot[];
-    done: string;
-  };
   game?: NoeGame;
 }
 
@@ -404,52 +383,11 @@ export const noeStory = {
   ] satisfies NoeScene[] as NoeScene[],
 };
 
-/** Um trecho narrado: um arquivo em public/audio/noe/<id>.mp3. */
-export interface NarrationLine {
-  id: string;
-  text: string;
-  kind: 'narration' | 'dramatization';
-}
+const voice = makeVoice();
+const { narration, drama } = voice;
 
-const narration = (id: string, text: string): NarrationLine => ({
-  id,
-  text,
-  kind: 'narration',
-});
-
-const drama = (id: string, line: DialogueLine): NarrationLine => ({
-  id,
-  text: line.text,
-  kind: line.kind,
-});
-
-/** O que se ouve e se lê ao abrir a cena. */
-export function introLines(scene: NoeScene): NarrationLine[] {
-  const lines = [narration(`${scene.id}-narracao`, scene.narratorText)];
-  if (scene.activity) {
-    lines.push(narration(`${scene.id}-instrucao`, scene.activity.instruction));
-  }
-  if (scene.map) {
-    lines.push(
-      drama(`${scene.id}-noe`, scene.map.noah),
-      narration(`${scene.id}-instrucao`, scene.map.instruction),
-    );
-  }
-  return lines;
-}
-
-/** Depois de um toque; `complete` acrescenta o fecho da atividade. */
-export function tapLines(
-  scene: NoeScene,
-  hotspot: NoeHotspot,
-  complete: boolean,
-): NarrationLine[] {
-  const lines = [narration(hotspot.id, hotspot.say)];
-  if (complete && scene.activity) {
-    lines.push(narration(`${scene.id}-fim`, scene.activity.done));
-  }
-  return lines;
-}
+export const introLines = voice.introLines;
+export const tapLines = voice.tapLines;
 
 export const memberLine = (member: NoeHotspot) =>
   narration(`familia-${member.id}`, member.say);
@@ -467,45 +405,14 @@ export const callLines = (call: NoeCall): NarrationLine[] => [
 
 export const doorLine = (map: NoeMap) => narration('entrada-porta', map.door);
 
-/**
- * Fecha a narração que antecede um botão de seguir em frente. Só é tocada, não
- * escrita: o desenho da mão a acompanha.
- */
-export const cueLine = narration(
-  'toque-mao',
-  'Agora toque no botão com a mãozinha.',
-);
-
-export const gameIntro = (game: NoeGame) =>
-  narration(`${game.id}-instrucao`, game.instruction);
-export const gameRight = (game: NoeGame) =>
-  narration(`${game.id}-certo`, game.right);
-export const gameDone = (game: NoeGame) =>
-  narration(`${game.id}-fim`, game.done);
+export const gameIntro = voice.gameIntro;
+export const gameRight = voice.gameRight;
+export const gameDone = voice.gameDone;
 export const cardLine = (id: CardId) => narration(`carta-${id}`, cardNames[id]);
-
-/** Textos do mapa de fases. */
-export const levelMap = {
-  instruction: narration(
-    'mapa-instrucao',
-    'Toque em um número para jogar. Cada fase concluída abre o próximo lugar.',
-  ),
-  locked: narration(
-    'mapa-trancada',
-    'Este lugar ainda está fechado. Jogue a fase anterior primeiro.',
-  ),
-  giftLocked: narration(
-    'presente-fechado',
-    'Este presente ainda está fechado.',
-  ),
-};
 
 /** O nome de cada fase, falado no mapa. */
 export const phaseLine = (index: number) =>
-  narration(
-    `fase-${index + 1}`,
-    `Fase ${index + 1}. ${noeStory.scenes[index].title}.`,
-  );
+  voice.phaseLine(index, noeStory.scenes[index].title);
 
 /** `sober`: partes sobre o juízo se concluem sem festa. */
 export const celebrations: { sober: boolean; text: string }[] = [
@@ -524,7 +431,7 @@ export const celebrations: { sober: boolean; text: string }[] = [
 ];
 
 export const celebrationLine = (index: number) =>
-  narration(`festa-${index + 1}`, celebrations[index].text);
+  voice.celebrationLine(index, celebrations[index].text);
 
 /**
  * Lembranças fixas: sempre as mesmas, depois das mesmas fases (`afterPhase`) ou
@@ -575,17 +482,7 @@ export const gifts = [
 
 export type Gift = (typeof gifts)[number];
 
-export const collectionLine = narration(
-  'presentes-instrucao',
-  'Estes são os seus presentes da história. Toque em um deles.',
-);
-
-/** Na coleção, o que ainda está fechado diz onde se abre. */
-export const closedGiftLine = (gift: Gift) =>
-  narration(
-    `presente-fase-${gift.phase}`,
-    `Este presente ainda está fechado. Ele abre na fase ${gift.phase}.`,
-  );
+export const closedGiftLine = voice.closedGiftLine;
 
 /** Ao abrir "Histórias". */
 export const storyLine = narration(
@@ -600,10 +497,7 @@ export const peopleLine = narration(
 );
 
 export const characterLine = (id: string) =>
-  narration(
-    `pessoa-${id}`,
-    noeStory.characters.find((person) => person.id === id)!.say,
-  );
+  voice.characterLine(noeStory.characters.find((person) => person.id === id)!);
 
 /** Todos os trechos, para o gerador de áudio e para os testes. */
 export function allLines(): NarrationLine[] {
