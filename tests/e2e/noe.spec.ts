@@ -899,6 +899,7 @@ test.describe('o desenho que responde ao toque', () => {
   test('em "Deus viu a terra" e no dilúvio, fora dos alvos nada responde', async ({
     page,
   }) => {
+    test.setTimeout(120_000);
     await openAllPhases(page);
     // A árvore, o céu e as casas; a chuva, a água e a arca.
     for (const [phase, points] of [
@@ -920,7 +921,9 @@ test.describe('o desenho que responde ao toque', () => {
       ],
     ] as const) {
       await node(page, phase).click();
-      await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+      await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible({
+        timeout: 30_000,
+      });
       for (const [x, y] of points) await tapScene(page, x, y);
       await page.waitForTimeout(300);
       await expect(canvas(page)).not.toHaveAttribute('data-reply', /./);

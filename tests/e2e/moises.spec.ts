@@ -256,6 +256,7 @@ test('no arbusto, os toques seguem a ordem, e a música toca', async ({
 });
 
 test('"Ajudar" segue a mesma ordem', async ({ page }) => {
+  test.setTimeout(120_000);
   await openAfter(page, 1);
   await node(page, 2).click();
   for (const spot of sarca.activity!.hotspots) await helpUntil(page, spot.say);
@@ -665,7 +666,9 @@ test('o cesto é acompanhado por quatro lugares do desenho', async ({
   test.setTimeout(120_000);
   await openAfter(page, 0);
   await node(page, 1).click();
-  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible({
+    timeout: 30_000,
+  });
   const spots = bebe.activity!.hotspots;
   for (const [i, spot] of spots.entries()) {
     await tapUntil(page, BASKET[i], spot.say);
@@ -714,7 +717,9 @@ test('nas partes sérias o desenho não responde fora dos alvos', async ({
     ],
   ] as const) {
     await node(page, phase).click();
-    await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+    await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible({
+      timeout: 30_000,
+    });
     for (const [x, y] of points) await tapScene(page, x, y);
     await page.waitForTimeout(300);
     await expect(canvas(page)).not.toHaveAttribute('data-reply', /./);

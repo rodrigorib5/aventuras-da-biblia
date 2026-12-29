@@ -7,6 +7,8 @@ import { SceneBase } from '../base';
 import { MapScene } from './map';
 
 class GodSawScene extends SceneBase {
+  protected readonly serious = true;
+
   draw(): void {
     sky(this, 0x7f93b5, 0xd5dcea);
     cloud(this, 220, 140, 0x6b7ea2, 1.4);
@@ -61,6 +63,8 @@ class ArkScene extends SceneBase {
 }
 
 class FloodScene extends SceneBase {
+  protected readonly serious = true;
+
   draw(): void {
     sky(this, 0x5f7396, 0x9db0cc);
     cloud(this, 180, 100, 0x46587c, 1.6);

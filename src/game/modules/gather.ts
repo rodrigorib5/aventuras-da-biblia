@@ -60,7 +60,7 @@ export abstract class GatherScene extends SceneBase {
     const { walker } = this;
     this.leader = this.figure(walker);
 
-    this.add
+    this.floor = this.add
       .zone(512, 470, 1024, 596)
       .setInteractive()
       .on('pointerdown', (pointer: Phaser.Input.Pointer) => {

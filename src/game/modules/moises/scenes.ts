@@ -13,6 +13,8 @@ import { CouncilScene } from './council';
 
 /** O rio calmo, com o cesto entre os juncos. */
 class BabyScene extends SceneBase {
+  protected readonly serious = true;
+
   draw(): void {
     sky(this, 0x9bdcff, 0xfdf1d6);
     cloud(this, 190, 100);
@@ -43,54 +45,64 @@ class BabyScene extends SceneBase {
       [700, 525, 170],
     ])
       art(this, x, y, 'juncos', size, 0.5, 0.96);
+    // As plantas da outra margem, por cima de quem está atrás delas.
+    art(this, 850, 440, 'juncos', 150, 0.5, 0.96).setDepth(1);
+    art(this, 500, 650, 'juncos', 150, 0.5, 0.96).setDepth(6);
 
-    const basket = art(this, 410, 560, 'cestoBebe', 210).setDepth(5);
-    art(this, 300, 660, 'juncos', 150, 0.5, 0.96).setDepth(6);
-    if (!this.calm) {
-      this.tweens.add({
-        targets: basket,
-        angle: 3,
-        duration: 1600,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.InOut',
-      });
-    }
-
-    const arrive = (who: Phaser.GameObjects.Container) => {
-      who.setVisible(true);
-      if (this.calm) return;
-      who.setAlpha(0);
-      this.tweens.add({ targets: who, alpha: 1, duration: 700 });
-    };
-    const mother = person(this, 150, 735, 'joquebede', 1.25).setVisible(false);
-    const sister = person(this, 900, 420, 'miria', 1.1).setVisible(false);
-    const daughter = person(this, 850, 735, 'filhaFarao', 1.35).setVisible(
+    // Primeiro na margem, ao lado da mãe.
+    const basket = art(this, 330, 670, 'cestoBebe', 200).setDepth(7);
+    const mother = person(this, 150, 735, 'joquebede', 1.25);
+    const sister = person(this, 905, 420, 'miria', 1.1).setVisible(false);
+    const daughter = person(this, 875, 735, 'filhaFarao', 1.35).setVisible(
       false,
     );
+    const arrive = (who: Phaser.GameObjects.Container) => {
+      this.slide(who.setVisible(true).setAlpha(0), { alpha: 1 }, 700);
+    };
 
-    let step = 0;
-    const spot = this.hotspot(470, 560, 125, () => {
-      if (step >= 4) return;
-      step += 1;
-      spot.show(false);
-      this.emit({ type: 'HOTSPOT_TAPPED', id: `cesto-${step}` });
-      if (step === 1) arrive(mother);
-      if (step === 2) arrive(sister);
-      if (step === 3) arrive(daughter);
-      // A mãe volta para cuidar dele, junto da filha do faraó.
-      if (step === 4) {
-        if (this.calm) mother.x = 690;
-        else {
-          this.tweens.add({ targets: mother, x: 690, duration: 800 });
-        }
-      }
-      // A cada toque, o cesto desce um pouco o rio.
-      const x = 410 + step * 30;
-      if (this.calm) basket.x = x;
-      else this.tweens.add({ targets: basket, x, duration: 800 });
-      if (step < 4) this.time.delayedCall(800, () => spot.show(true));
-    });
+    this.sequence([
+      {
+        id: 'cesto-1',
+        x: 330,
+        y: 670,
+        radius: 90,
+        // Vai para o meio das plantas, na água, e balança com ela.
+        run: () => {
+          basket.setDepth(5);
+          this.slide(basket, { x: 420, y: 560 }, 800);
+          if (this.calm) return;
+          this.tweens.add({
+            targets: basket,
+            angle: 3,
+            duration: 1600,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.InOut',
+          });
+        },
+      },
+      { id: 'cesto-2', x: 850, y: 370, radius: 90, run: () => arrive(sister) },
+      {
+        id: 'cesto-3',
+        x: 420,
+        y: 555,
+        radius: 100,
+        // Desce o rio até a filha do faraó.
+        run: () => {
+          this.slide(basket, { x: 600, y: 580 }, 1200);
+          arrive(daughter);
+        },
+        wait: 1200,
+      },
+      {
+        id: 'cesto-4',
+        x: 150,
+        y: 620,
+        radius: 95,
+        // A mãe vai até ela para cuidar dele.
+        run: () => this.slide(mother, { x: 725 }, 1200),
+      },
+    ]);
   }
 }
 
@@ -134,54 +146,38 @@ class BushScene extends SceneBase {
     const moses = person(this, 110, 700, 'moises', 1.5).setDepth(5);
     const sandals = art(this, 110, 702, 'sandalias', 80).setDepth(6);
 
-    /** Anda para a direita; com "reduzir movimento", só muda de lugar. */
     const walk = (
       targets: (Phaser.GameObjects.Image | Phaser.GameObjects.Container)[],
       distance: number,
     ) => {
       for (const target of targets) {
-        if (this.calm) target.x += distance;
-        else {
-          this.tweens.add({
-            targets: target,
-            x: target.x + distance,
-            duration: 1600,
-            ease: 'Sine.InOut',
-          });
-        }
+        this.slide(target, { x: target.x + distance }, 1600);
       }
     };
 
     // Um alvo por vez, na ordem em que o texto conta.
-    let step = 0;
-    const steps = [
-      { id: 'ovelhas', x: 340, y: 650, radius: 130, wait: 1700 },
-      { id: 'arbusto', x: 790, y: 500, radius: 140, wait: 800 },
-      { id: 'sandalias', x: 480, y: 700, radius: 85, wait: 0 },
-    ];
-    const spots = steps.map(({ id, x, y, radius, wait }, i) =>
-      this.hotspot(x, y, radius, () => {
-        if (step !== i) return;
-        step += 1;
-        spots[i].show(false);
-        this.emit({ type: 'HOTSPOT_TAPPED', id });
-        if (id === 'ovelhas') {
+    this.sequence([
+      {
+        id: 'ovelhas',
+        x: 340,
+        y: 650,
+        radius: 130,
+        run: () => {
           walk(flock, 280);
           walk([moses, sandals], 370);
-        }
-        // As sandálias saem dos pés e ficam no chão, ao lado dele.
-        if (id === 'sandalias') {
-          const beside = { x: sandals.x + 130, y: 735 };
-          if (this.calm) sandals.setPosition(beside.x, beside.y);
-          else this.tweens.add({ targets: sandals, ...beside, duration: 700 });
-        }
-        // Espera o passo anterior ser visto antes de mostrar o próximo alvo.
-        const next = spots[i + 1];
-        if (next) this.time.delayedCall(wait, () => next.show(true));
-      }),
-    );
-    spots[1].show(false);
-    spots[2].show(false);
+        },
+        wait: 1700,
+      },
+      { id: 'arbusto', x: 790, y: 500, radius: 140, run: () => {} },
+      {
+        id: 'sandalias',
+        x: 480,
+        y: 700,
+        radius: 85,
+        // Saem dos pés e ficam no chão, ao lado dele.
+        run: () => this.slide(sandals, { x: sandals.x + 130, y: 735 }, 700),
+      },
+    ]);
   }
 }
 
@@ -190,6 +186,8 @@ class BushScene extends SceneBase {
  * acende a luz nas três do povo de Israel; nada do que é praga se toca.
  */
 class DarknessScene extends SceneBase {
+  protected readonly serious = true;
+
   draw(): void {
     sky(this, 0x232038, 0x5a5478);
     const g = this.add.graphics();
@@ -228,18 +226,20 @@ class DarknessScene extends SceneBase {
         lit += 1;
         this.emit({ type: 'HOTSPOT_TAPPED', id: `luz-${lit}` });
         // Devagar, sem piscar e sem som.
-        if (this.calm) light.setAlpha(1);
-        else this.tweens.add({ targets: light, alpha: 1, duration: 1500 });
+        this.slide(light, { alpha: 1 }, 1500);
       });
     }
   }
 }
 
 /**
- * A família dentro de casa, pronta para sair. O cordeiro não aparece, nada
- * passa do lado de fora e o desenho não muda quando o fim é contado.
+ * A família dentro de casa: a criança marca a porta e prepara a saída. O
+ * cordeiro não aparece, nada escorre nem passa do lado de fora, e o desenho não
+ * muda quando o fim é contado.
  */
 class PassoverScene extends SceneBase {
+  protected readonly serious = true;
+
   draw(): void {
     const g = this.add.graphics();
     g.fillStyle(0xc99a6b).fillRect(0, 0, 1024, 768);
@@ -252,18 +252,25 @@ class PassoverScene extends SceneBase {
       .fillCircle(225, 150, 4)
       .fillCircle(250, 205, 4)
       .fillCircle(195, 230, 3);
-    // A porta vista por dentro, com o batente marcado.
+    // A porta vista por dentro; o batente ainda sem marca.
     g.fillStyle(0xe0b77e).fillRect(790, 170, 204, 440);
     g.fillStyle(0x7d4520).fillRect(830, 210, 124, 400);
     g.lineStyle(5, 0x5b3215)
       .lineBetween(871, 210, 871, 610)
       .lineBetween(913, 210, 913, 610);
-    g.lineStyle(16, 0x5a1f1a);
-    for (const y of [260, 340, 420]) {
-      g.lineBetween(798, y, 822, y + 14);
-      g.lineBetween(962, y + 14, 986, y);
-    }
-    for (const x of [850, 892, 934]) g.lineBetween(x - 10, 196, x + 10, 184);
+    const marks = [
+      ...[260, 340, 420].flatMap((y) => [
+        [798, y, 822, y + 14],
+        [962, y + 14, 986, y],
+      ]),
+      ...[850, 892, 934].map((x) => [x - 10, 196, x + 10, 184]),
+    ].map(([x1, y1, x2, y2]) =>
+      this.add
+        .graphics()
+        .lineStyle(16, 0x5a1f1a)
+        .lineBetween(x1, y1, x2, y2)
+        .setAlpha(0),
+    );
     art(this, 470, 190, 'luz', 120);
     // A mesa.
     g.fillStyle(0x7d4520).fillRect(575, 540, 20, 90).fillRect(705, 540, 20, 90);
@@ -273,30 +280,56 @@ class PassoverScene extends SceneBase {
     person(this, 260, 700, 'pai', 1.45);
     person(this, 455, 712, 'filho', 1.3);
 
-    const items = [
-      { id: 'pascoa-pao', key: 'pao', x: 650, y: 495, size: 140 },
-      { id: 'pascoa-sandalias', key: 'sandalias', x: 640, y: 695, size: 110 },
-      { id: 'pascoa-cajado', key: 'cajado', x: 480, y: 420, size: 170 },
-    ] as const;
-    // As sandálias vão para os pés do pai, e o cajado para a mão dele.
-    const moves = [{ y: 470 }, { x: 260, y: 695 }, { x: 345, y: 600 }];
-    items.forEach(({ id, key, x, y, size }, i) => {
-      const image = art(this, x, y, key, size).setDepth(5);
-      const spot = this.hotspot(x, y, 90, () => {
-        spot.show(false);
-        this.emit({ type: 'HOTSPOT_TAPPED', id });
-        if (this.calm) {
-          if (i) image.setPosition(moves[i].x, moves[i].y);
-          return;
-        }
-        this.tweens.add({
-          targets: image,
-          ...moves[i],
-          duration: i ? 700 : 200,
-          yoyo: !i,
-        });
-      });
-    });
+    const bread = art(this, 650, 495, 'pao', 140).setDepth(5);
+    const sandals = art(this, 640, 695, 'sandalias', 110).setDepth(5);
+    const staff = art(this, 480, 420, 'cajado', 170).setDepth(5);
+
+    this.sequence([
+      {
+        id: 'pascoa-porta',
+        x: 892,
+        y: 360,
+        radius: 105,
+        // Um traço depois do outro, devagar.
+        run: () =>
+          marks.forEach((mark, i) =>
+            this.time.delayedCall(i * 200, () =>
+              this.slide(mark, { alpha: 1 }, 400),
+            ),
+          ),
+        wait: 1800,
+      },
+      {
+        id: 'pascoa-pao',
+        x: 650,
+        y: 495,
+        radius: 90,
+        run: () => {
+          if (this.calm) return;
+          this.tweens.add({
+            targets: bread,
+            y: 470,
+            duration: 200,
+            yoyo: true,
+          });
+        },
+      },
+      {
+        id: 'pascoa-sandalias',
+        x: 640,
+        y: 695,
+        radius: 90,
+        // Vão para os pés do pai, e o cajado para a mão dele.
+        run: () => this.slide(sandals, { x: 260, y: 695 }, 700),
+      },
+      {
+        id: 'pascoa-cajado',
+        x: 480,
+        y: 420,
+        radius: 90,
+        run: () => this.slide(staff, { x: 345, y: 600 }, 700),
+      },
+    ]);
   }
 }
 

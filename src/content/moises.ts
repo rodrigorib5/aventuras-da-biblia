@@ -151,7 +151,7 @@ export const moisesStory = {
       narratorText:
         'O povo de Israel vivia no Egito. O faraó, o rei de lá, fez o povo trabalhar como escravo. Ele até mandou jogar no rio os bebês meninos. Isso foi muito mau. Mas Deus cuidava do seu povo. Um menino nasceu, e a mãe dele o escondeu por três meses.',
       activity: {
-        instruction: 'Toque no cesto e acompanhe o bebê.',
+        instruction: 'Toque no círculo branco e acompanhe o bebê.',
         order: 'sequencia',
         hotspots: [
           {
@@ -278,12 +278,16 @@ export const moisesStory = {
       picture:
         'Uma família dentro de casa, à noite, com pão na mesa. Todos estão prontos para viajar.',
       narratorText:
-        'Deus avisou que viria a última praga, a mais triste: no Egito, o filho mais velho de cada casa ia morrer. Mas Deus ensinou ao seu povo como ser guardado. Cada família sacrificou um cordeiro sem defeito e marcou a porta com o sangue dele, como Deus mandou.',
+        'Deus avisou que viria a última praga, a mais triste: no Egito, o filho mais velho de cada casa ia morrer. Mas Deus ensinou ao seu povo como ser guardado. Cada família sacrificou um cordeiro sem defeito.',
       activity: {
         instruction:
-          'A família vai sair logo. Toque no pão, nas sandálias e no cajado.',
-        order: 'qualquer',
+          'Toque na porta para marcar. Depois, no pão, nas sandálias e no cajado.',
+        order: 'sequencia',
         hotspots: [
+          {
+            id: 'pascoa-porta',
+            say: 'A família marcou a porta com o sangue do cordeiro, como Deus mandou.',
+          },
           {
             id: 'pascoa-pao',
             say: 'Pão sem fermento! Não dava tempo de esperar a massa crescer.',

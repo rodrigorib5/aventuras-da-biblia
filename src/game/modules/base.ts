@@ -6,10 +6,24 @@ import { art, hill, loadArt } from './art';
 // No quadrado do desenho "mao", de 0 a 1: a ponta do dedo e o meio da mão.
 const TIP = { x: 0.23, y: 0.17 };
 const PALM = { x: 0.66, y: 0.58 };
+// Os desenhos soltos, que balançam quando a criança toca neles.
+const TOYS = [
+  'arvore',
+  'pinheiro',
+  'palmeira',
+  'flor',
+  'pedra',
+  'ovelha',
+  'sol',
+];
 
 export abstract class SceneBase extends Phaser.Scene {
   protected readonly emit: EmitGameEvent;
   protected calm = false;
+  /** Partes sobre o juízo: fora dos alvos, o desenho não responde. */
+  protected readonly serious: boolean = false;
+  /** Área de andar: tocar nela conta como tocar no desenho. */
+  protected floor?: Phaser.GameObjects.Zone;
   private release?: () => void;
   private hand?: Phaser.GameObjects.Image;
   private taps: { visible: boolean; onTap: () => void }[] = [];
@@ -31,6 +45,7 @@ export abstract class SceneBase extends Phaser.Scene {
     this.calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.taps = [];
     this.draw();
+    if (!this.serious) this.input.on('pointerdown', this.reply, this);
     // O botão "Ajudar" do app faz o toque por quem usa o teclado.
     this.game.events.on('command', (command: GameCommand) => {
       if (command.type === 'TAP_NEXT') {
@@ -41,6 +56,74 @@ export abstract class SceneBase extends Phaser.Scene {
   }
 
   protected abstract draw(): void;
+
+  /**
+   * Um alvo por vez, na ordem da história: avisa o app com `id` e chama `run`.
+   * `wait` é quanto esperar (ms) antes de mostrar o próximo alvo.
+   */
+  protected sequence(
+    steps: {
+      id: string;
+      x: number;
+      y: number;
+      radius: number;
+      run: () => void;
+      wait?: number;
+    }[],
+  ): void {
+    const spots = steps.map(({ id, x, y, radius, run, wait = 800 }, i) =>
+      this.hotspot(x, y, radius, () => {
+        spots[i].show(false);
+        this.emit({ type: 'HOTSPOT_TAPPED', id });
+        run();
+        const next = spots[i + 1];
+        if (next) this.time.delayedCall(wait, () => next.show(true));
+      }),
+    );
+    spots.slice(1).forEach((spot) => spot.show(false));
+  }
+
+  /** Leva até `to`; com "reduzir movimento", muda de uma vez. */
+  protected slide(
+    targets: object | object[],
+    to: object,
+    duration: number,
+  ): void {
+    if (this.calm) {
+      for (const target of [targets].flat()) Object.assign(target, to);
+    } else this.tweens.add({ targets, ...to, duration });
+  }
+
+  /**
+   * Fora dos alvos, o desenho responde: um círculo se abre no ponto tocado e o
+   * que estiver solto ali balança. Não avisa o app nem mexe na mão ou na voz.
+   */
+  private reply(
+    { worldX: x, worldY: y }: Phaser.Input.Pointer,
+    over: Phaser.GameObjects.GameObject[],
+  ): void {
+    // Nos alvos, quem responde é o alvo.
+    if (over.some((item) => item !== this.floor)) return;
+    const circle = this.add
+      .circle(x, y, 30)
+      .setStrokeStyle(8, 0xffffff)
+      .setDepth(1800);
+    // Com "reduzir movimento", o círculo fica parado e só some.
+    if (!this.calm) this.slide(circle, { scale: 2.2, alpha: 0 }, 600);
+    this.time.delayedCall(600, () => circle.destroy());
+    // O de cima, se estiver parado.
+    const toy = this.children.list.findLast(
+      (child): child is Phaser.GameObjects.Image =>
+        child instanceof Phaser.GameObjects.Image &&
+        TOYS.includes(child.texture.key) &&
+        !this.tweens.isTweening(child) &&
+        child.getBounds().contains(x, y),
+    );
+    this.game.canvas.dataset.reply = toy?.texture.key ?? 'toque';
+    if (toy && !this.calm) {
+      this.tweens.add({ targets: toy, angle: 9, duration: 160, yoyo: true });
+    }
+  }
 
   /** Alvo redondo e grande, com um anel que chama atenção. */
   protected hotspot(x: number, y: number, radius: number, onTap: () => void) {
