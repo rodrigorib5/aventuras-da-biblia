@@ -5,7 +5,9 @@ export const activeProfile = (page: Page) =>
   page.getByRole('group', { name: 'Perfil escolhido' });
 
 export async function openProfiles(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /^(Criar|Trocar) perfil$/ }).click();
+  await page
+    .getByRole('button', { name: /^(Criar|Trocar|Escolher) perfil$/ })
+    .click();
   await expect(
     page.getByRole('heading', { name: 'Quem vai jogar?' }),
   ).toBeVisible();
@@ -121,5 +123,25 @@ export function writeRecord(
         };
       }),
     [store, record] as const,
+  );
+}
+
+/** Quantos registros há em cada depósito e quais as chaves. */
+export function storedKeys(page: Page, store: Store): Promise<string[]> {
+  return page.evaluate(
+    (name) =>
+      new Promise<string[]>((resolve, reject) => {
+        const open = indexedDB.open('aventuras-da-biblia');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const get = db.transaction(name).objectStore(name).getAllKeys();
+          get.onsuccess = () => {
+            db.close();
+            resolve(get.result.map(String).sort());
+          };
+        };
+      }),
+    store,
   );
 }

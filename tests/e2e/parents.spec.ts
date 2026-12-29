@@ -6,11 +6,13 @@ import {
   questionField,
   readAnswer,
 } from './adult';
+import { passQuiz } from './engine';
 import {
   activeProfile,
   createProfile,
   openProfiles,
   readRecord,
+  storedKeys,
   waitForStored,
   writeRecord,
 } from './profiles';
@@ -280,4 +282,228 @@ test('"Quem vai jogar?" não edita nem remove', async ({ page }) => {
   await expect(
     page.getByRole('button', { name: /Editar|Remover|Apagar/ }),
   ).toHaveCount(0);
+});
+
+const UNCONFIRMED =
+  'O aparelho não confirmou. Feche o app, abra de novo e confira.';
+
+const askRemove = (name: string) =>
+  `Remover ${name}? O perfil e o progresso dele serão apagados deste aparelho. Não dá para desfazer.`;
+
+const ASK_ERASE =
+  'Apagar todos os perfis e todo o progresso deste aparelho? Não dá para desfazer. O app continua instalado.';
+
+/** Os dois de twoProfiles, com progresso também para "Davi" e sem perfil. */
+async function twoWithProgress(page: Page) {
+  const ids = await twoProfiles(page);
+  for (const [profile, value] of [
+    [ids.davi, '2'],
+    ['sem-perfil', '5'],
+  ]) {
+    await writeRecord(page, 'settings', {
+      key: `noeProgress:${profile}`,
+      value,
+    });
+  }
+  return ids;
+}
+
+async function everything(page: Page) {
+  return {
+    profiles: await storedKeys(page, 'profiles'),
+    settings: await storedKeys(page, 'settings'),
+  };
+}
+
+test('o primeiro toque em "Remover" só pergunta', async ({ page }) => {
+  const { ana } = await twoWithProgress(page);
+  const before = await everything(page);
+  await openParents(page);
+
+  const remove = button(page, 'Remover Ana');
+  await remove.click();
+  await expect(page.getByText(askRemove('Ana'))).toBeVisible();
+  await expect(button(page, 'Cancelar')).toBeFocused();
+  await expect(remove).toHaveCount(0);
+  expect(await everything(page)).toEqual(before);
+
+  await button(page, 'Cancelar').click();
+  await expect(remove).toBeFocused();
+  await expect(page.getByText(askRemove('Ana'))).toHaveCount(0);
+  await page.reload();
+  expect(await everything(page)).toEqual(before);
+  expect((await readRecord(page, 'profiles', ana))!.nickname).toBe('Ana');
+});
+
+test('remover o perfil ativo apaga só ele e o progresso dele', async ({
+  page,
+}) => {
+  const { davi } = await twoWithProgress(page);
+  await openProfiles(page);
+  await page.getByRole('button', { name: 'Ana' }).click();
+  await waitForStored(page, 'Ana');
+  const kept = await readRecord(page, 'profiles', davi);
+  await openParents(page);
+
+  await button(page, 'Remover Ana').click();
+  await button(page, 'Sim, remover').click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Perfil removido.' }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Perfis' })).toBeFocused();
+  await expect(button(page, 'Editar Ana')).toHaveCount(0);
+  await expect(button(page, 'Editar Davi')).toBeVisible();
+
+  expect(await everything(page)).toEqual({
+    profiles: [davi],
+    settings: [`noeProgress:${davi}`, 'noeProgress:sem-perfil'].sort(),
+  });
+  expect(await readRecord(page, 'profiles', davi)).toEqual(kept);
+  expect(await readRecord(page, 'settings', `noeProgress:${davi}`)).toEqual({
+    key: `noeProgress:${davi}`,
+    value: '2',
+  });
+
+  await button(page, 'Voltar').click();
+  await expect(button(page, 'Escolher perfil')).toBeVisible();
+  await expect(activeProfile(page)).toHaveCount(0);
+  await page.reload();
+  await expect(button(page, 'Escolher perfil')).toBeVisible();
+});
+
+test('remover um perfil que não é o ativo não troca o ativo', async ({
+  page,
+}) => {
+  const { davi } = await twoWithProgress(page);
+  await openParents(page);
+  await button(page, 'Remover Ana').click();
+  await button(page, 'Sim, remover').click();
+  await expect(button(page, 'Editar Ana')).toHaveCount(0);
+
+  expect(await activeId(page)).toBe(davi);
+  await button(page, 'Voltar').click();
+  await expect(activeProfile(page)).toContainText('Davi');
+});
+
+test('apagar tudo deixa o aparelho vazio e o app abrindo', async ({ page }) => {
+  await twoWithProgress(page);
+  await openParents(page);
+
+  await button(page, 'Apagar todos os dados').click();
+  await expect(page.getByText(ASK_ERASE)).toBeVisible();
+  await expect(button(page, 'Cancelar')).toBeFocused();
+  await button(page, 'Sim, apagar tudo').click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Dados apagados.' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Dados neste aparelho' }),
+  ).toBeFocused();
+  await expect(page.getByText('Nenhum perfil neste aparelho.')).toBeVisible();
+  await expect(button(page, 'Apagar todos os dados')).toBeVisible();
+  expect(await everything(page)).toEqual({ profiles: [], settings: [] });
+
+  await page.reload();
+  await expect(button(page, 'Criar perfil')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText(
+    'Pronto para usar sem internet',
+    { timeout: 60_000 },
+  );
+  await button(page, 'Jogar').click();
+  await expect(
+    page.getByRole('button', { name: /^Fase 1:.*aberta/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /^Fase 2:.*fechada/ }),
+  ).toBeVisible();
+});
+
+test('apagar tudo vale também para o que já estava na memória', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await button(page, 'Jogar').click();
+  await page.getByRole('button', { name: /^Fase 1:/ }).click();
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+  await passQuiz(page, 0);
+  await button(page, 'Continuar').click();
+  await expect(
+    page.getByRole('button', { name: /^Fase 2:.*aberta/ }),
+  ).toBeVisible();
+  await button(page, 'Início').click();
+
+  await openParents(page);
+  await button(page, 'Apagar todos os dados').click();
+  await button(page, 'Sim, apagar tudo').click();
+  await expect(page.getByText('Dados apagados.')).toBeVisible();
+  await button(page, 'Voltar').click();
+
+  await button(page, 'Jogar').click();
+  await expect(
+    page.getByRole('button', { name: /^Fase 2:.*fechada/ }),
+  ).toBeVisible();
+});
+
+test('exclusão que falha: avisa e nada some', async ({ page }) => {
+  const { ana } = await twoWithProgress(page);
+  const before = await everything(page);
+  await openParents(page);
+  await page.evaluate(() => {
+    const broken = () => {
+      throw new DOMException('cheio', 'UnknownError');
+    };
+    IDBObjectStore.prototype.delete = broken;
+    IDBObjectStore.prototype.clear = broken;
+  });
+
+  await button(page, 'Remover Ana').click();
+  await button(page, 'Sim, remover').click();
+  await expect(page.getByRole('alert')).toHaveText(UNCONFIRMED);
+  await expect(button(page, 'Cancelar')).toBeFocused();
+  await button(page, 'Cancelar').click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(button(page, 'Editar Ana')).toBeVisible();
+
+  await button(page, 'Apagar todos os dados').click();
+  await button(page, 'Sim, apagar tudo').click();
+  await expect(page.getByRole('alert')).toHaveText(UNCONFIRMED);
+  await expect(button(page, 'Editar Ana')).toBeVisible();
+  await expect(button(page, 'Editar Davi')).toBeVisible();
+  await expect(page.getByText('Dados apagados.')).toHaveCount(0);
+  expect(await everything(page)).toEqual(before);
+  expect((await readRecord(page, 'profiles', ana))!.nickname).toBe('Ana');
+});
+
+test('aparelho que não responde à exclusão: avisa em vez de fingir', async ({
+  page,
+}) => {
+  await twoWithProgress(page);
+  await openParents(page);
+  // Uma transação que não termina segura a fila, como um aparelho travado.
+  await page.evaluate(
+    () =>
+      new Promise<void>((held) => {
+        const open = indexedDB.open('aventuras-da-biblia');
+        open.onsuccess = () => {
+          const transaction = open.result.transaction(
+            ['profiles', 'settings'],
+            'readwrite',
+          );
+          const wait = () => {
+            held();
+            transaction.objectStore('settings').get('x').onsuccess = wait;
+          };
+          wait();
+        };
+      }),
+  );
+
+  await button(page, 'Remover Ana').click();
+  await button(page, 'Sim, remover').click();
+  await expect(button(page, 'Sim, remover')).toBeDisabled();
+  await expect(button(page, 'Cancelar')).toBeDisabled();
+  await expect(page.getByRole('alert')).toHaveText(UNCONFIRMED, {
+    timeout: 10_000,
+  });
+  await expect(button(page, 'Editar Ana')).toBeVisible();
 });

@@ -101,8 +101,9 @@ test('perfil escolhido que não existe mais vale como nenhum', async ({
   );
   await page.reload();
 
+  // Há perfis, só nenhum escolhido: o botão não manda criar outro.
   await expect(
-    page.getByRole('button', { name: 'Criar perfil' }),
+    page.getByRole('button', { name: 'Escolher perfil' }),
   ).toBeVisible();
   await expect(activeProfile(page)).toHaveCount(0);
   await openProfiles(page);
