@@ -45,9 +45,22 @@ aparelho de duas formas, e nenhuma apaga os perfis:
   novo. A primeira abertura depois de uma publicação ainda mostra a versão
   antiga, enquanto baixa a nova.
 
+A versão nova entra na abertura seguinte à que **terminou de baixá-la**. Por
+isso ela pode aparecer só na segunda ou na terceira abertura; deixar o app
+aberto uns 30 segundos, com internet, ajuda.
+
 Nada recarrega sozinho: o aviso só existe na Área dos responsáveis, e uma outra
 aba com o jogo aberto continua como está. O app procura versão nova ao abrir
 essa área e quando volta a ficar visível.
+
+## Voltar do aparelho
+
+O botão ou gesto de voltar faz o mesmo que o botão de voltar da tela: fecha o
+cartão ou o painel, sai da fase para o mapa e da tela para o início. Só na tela
+inicial ele sai do app ([useBackLevel.ts](src/ui/useBackLevel.ts)).
+
+O que muda de um navegador ou aparelho para outro, e o que ainda não foi
+conferido, está em [docs/navegadores.md](docs/navegadores.md).
 
 ## Diagnóstico
 
@@ -287,14 +300,15 @@ npm ci
 
 ## Comandos
 
-| Comando              | O que faz                                                |
-| -------------------- | -------------------------------------------------------- |
-| `npm run dev`        | Servidor de desenvolvimento                              |
-| `npm run check`      | Lint, formatação, tipos, testes, build e orçamento       |
-| `npm run test:e2e`   | Testes no Chromium, em retrato e paisagem, sobre o build |
-| `npm run icons`      | Gera os ícones em `public/icons` a partir do favicon     |
-| `npm run review-doc` | Gera `docs/revisao-noe.md`, o documento do revisor       |
-| `npm run narration`  | Gera os áudios que faltam em `public/audio/noe`          |
+| Comando                 | O que faz                                                |
+| ----------------------- | -------------------------------------------------------- |
+| `npm run dev`           | Servidor de desenvolvimento                              |
+| `npm run check`         | Lint, formatação, tipos, testes, build e orçamento       |
+| `npm run test:e2e`      | Testes no Chromium, em retrato e paisagem, sobre o build |
+| `npm run test:browsers` | Fluxo principal no Firefox e no WebKit, sobre o build    |
+| `npm run icons`         | Gera os ícones em `public/icons` a partir do favicon     |
+| `npm run review-doc`    | Gera `docs/revisao-noe.md`, o documento do revisor       |
+| `npm run narration`     | Gera os áudios que faltam em `public/audio/noe`          |
 
 O `narration` usa o [Piper](https://github.com/OHF-Voice/piper1-gpl) com a voz
 `pt_BR-cadu-medium` e exige duas variáveis: `PIPER_VENV`, um ambiente Python com
@@ -311,6 +325,10 @@ Antes do primeiro teste E2E, instale o navegador:
 ```sh
 npx playwright install --with-deps chromium
 ```
+
+Para o `test:browsers`, instale também `firefox` e `webkit`. O WebKit precisa de
+bibliotecas do sistema, que o `--with-deps` instala com `sudo`; sem elas, rode só
+`npx playwright test --project=firefox` e deixe o WebKit para o CI.
 
 O `test:e2e` usa o `dist/` já gerado, então rode `npm run check` (ou
 `npm run build`) antes. Para testar o site publicado, sem build local (o endereço
@@ -333,9 +351,11 @@ O workflow [deploy.yml](.github/workflows/deploy.yml) roda em cada push na
    `github-pages`.
 2. `e2e`: em quatro partes paralelas, baixa esse artefato e roda
    `npm run test:e2e -- --shard=N/4`, com limite de 20 minutos cada.
-3. `deploy`: publica no GitHub Pages o mesmo `dist/` testado. Só roda na `main`
-   e só se o `check` e as quatro partes passarem.
-4. `smoke`: também em quatro partes, espera o endereço público mostrar a versão do
+3. `browsers`: baixa o mesmo artefato e roda `npm run test:browsers`, o fluxo
+   principal no Firefox e no WebKit, com limite de 15 minutos.
+4. `deploy`: publica no GitHub Pages o mesmo `dist/` testado. Só roda na `main`
+   e só se o `check`, as quatro partes e o `browsers` passarem.
+5. `smoke`: também em quatro partes, espera o endereço público mostrar a versão do
    commit (até 10 minutos) e roda o `npm run test:e2e` contra ele.
 
 O resumo de cada execução mostra os tamanhos comparados ao orçamento.
@@ -352,7 +372,7 @@ git push origin main
 ## Pastas
 
 ```text
-docs/            documento de revisão bíblica (gerado)
+docs/            revisão bíblica (gerado) e limitações por navegador
 public/          arquivos copiados como estão
 scripts/         orçamento de tamanho, ícones, narração e documento de revisão
 src/app/         raiz do app React
