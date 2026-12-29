@@ -137,16 +137,20 @@ export async function clickUntilGone(page: Page, name: string): Promise<void> {
  */
 export async function finishScene(page: Page): Promise<void> {
   const finish = page.getByRole('button', { name: 'Concluir fase' });
-  await expect(finish).toBeVisible({ timeout: 240_000 });
-  if ((await finish.getAttribute('aria-disabled')) === 'true') {
-    await clickUntilGone(page, 'Ajudar');
-  }
+  const help = page.getByRole('button', { name: 'Ajudar' });
+  // Na saída, o botão de concluir só aparece depois dos toques.
+  await expect(finish.or(help).first()).toBeVisible({ timeout: 240_000 });
+  if (await help.isVisible()) await clickUntilGone(page, 'Ajudar');
   await finish.click();
 }
 
 const PAINT = {
   /** A luz numa janela. */
   yellow: [230, 256, 190, 256, 0, 110],
+  /** O chão seco do mar. */
+  sand: [224, 236, 201, 213, 148, 160],
+  /** A água do mar. */
+  water: [37, 49, 128, 140, 211, 223],
   /** O céu da noite. */
   night: [10, 75, 15, 75, 50, 130],
   /** Os traços escuros no batente. */
@@ -195,8 +199,8 @@ export async function painted(
 export const gatherFamily = (page: Page) =>
   clickUntilGone(page, 'Buscar a família');
 
-/** Joga uma fase inteira pelos botões, do mapa até fechar o cartão. */
-export async function playPhase(
+/** Do mapa até "Concluir fase", pelos botões. */
+export async function playScene(
   page: Page,
   phase: number,
   story: StoryId = 'noe',
@@ -214,6 +218,15 @@ export async function playPhase(
     }
   }
   await finishScene(page);
+}
+
+/** Joga uma fase inteira pelos botões, do mapa até fechar o cartão. */
+export async function playPhase(
+  page: Page,
+  phase: number,
+  story: StoryId = 'noe',
+): Promise<void> {
+  await playScene(page, phase, story);
   await passQuiz(page, phase, story);
   await page.getByRole('button', { name: 'Continuar' }).click();
 }

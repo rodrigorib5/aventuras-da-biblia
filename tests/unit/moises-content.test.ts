@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Scene } from '../../src/content/episode';
 import { episodes } from '../../src/content/episodes';
 import {
   allLines,
@@ -13,6 +14,7 @@ import { quiz, quizLines } from '../../src/content/moises-quiz';
 import { isApproved } from '../../src/content/noe-review';
 import { moisesReview } from '../../src/content/moises-review';
 import { storyProblems } from '../../src/content/storySchema';
+import { PHASES } from '../../src/services/progressService';
 
 // O maior texto que um painel de Noé mostra, e que cabe em 320x568.
 const PANEL = 334;
@@ -63,6 +65,63 @@ describe('episódio de Moisés', () => {
   it('os ids de fala não se repetem', () => {
     const ids = lines().map((line) => line.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('são sete fases, sete cartões e quatro presentes', () => {
+    expect(moisesStory.scenes).toHaveLength(7);
+    expect(celebrations).toHaveLength(7);
+    expect(PHASES.moises).toBe(7);
+    expect(gifts.map((gift) => gift.id)).toEqual([
+      'cesto',
+      'arbusto',
+      'pao',
+      'mar',
+    ]);
+    moisesStory.scenes.forEach((scene, phase) => {
+      const questions = quiz.filter((q) => q.phase === phase).length;
+      expect(questions, scene.id).toBeGreaterThanOrEqual(2);
+      expect(questions, scene.id).toBeLessThanOrEqual(3);
+    });
+  });
+
+  it('cenas, atividades e desafios ficam em Êxodo 1–14', () => {
+    const references = [
+      ...moisesStory.scenes.map((scene) => scene.reference),
+      ...moisesStory.scenes.flatMap((scene: Scene) =>
+        scene.game ? [scene.game.reference] : [],
+      ),
+      ...quiz.map((question) => question.reference),
+    ];
+    for (const reference of references) {
+      expect(reference).toMatch(/^Êxodo /);
+      // Os capítulos: o número antes do ponto, ou o que abre cada trecho.
+      const chapters = reference
+        .replace('Êxodo ', '')
+        .split(/; | – /)
+        .map((part) => Number(part.split('.')[0]));
+      for (const chapter of chapters) {
+        expect(chapter, reference).toBeGreaterThanOrEqual(1);
+        expect(chapter, reference).toBeLessThanOrEqual(14);
+      }
+    }
+  });
+
+  it('o fim no mar é sério, e o desenho não cita o exército', () => {
+    const sea = moisesStory.scenes[6];
+    expect(sea.id).toBe('mar');
+    expect(celebrations[6].sober).toBe(true);
+    expect(sea.picture).not.toMatch(/eg[ií]pci|ex[eé]rcito|carro|cavalo|mort/i);
+    expect(sea.game).toBeUndefined();
+    expect(sea.activity!.order).toBe('sequencia');
+    expect(sea.activity!.hotspots.map((spot) => spot.id)).toEqual([
+      'mar-mao',
+      'mar-meio',
+      'mar-margem',
+    ]);
+    // A morte no mar é dita em duas frases.
+    expect(sea.activity!.done).toContain(
+      'o Senhor fez o mar voltar. O exército do faraó morreu ali.',
+    );
   });
 
   it('cada fase tem celebração e desafios com a resposta entre as figuras', () => {

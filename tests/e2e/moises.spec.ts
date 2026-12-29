@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openParents } from './adult';
+import { openParents, passAdultGate } from './adult';
 import { episodes } from '../../src/content/episodes';
 import { fitLayout, LAYOUTS } from '../../src/features/episode/levelPath';
 import { PIECES } from '../../src/features/episode/puzzleLogic';
@@ -9,6 +9,7 @@ import {
   openMoises,
   painted,
   playPhase,
+  playScene,
   slot,
   solveMemory,
 } from './engine';
@@ -23,7 +24,7 @@ import {
 import { reload } from './reload';
 
 const { story, questionsOf } = episodes.moises;
-const [bebe, sarca, farao, pragas, pascoa, saida] = story.scenes;
+const [bebe, sarca, farao, pragas, pascoa, saida, sea] = story.scenes;
 const leaving = episodes.moises.gatherOf(saida)!;
 const pairs = saida.game!;
 const BREAD = episodes.moises.gifts.find((gift) => gift.id === 'pao')!;
@@ -905,6 +906,214 @@ test('os pares do que o povo levou dão o presente uma vez só', async ({
   expect(await value(page, `moisesActivities:${ana}`)).toBe('["pares-saida"]');
 });
 
+/** Moisés na margem, o povo na margem e o povo no meio do mar. */
+const CROSSING = [
+  [720, 630],
+  [325, 660],
+  [512, 470],
+] as const;
+/** Onde há água com o mar fechado ou aberto, e o meio do caminho. */
+const WATER = [
+  [100, 450],
+  [920, 450],
+] as const;
+/** Um pedaço do meio do mar, longe de onde as pessoas passam. */
+const MIDDLE = [485, 325, 55, 45];
+
+const seaState = (page: Page, state: string) =>
+  expect(canvas(page)).toHaveAttribute('data-sea', state, { timeout: 90_000 });
+
+const people = async (page: Page) =>
+  JSON.parse((await canvas(page).getAttribute('data-people'))!) as number[][];
+
+/** Guarda onde todos estavam quando o mar começou a voltar. */
+const watchSea = (page: Page) =>
+  canvas(page).evaluate((element: HTMLCanvasElement) => {
+    const seen: string[] = [];
+    (window as unknown as { seen: string[] }).seen = seen;
+    new MutationObserver(() => {
+      if (element.dataset.sea === 'voltou' && !seen.length) {
+        seen.push(element.dataset.people!);
+      }
+    }).observe(element, { attributes: true });
+  });
+
+/** Depois de parado, tocar na água não muda nada no desenho. */
+async function waterIsStill(page: Page, screen: string): Promise<void> {
+  const before = await canvas(page).screenshot();
+  for (const [x, y] of WATER) await tapScene(page, x, y);
+  await page.waitForTimeout(600);
+  expect((await canvas(page).screenshot()).equals(before), screen).toBe(true);
+  await expect(canvas(page)).not.toHaveAttribute('data-reply', /./);
+}
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`no mar, três toques levam o povo, e o mar volta sozinho (${reducedMotion})`, async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    await page.emulateMedia({ reducedMotion });
+    const still = reducedMotion === 'reduce';
+    await openAfter(page, 6);
+    await node(page, 7).click();
+    await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect(page.getByText(sea.narratorText)).toBeVisible();
+    await expect(main(page)).toHaveAttribute('data-music', 'off');
+    await seaState(page, 'fechado');
+    await watchSea(page);
+    const start = await people(page);
+    expect(await painted(page, 'water', MIDDLE)).toBeGreaterThan(0.8);
+    if (still) {
+      await page.waitForTimeout(500);
+      await waterIsStill(page, 'mar fechado');
+    }
+    // Antes de Moisés, o povo não responde.
+    for (const [x, y] of CROSSING.slice(1)) await tapScene(page, x, y);
+    await page.waitForTimeout(500);
+    await expect(page.getByText('0 de 3', { exact: true })).toBeVisible();
+
+    const [hand, middle, far] = sea.activity!.hotspots;
+    await tapHand(page);
+    await expect(page.getByText(hand.say)).toBeVisible();
+    await seaState(page, 'aberto');
+    await expect
+      .poll(() => painted(page, 'sand', MIDDLE), { timeout: 30_000 })
+      .toBeGreaterThan(0.8);
+    expect(await people(page)).toEqual(start);
+    if (still) {
+      // O mar muda de um estado ao outro e fica parado.
+      await page.waitForTimeout(3_500);
+      await waterIsStill(page, 'mar aberto');
+    }
+
+    await tapUntil(page, CROSSING[1], middle.say);
+    // Todos chegam ao meio do mar.
+    await expect
+      .poll(
+        async () =>
+          (await people(page)).every(
+            ([x, y]) => x > 370 && x < 650 && y > 390 && y < 620,
+          ),
+        { timeout: 90_000 },
+      )
+      .toBe(true);
+    await seaState(page, 'aberto');
+    await expect(finishButton(page)).toHaveAttribute('aria-disabled', 'true');
+
+    await tapUntil(page, CROSSING[2], far.say);
+    await expect(page.getByText(sea.activity!.done)).toBeVisible();
+    await seaState(page, 'voltou');
+    const [arrived] = await page.evaluate(
+      () => (window as unknown as { seen: string[] }).seen,
+    );
+    for (const [, y] of JSON.parse(arrived) as number[][]) {
+      expect(y).toBeLessThan(320);
+    }
+    await expect
+      .poll(() => painted(page, 'water', MIDDLE), { timeout: 30_000 })
+      .toBeGreaterThan(0.8);
+    await page.waitForTimeout(3_000);
+    if (still) await waterIsStill(page, 'mar de volta');
+
+    await expect(main(page)).toHaveAttribute('data-music', 'off');
+    await expect(confetti(page)).toHaveCount(0);
+    await finishButton(page).click();
+    await answerSoberly(page, 6);
+    await expect(card(page)).toContainText(
+      episodes.moises.gifts.find((gift) => gift.id === 'mar')!.line.text,
+    );
+    await expectSoberCard(page, 6);
+  });
+}
+
+/** Os presentes de Moisés, pelo id. */
+const gift = (id: string) =>
+  episodes.moises.gifts.find((item) => item.id === id)!.line.text;
+
+test('um perfil novo joga as sete fases e ganha um presente de cada vez', async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== 'retrato', 'uma orientação basta');
+  test.setTimeout(900_000);
+  const ana = await openAfter(page, 0);
+  /** O presente que cada fase dá: no cartão ou na atividade. */
+  const onCard: Record<number, string> = { 0: 'cesto', 6: 'mar' };
+  const onGame: Record<number, string> = { 1: 'arbusto', 5: 'pao' };
+  for (const [i, scene] of story.scenes.entries()) {
+    await playScene(page, i, 'moises');
+    if (scene.game) {
+      if (scene.game.type === 'memory') await solveMemory(page);
+      else for (const index of PIECES) await slot(page, index).click();
+      await expect(page.getByText(gift(onGame[i]))).toBeVisible();
+      await button(page, 'Continuar').click();
+    }
+    await answerQuiz(page, i, 'moises');
+    await expect(card(page)).toContainText(
+      episodes.moises.celebrations[i].text,
+    );
+    if (onCard[i]) await expect(card(page)).toContainText(gift(onCard[i]));
+    else await expect(card(page)).not.toContainText('Um presente');
+    await button(page, 'Continuar').click();
+    await expect(node(page, i + 1)).toHaveAccessibleName(/concluída/);
+  }
+  await expect.poll(() => value(page, `moisesProgress:${ana}`)).toBe('7');
+  expect(await value(page, `moisesActivities:${ana}`)).toBe(
+    '["monte-arbusto","pares-saida"]',
+  );
+  await expect(button(page, 'Presente: O cesto')).toBeVisible();
+  await expect(button(page, 'Presente: O caminho no mar')).toBeVisible();
+});
+
+test('concluída a história, tudo abre de novo sem repetir presente; recomeçar não toca em Noé', async ({
+  page,
+}) => {
+  test.setTimeout(400_000);
+  await page.goto('./');
+  await createProfile(page, 'Ana', 'Leão');
+  await waitForStored(page, 'Ana');
+  const ana = await activeId(page);
+  const done = '["monte-arbusto","pares-saida"]';
+  for (const [key, stored] of [
+    [`moisesProgress:${ana}`, '7'],
+    [`moisesActivities:${ana}`, done],
+    [`noeProgress:${ana}`, '3'],
+    [`noeActivities:${ana}`, '["monte-arca"]'],
+  ]) {
+    await writeRecord(page, 'settings', { key, value: stored });
+  }
+  await reload(page);
+  await openMoises(page);
+
+  for (let n = 1; n <= story.scenes.length; n++) {
+    await node(page, n).click();
+    await expect(
+      page.getByRole('heading', { name: story.scenes[n - 1].title }),
+    ).toBeVisible({ timeout: 60_000 });
+    await button(page, 'Mapa').click();
+    await expect(node(page, n)).toHaveAccessibleName(/concluída/);
+  }
+  await playScene(page, 6, 'moises');
+  await answerQuiz(page, 6, 'moises');
+  await expect(card(page)).not.toContainText('Um presente');
+  await button(page, 'Continuar').click();
+  for (let n = 1; n <= story.scenes.length; n++) {
+    await expect(node(page, n)).toHaveAccessibleName(/concluída/);
+  }
+  expect(await value(page, `moisesProgress:${ana}`)).toBe('7');
+  expect(await value(page, `moisesActivities:${ana}`)).toBe(done);
+
+  await button(page, 'Para o adulto').click();
+  await passAdultGate(page);
+  await button(page, 'Recomeçar o mapa').click();
+  await button(page, 'Sim, recomeçar').click();
+  await expect.poll(() => value(page, `moisesProgress:${ana}`)).toBe('0');
+  expect(await value(page, `moisesActivities:${ana}`)).toBeUndefined();
+  expect(await value(page, `noeProgress:${ana}`)).toBe('3');
+  expect(await value(page, `noeActivities:${ana}`)).toBe('["monte-arca"]');
+});
+
 test.describe('sem o Phaser', () => {
   // O Service Worker assume a primeira visita e entregaria o Phaser guardado.
   test.use({ serviceWorkers: 'block' });
@@ -964,6 +1173,15 @@ test.describe('sem o Phaser', () => {
     await answerQuiz(page, 5, 'moises');
     await button(page, 'Continuar').click();
     await expect(node(page, 6)).toHaveAccessibleName(/concluída/);
+  });
+
+  test('as sete fases se concluem pelos botões', async ({ page }) => {
+    test.skip(test.info().project.name !== 'retrato', 'uma orientação basta');
+    test.setTimeout(600_000);
+    await page.route('**/phaser-*.js', (route) => route.abort());
+    const ana = await openAfter(page, 0);
+    for (const i of story.scenes.keys()) await playPhase(page, i, 'moises');
+    await expect.poll(() => value(page, `moisesProgress:${ana}`)).toBe('7');
   });
 
   test('a fase 3 se conclui pelos botões', async ({ page }) => {
@@ -1137,6 +1355,42 @@ for (const [width, height] of [
     await fits(page, 'pares com o presente');
   });
 
+  test(`o caminho no mar e o mapa completo cabem em ${size}`, async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== 'retrato', 'define os tamanhos');
+    test.setTimeout(400_000);
+    await page.setViewportSize({ width, height });
+    await openAfter(page, 6);
+    await node(page, 7).click();
+    await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible({
+      timeout: 60_000,
+    });
+    await fits(page, 'mar, abertura');
+    for (const [i, spot] of sea.activity!.hotspots.entries()) {
+      await helpUntil(page, spot.say);
+      await fits(page, `mar, toque ${i + 1}`);
+    }
+    await finishButton(page).click();
+    for (const question of questionsOf(6)) {
+      await expect(
+        page.getByRole('heading', { name: question.prompt }),
+      ).toBeVisible();
+      await fits(page, question.id);
+      for (const id of question.answer) {
+        const { say } = question.options.find((option) => option.id === id)!;
+        await button(page, say).click();
+      }
+      await fits(page, `${question.id}, respondida`);
+      await button(page, 'Continuar').click();
+    }
+    await expect(card(page)).toBeVisible();
+    await fits(page, 'cartão do fim');
+    await button(page, 'Continuar').click();
+    await expect(node(page, 7)).toHaveAccessibleName(/concluída/);
+    await fits(page, 'mapa completo');
+  });
+
   test(`em ${size}, as casas e os presentes não se encostam`, async ({
     page,
   }) => {
@@ -1147,7 +1401,8 @@ for (const [width, height] of [
     await page.waitForTimeout(500);
     const side = (await node(page, 1).boundingBox())!.width;
     expect(Math.round(side)).toBeGreaterThanOrEqual(48);
-    const gift = (await page.locator('.level-gift').boundingBox())!.width;
+    const gift = (await page.locator('.level-gift').first().boundingBox())!
+      .width;
     expect(Math.round(gift)).toBeGreaterThanOrEqual(48);
 
     // Os sete lugares do caminho, também os que ainda não têm fase.
