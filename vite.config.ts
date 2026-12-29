@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
@@ -8,10 +9,43 @@ process.env.VITE_APP_VERSION ??= process.env.GITHUB_SHA?.slice(0, 7) ?? 'local';
 // Nome do repositório no GitHub Pages.
 const base = '/aventuras-da-biblia/';
 
+// O navegador só deixa a página usar o que é do próprio endereço: um erro ou uma
+// dependência nova não consegue mandar nada para fora.
+const policy = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' data: blob:",
+  "font-src 'self'",
+  // Sem blob:, o WebKit recusa pedidos do próprio app.
+  "connect-src 'self' blob: data:",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+
+// Só no build. No index.html ela valeria também no `npm run dev`, em que o Vite
+// injeta um script embutido que a política barraria.
+const contentSecurityPolicy: Plugin = {
+  name: 'politica-de-conteudo',
+  apply: 'build',
+  transformIndexHtml: () => [
+    {
+      tag: 'meta',
+      attrs: { 'http-equiv': 'Content-Security-Policy', content: policy },
+      // Antes de qualquer script.
+      injectTo: 'head-prepend',
+    },
+  ],
+};
+
 export default defineConfig({
   base,
   plugins: [
     react(),
+    contentSecurityPolicy,
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src/offline',

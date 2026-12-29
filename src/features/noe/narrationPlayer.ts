@@ -1,6 +1,7 @@
 /**
  * Toca os arquivos de narração, um depois do outro. A voz do aparelho
- * (speechSynthesis) é só o plano B, quando um arquivo falha.
+ * (speechSynthesis) é só o plano B, quando um arquivo falha, e só com uma voz
+ * do próprio aparelho.
  */
 import type { NarrationLine } from '../../content/noe';
 import { useSoundStore } from '../../stores/soundStore';
@@ -102,7 +103,7 @@ async function whilePaused(): Promise<void> {
   }
 }
 
-/** `onSilent`: nem o arquivo nem uma voz em português. */
+/** `onSilent`: nem o arquivo nem uma voz em português no aparelho. */
 export async function playNarration(
   lines: NarrationLine[],
   onSilent: () => void,
@@ -180,7 +181,7 @@ async function readAloud(
       await whilePaused();
       if (mine !== generation) return true;
       setCurrent(line.id);
-      outcome = await speak(line.text);
+      outcome = await speak(line.text, mine);
       if (mine !== generation) return true;
       // Pausado no meio: o trecho é lido de novo.
     } while (outcome === 'interrupted');
@@ -191,17 +192,49 @@ async function readAloud(
 
 type Spoken = 'done' | 'failed' | 'interrupted';
 
-function speak(text: string): Promise<Spoken> {
-  if (!synth) return Promise.resolve('failed');
-  const all = synth.getVoices();
-  const ptBr = all.filter(
-    (voice) => voice.lang.replace('_', '-').toLowerCase() === 'pt-br',
-  );
-  // Lista sem pt-BR: não lê com sotaque de outra língua.
-  if (all.length > 0 && ptBr.length === 0) return Promise.resolve('failed');
+/** Quanto esperar o navegador carregar a lista de vozes. */
+const VOICES_TIMEOUT = 1_000;
+
+/** A lista pode vir vazia até `voiceschanged`. Pausar interrompe a espera. */
+function voicesArrive(
+  source: SpeechSynthesis,
+): Promise<'done' | 'interrupted'> {
+  return new Promise((resolve) => {
+    const finish = (outcome: 'done' | 'interrupted') => {
+      clearTimeout(timer);
+      source.removeEventListener?.('voiceschanged', arrived);
+      resolve(outcome);
+    };
+    const arrived = () => finish('done');
+    const timer = setTimeout(arrived, VOICES_TIMEOUT);
+    source.addEventListener?.('voiceschanged', arrived);
+    interrupt = () => finish('interrupted');
+  });
+}
+
+/**
+ * Só fala com uma voz em português que esteja no aparelho: uma voz remota
+ * mandaria o texto ao fabricante do navegador, e a política de conteúdo não
+ * alcança isso. Sem ela, o texto continua na tela e o aviso aparece.
+ */
+async function speak(text: string, mine: number): Promise<Spoken> {
+  if (!synth) return 'failed';
+  if (synth.getVoices().length === 0) {
+    const waited = await voicesArrive(synth);
+    // Trocaram de fala ou saíram durante a espera: nada é lido.
+    if (mine !== generation || waited === 'interrupted') return 'interrupted';
+  }
+  const voice = synth
+    .getVoices()
+    .find(
+      (candidate) =>
+        candidate.localService &&
+        candidate.lang.replace('_', '-').toLowerCase() === 'pt-br',
+    );
+  if (!voice) return 'failed';
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = 'pt-BR';
-  utterance.voice = ptBr.find((voice) => voice.localService) ?? ptBr[0] ?? null;
+  utterance.voice = voice;
   utterance.rate = 0.9;
   return new Promise((resolve) => {
     utterance.onend = () => resolve('done');

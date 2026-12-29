@@ -76,6 +76,10 @@ export function StoragePanel() {
         Limpar os dados do navegador ou desinstalar o app apaga os perfis.
         Guarde uma cópia antes.
       </p>
+      <p>
+        Nada do que a criança faz sai deste aparelho. O app não tem conta,
+        anúncio, compra, ranking nem conversa.
+      </p>
       {erased && empty && <p role="status">Dados apagados.</p>}
       <ConfirmAction
         label="Apagar todos os dados"
