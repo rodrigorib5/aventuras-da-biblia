@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   loadNoeProgress,
   parseProgress,
+  restartNoeProgress,
   saveNoeProgress,
 } from '../../src/services/progressService.ts';
 
@@ -23,4 +24,17 @@ it('sem armazenamento, guarda na memória, separado por perfil', async () => {
   expect(await loadNoeProgress('ana')).toBe(2);
   expect(await loadNoeProgress('bia')).toBe(0);
   expect(await loadNoeProgress(null)).toBe(0);
+});
+
+it('só recomeçar volta a zero, separado por perfil', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  await saveNoeProgress('carla', 4);
+  await saveNoeProgress('davi', 2);
+
+  await saveNoeProgress('carla', 1);
+  expect(await loadNoeProgress('carla')).toBe(4);
+
+  await restartNoeProgress('carla');
+  expect(await loadNoeProgress('carla')).toBe(0);
+  expect(await loadNoeProgress('davi')).toBe(2);
 });

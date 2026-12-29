@@ -71,3 +71,55 @@ export async function waitForStored(
 ): Promise<void> {
   await expect.poll(() => storedNickname(page)).toBe(nickname);
 }
+
+type Store = 'profiles' | 'settings';
+type StoredRecord = Record<string, unknown>;
+
+/** Lê um registro direto do IndexedDB do app. */
+export function readRecord(
+  page: Page,
+  store: Store,
+  key: string,
+): Promise<StoredRecord | undefined> {
+  return page.evaluate(
+    ([name, id]) =>
+      new Promise<StoredRecord | undefined>((resolve, reject) => {
+        const open = indexedDB.open('aventuras-da-biblia');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const get = db.transaction(name).objectStore(name).get(id);
+          get.onsuccess = () => {
+            db.close();
+            resolve(get.result);
+          };
+        };
+      }),
+    [store, key] as const,
+  );
+}
+
+/** Grava um registro direto no IndexedDB, como outra versão do app faria. */
+export function writeRecord(
+  page: Page,
+  store: Store,
+  record: StoredRecord,
+): Promise<void> {
+  return page.evaluate(
+    ([name, value]) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('aventuras-da-biblia');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const transaction = db.transaction(name, 'readwrite');
+          transaction.objectStore(name).put(value);
+          transaction.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+        };
+      }),
+    [store, record] as const,
+  );
+}
