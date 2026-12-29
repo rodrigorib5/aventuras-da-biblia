@@ -83,6 +83,30 @@ describe('episódio de Moisés', () => {
     }
   });
 
+  it('as pragas e a Páscoa não viram brincadeira', () => {
+    const [pragas, pascoa] = moisesStory.scenes.slice(3);
+    expect([pragas.id, pascoa.id]).toEqual(['pragas', 'pascoa']);
+    for (const scene of [pragas, pascoa]) {
+      expect(scene.game).toBeUndefined();
+      expect(scene.map).toBeUndefined();
+      expect(scene.meeting).toBeUndefined();
+      expect(scene.picture).not.toMatch(/mort|morr|sangue|corpo/i);
+    }
+    expect(pragas.activity).toBeUndefined();
+    // As únicas coisas que se tocam nas duas.
+    expect(pascoa.activity!.hotspots.map((spot) => spot.id)).toEqual([
+      'pascoa-pao',
+      'pascoa-sandalias',
+      'pascoa-cajado',
+    ]);
+    expect(celebrations.slice(3, 5).every((item) => item.sober)).toBe(true);
+  });
+
+  it('a Páscoa aponta para Cristo', () => {
+    expect(moisesStory.scenes[4].activity!.done).toContain('Jesus');
+    expect(moisesStory.parentNotes.join(' ')).toContain('1 Coríntios 5.7');
+  });
+
   it('cada lugar do desenho de montar tem um elemento próprio', () => {
     const { sprites } = episodes.moises.look.puzzle!;
     // Quadro de 3 por 2, cada lugar com 100 de lado.

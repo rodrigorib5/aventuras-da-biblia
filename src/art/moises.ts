@@ -131,7 +131,54 @@ const sandalias = `${sandal(30, -10)}${sandal(70, 10)}`;
 
 const cajado = `<path d="M38 94L54 30Q58 8 74 12Q88 18 80 34" fill="none" stroke="#7d4520" stroke-width="10" ${ROUND}/><path d="M42 80L53 36" stroke="#b3743f" stroke-width="3" stroke-linecap="round"/>`;
 
+const rio = `<path d="M2 34Q26 24 50 36T98 34V72Q74 84 50 72T2 74Z" fill="#3d9bd9"/><path d="M2 34Q26 24 50 36T98 34M2 74Q26 62 50 72T98 72" fill="none" stroke="#2f8a47" stroke-width="7" ${ROUND}/><path d="M16 50h14M56 56h16M34 62h10M72 48h10" stroke="#c9ecff" stroke-width="4" stroke-linecap="round"/>`;
+
+/** Uma lamparina de barro acesa. */
+const luz = `<circle cx="66" cy="34" r="28" fill="#ffd43b" opacity=".3"/><path d="M66 12Q82 34 76 46Q70 56 60 50Q50 40 66 12Z" fill="#f76707"/><path d="M66 28Q74 42 66 50Q58 42 66 28Z" fill="#ffc928"/><path d="M10 58Q40 48 76 56Q72 82 42 82Q14 80 10 58Z" fill="#c46a3c" stroke="#7d3a1c" stroke-width="4" ${ROUND}/><path d="M36 82L30 92H58L50 82" fill="#a4533a"/>`;
+
+/** Pão chato e redondo, sem fermento. */
+const pao = `<ellipse cx="50" cy="60" rx="44" ry="24" fill="#c99348"/><ellipse cx="50" cy="55" rx="44" ry="22" fill="#e8bd6e" stroke="#a8722f" stroke-width="3"/><path d="M28 50h4M46 44h4M64 48h4M36 62h4M56 60h4M74 58h4" stroke="#a8722f" stroke-width="5" stroke-linecap="round"/>`;
+
+const house = (wall: string, roof: string, window: string) =>
+  `<path d="M14 92V30H86V92Z" fill="${wall}"/><path d="M8 22H92V34H8Z" fill="${roof}"/><path d="M56 92V60H74V92Z" fill="#5b3215"/><rect x="24" y="46" width="22" height="22" rx="3" fill="${window}"/><path d="M35 46V68M24 57H46" stroke="${roof}" stroke-width="3"/>`;
+
+const casaAcesa = house('#c9a873', '#8a5a33', '#ffd43b');
+const casaApagada = house('#5f5873', '#3f3a55', '#232038');
+
+/** A família da Páscoa; a saída usa as mesmas figuras. */
+const mae = person({
+  robe: '#1c7f6b',
+  trim: '#f6d9a8',
+  hair: '#2b1d16',
+  skin: '#b47b52',
+  style: 'scarf',
+});
+
+const pai = `${person({
+  robe: '#9c5b2e',
+  trim: '#ffd9a0',
+  hair: '#24170f',
+  skin: '#b47b52',
+  style: 'short',
+})}${beard('#24170f')}`;
+
+const filho = `<g transform="translate(16 30) scale(.68)">${person({
+  robe: '#2f74d0',
+  trim: '#ffd02e',
+  hair: '#24170f',
+  skin: '#b47b52',
+  style: 'curly',
+})}</g>`;
+
 export const MOISES_ART = {
+  rio,
+  luz,
+  pao,
+  casaAcesa,
+  casaApagada,
+  mae,
+  pai,
+  filho,
   arao,
   lider1,
   lider2,

@@ -70,7 +70,7 @@ export const episodes: Record<StoryId, Episode> = {
     look: {
       walker: 'moises',
       goal: { art: 'mar', size: 128 },
-      parties: ['cestoBebe', 'sarca', 'palacio'],
+      parties: ['cestoBebe', 'sarca', 'palacio', 'luz', 'porta'],
       gifts: { cesto: 'cestoBebe', arbusto: 'sarca' },
       puzzle: {
         title: 'Montar o desenho',

@@ -327,6 +327,15 @@
   .noe-body[data-tight] {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
+
+  /* "Ajudar" e "Concluir fase" lado a lado: duas linhas tiram altura do texto. */
+  .noe-body[data-tight] .noe-footer {
+    flex-wrap: nowrap;
+  }
+
+  .noe-body[data-tight] .noe-footer button {
+    padding-inline: var(--space-2);
+  }
 }
 
 /* Mapa de fases. */

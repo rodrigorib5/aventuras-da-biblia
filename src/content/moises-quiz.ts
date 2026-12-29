@@ -103,6 +103,63 @@ export const quiz: QuizQuestion[] = [
     answer: ['o-farao'],
     right: 'Isso! O faraó não quis deixar o povo ir.',
   },
+  {
+    id: 'agua',
+    phase: 3,
+    reference: 'Êxodo 7.20',
+    prompt: 'Toque no lugar onde a água virou sangue.',
+    backdrop: 'ceu',
+    options: [
+      option('a-palmeira', 'palmeira', 'A palmeira'),
+      option('o-rio', 'rio', 'O rio'),
+      option('a-piramide', 'piramide', 'A pirâmide'),
+    ],
+    answer: ['o-rio'],
+    right: 'Sim. A água do rio virou sangue.',
+  },
+  {
+    id: 'escuro',
+    phase: 3,
+    reference: 'Êxodo 10.23',
+    prompt:
+      'O Egito ficou escuro. Toque no que o povo de Israel tinha em casa.',
+    backdrop: 'campo',
+    options: [
+      option('luz', 'luz', 'Luz'),
+      option('flor', 'flor', 'Flor'),
+      option('pedra', 'pedra', 'Pedra'),
+    ],
+    answer: ['luz'],
+    right: 'Sim. Nas casas do povo de Israel havia luz.',
+  },
+  {
+    id: 'marcou',
+    phase: 4,
+    reference: 'Êxodo 12.7, 13',
+    prompt: 'Toque no lugar que a família marcou, como Deus mandou.',
+    backdrop: 'campo',
+    options: [
+      option('a-janela', 'janela', 'A janela'),
+      option('jarro', 'jarro', 'O jarro'),
+      option('a-porta', 'porta', 'A porta'),
+    ],
+    answer: ['a-porta'],
+    right: 'Sim. Deus mandou marcar a porta, e guardou aquela casa.',
+  },
+  {
+    id: 'comeu',
+    phase: 4,
+    reference: 'Êxodo 12.8',
+    prompt: 'Toque no que a família comeu, sem fermento.',
+    backdrop: 'campo',
+    options: [
+      option('o-pao', 'pao', 'O pão'),
+      option('um-peixe', 'peixe', 'Um peixe'),
+      option('uma-flor', 'flor', 'Uma flor'),
+    ],
+    answer: ['o-pao'],
+    right: 'Sim. Eles comeram pão sem fermento.',
+  },
 ];
 
 export const questionsOf = (phase: number) =>

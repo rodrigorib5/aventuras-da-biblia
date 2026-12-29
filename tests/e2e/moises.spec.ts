@@ -21,7 +21,7 @@ import {
 import { reload } from './reload';
 
 const { story, questionsOf } = episodes.moises;
-const [bebe, sarca, farao] = story.scenes;
+const [bebe, sarca, farao, pragas, pascoa] = story.scenes;
 const meet = episodes.moises.gatherOf(farao)!;
 const game = sarca.game!;
 const GIFT = 'Um presente: o arbusto que pegava fogo';
@@ -367,14 +367,13 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     });
     await expect(counted(page, 2)).toBeVisible();
     for (const [i, person] of meet.people.slice(1).entries()) {
-      await expect(async () => {
-        if (await fetchButton(page).isVisible()) {
-          await fetchButton(page).click({ timeout: 1_000 });
-        }
-        await expect(page.getByText(person.line.text)).toBeVisible({
-          timeout: 500,
-        });
-      }).toPass({ timeout: 60_000 });
+      // Um toque por pessoa: um segundo, depois de ela chegar, buscaria a
+      // próxima e trocaria a fala antes de ela ser conferida.
+      await fetchButton(page).click();
+      // Com muitos navegadores juntos, o desenho anda em câmera lenta.
+      await expect(page.getByText(person.line.text)).toBeVisible({
+        timeout: 60_000,
+      });
       if (i + 3 < 5) await expect(counted(page, i + 3)).toBeVisible();
     }
 
@@ -435,6 +434,87 @@ test('com todos reunidos, o palácio do desenho também aceita o toque', async (
   await expect(page.getByText(meet.calls[0].lines[0].text)).toBeVisible();
   await expect(palace(page)).toHaveAttribute('aria-disabled', 'true');
   await expect(finishButton(page)).toBeVisible({ timeout: 120_000 });
+});
+
+const confetti = (page: Page) =>
+  page.locator('.level-party, .level-confetti, .confetti');
+
+/** Os desafios de uma parte séria: sem música e sem confete em nenhum passo. */
+async function answerSoberly(page: Page, phase: number): Promise<void> {
+  for (const question of questionsOf(phase)) {
+    await expect(
+      page.getByRole('heading', { name: question.prompt }),
+    ).toBeVisible();
+    for (const id of question.answer) {
+      const { say } = question.options.find((option) => option.id === id)!;
+      await button(page, say).click();
+    }
+    await expect(page.getByText(question.right)).toBeVisible();
+    await expect(main(page)).toHaveAttribute('data-music', 'off');
+    await expect(confetti(page)).toHaveCount(0);
+    await button(page, 'Continuar').click();
+  }
+}
+
+async function expectSoberCard(page: Page, phase: number): Promise<void> {
+  await expect(card(page)).toContainText(
+    episodes.moises.celebrations[phase].text,
+  );
+  await expect(main(page)).toHaveAttribute('data-music', 'off');
+  await expect(confetti(page)).toHaveCount(0);
+  await button(page, 'Continuar').click();
+  await expect(node(page, phase + 1)).toHaveAccessibleName(/concluída/);
+}
+
+test('nas pragas não há o que tocar, nem festa, nem música', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await openAfter(page, 3);
+  await node(page, 4).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await expect(page.getByText(pragas.narratorText)).toBeVisible();
+  await expect(main(page)).toHaveAttribute('data-music', 'off');
+  await expect(canvas(page)).not.toHaveAttribute('data-hand', /./);
+  await expect(button(page, 'Ajudar')).toHaveCount(0);
+  await finishButton(page).click();
+  await answerSoberly(page, 3);
+  await expectSoberCard(page, 3);
+});
+
+test('na Páscoa, os três em qualquer ordem, e o fim só com os três', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await openAfter(page, 4);
+  await node(page, 5).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await expect(main(page)).toHaveAttribute('data-music', 'off');
+
+  const [bread, sandals, staff] = pascoa.activity!.hotspots;
+  const done = page.getByText(pascoa.activity!.done);
+  // Ao contrário da ordem em que o texto os cita.
+  for (const [i, [spot, x, y]] of (
+    [
+      [staff, 480, 420],
+      [sandals, 640, 695],
+      [bread, 650, 495],
+    ] as const
+  ).entries()) {
+    await expect(done).toHaveCount(0);
+    await expect(finishButton(page)).toHaveAttribute('aria-disabled', 'true');
+    await tapScene(page, x, y);
+    await expect(page.getByText(spot.say)).toBeVisible();
+    if (i < 2)
+      await expect(
+        page.getByText(`${i + 1} de 3`, { exact: true }),
+      ).toBeVisible();
+  }
+  await expect(done).toBeVisible();
+  await expect(main(page)).toHaveAttribute('data-music', 'off');
+  await finishButton(page).click();
+  await answerSoberly(page, 4);
+  await expectSoberCard(page, 4);
 });
 
 test('nenhuma tela do app cita nem oferece Moisés', async ({ page }) => {
@@ -583,6 +663,63 @@ for (const [width, height] of [
     await fits(page, 'montagem com o lugar mostrado');
     for (const index of PIECES) await slot(page, index).click();
     await fits(page, 'montagem pronta');
+  });
+
+  test(`diante do faraó, as pragas e a Páscoa cabem em ${size}`, async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== 'retrato', 'define os tamanhos');
+    test.setTimeout(300_000);
+    await page.setViewportSize({ width, height });
+    await openAfter(page, 2);
+
+    const quizFits = async (phase: number) => {
+      for (const question of questionsOf(phase)) {
+        await expect(
+          page.getByRole('heading', { name: question.prompt }),
+        ).toBeVisible();
+        await fits(page, question.id);
+        for (const id of question.answer) {
+          const { say } = question.options.find((option) => option.id === id)!;
+          await button(page, say).click();
+        }
+        await fits(page, `${question.id}, respondida`);
+        await button(page, 'Continuar').click();
+      }
+      await expect(card(page)).toBeVisible();
+      await fits(page, 'cartão');
+      await button(page, 'Continuar').click();
+      await expect(node(page, phase + 1)).toHaveAccessibleName(/concluída/);
+    };
+
+    await node(page, 3).click();
+    await expect(fetchButton(page)).toBeVisible();
+    await fits(page, 'faraó, abertura');
+    await clickUntilGone(page, meet.button);
+    await expect(palace(page)).toBeVisible();
+    await fits(page, 'faraó, todos reunidos');
+    await palace(page).click();
+    await expect(finishButton(page)).toBeVisible({ timeout: 120_000 });
+    await fits(page, 'faraó, fecho');
+    await finishButton(page).click();
+    await quizFits(2);
+
+    await node(page, 4).click();
+    await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+    await fits(page, 'pragas');
+    await finishButton(page).click();
+    await quizFits(3);
+
+    await node(page, 5).click();
+    await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+    await fits(page, 'Páscoa, abertura');
+    for (const [i, spot] of pascoa.activity!.hotspots.entries()) {
+      await button(page, 'Ajudar').click();
+      await expect(page.getByText(spot.say)).toBeVisible();
+      await fits(page, `Páscoa, toque ${i + 1}`);
+    }
+    await finishButton(page).click();
+    await quizFits(4);
   });
 
   test(`em ${size}, as casas e os presentes não se encostam`, async ({

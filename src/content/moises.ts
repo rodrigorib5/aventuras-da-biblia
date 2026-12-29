@@ -13,7 +13,7 @@ import {
 } from './episode.ts';
 import { moisesReview } from './moises-review.ts';
 
-export type MoisesSceneId = 'bebe' | 'sarca' | 'farao';
+export type MoisesSceneId = 'bebe' | 'sarca' | 'farao' | 'pragas' | 'pascoa';
 
 export interface MoisesScene extends Scene {
   id: MoisesSceneId;
@@ -251,6 +251,44 @@ export const moisesStory = {
           'Eles disseram que o Senhor mandava deixar o povo ir. O faraó não quis obedecer e fez o povo trabalhar ainda mais. Mas Deus prometeu a Moisés que ia tirar o seu povo do Egito.',
       },
     },
+    {
+      id: 'pragas',
+      title: 'Deus mostra que é o Senhor',
+      reference: 'Êxodo 7.14 – 10.29',
+      picture:
+        'O Egito sob um céu escuro. De um lado, casas apagadas; do outro, luz nas janelas das casas do povo de Israel.',
+      narratorText:
+        'O faraó continuou dizendo não. Então Deus mandou pragas sobre o Egito, para mostrar que ele é o Senhor. A água do rio virou sangue. Vieram rãs, piolhos, moscas, doenças, chuva de pedras, gafanhotos e escuridão. As pessoas sofreram, e isso é muito sério. Mas Deus guardou a terra onde o seu povo morava. E o faraó não obedeceu.',
+    },
+    {
+      id: 'pascoa',
+      title: 'A Páscoa',
+      reference: 'Êxodo 11.1 – 12.30',
+      picture:
+        'Uma família dentro de casa, à noite, com pão na mesa. Todos estão prontos para viajar.',
+      narratorText:
+        'Deus avisou que viria a última praga, a mais triste: no Egito, o filho mais velho de cada casa ia morrer. Mas Deus ensinou ao seu povo como ser guardado. Cada família sacrificou um cordeiro sem defeito e marcou a porta com o sangue dele, como Deus mandou.',
+      activity: {
+        instruction:
+          'A família vai sair logo. Toque no pão, nas sandálias e no cajado.',
+        order: 'qualquer',
+        hotspots: [
+          {
+            id: 'pascoa-pao',
+            say: 'Pão sem fermento! Não dava tempo de esperar a massa crescer.',
+          },
+          {
+            id: 'pascoa-sandalias',
+            say: 'Sandálias nos pés! Deus mandou comer já pronto para sair.',
+          },
+          {
+            id: 'pascoa-cajado',
+            say: 'O cajado na mão! Eles iam partir logo.',
+          },
+        ],
+        done: 'À meia-noite, os filhos mais velhos do Egito morreram. Foi o juízo de Deus, e isso é muito sério. O Senhor passou por cima das casas marcadas com o sangue e as guardou. A Bíblia diz que Jesus é o nosso cordeiro da Páscoa: ele morreu para salvar o seu povo do pecado.',
+      },
+    },
   ] satisfies MoisesScene[] as MoisesScene[],
 };
 
@@ -281,6 +319,14 @@ export const celebrations: Celebration[] = [
   {
     sober: false,
     text: 'Muito bem! Moisés e Arão disseram ao faraó o que Deus mandou.',
+  },
+  {
+    sober: true,
+    text: 'Você ouviu uma parte muito séria da história. Deus é o Senhor.',
+  },
+  {
+    sober: true,
+    text: 'Você ouviu uma parte muito séria da história. O Senhor guardou as casas marcadas com o sangue do cordeiro.',
   },
 ];
 
