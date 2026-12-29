@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  activitiesKey,
+  forgetProgress,
+  loadNoeActivities,
   loadNoeProgress,
+  parseActivities,
   parseProgress,
   restartNoeProgress,
+  saveNoeActivity,
   saveNoeProgress,
   startNoe,
 } from '../../src/services/progressService.ts';
@@ -47,4 +52,40 @@ it('sem armazenamento, registrar o início não falha nem muda a memória', asyn
   await expect(startNoe('fabio')).resolves.toBeUndefined();
   expect(await loadNoeProgress('eva')).toBe(3);
   expect(await loadNoeProgress('fabio')).toBe(0);
+});
+
+describe('atividades', () => {
+  it.each([undefined, '', 'abc', '{}', '"a"', '3', 'null'])(
+    'registro estranho (%j) vale vazio',
+    (value) => {
+      expect(parseActivities(value)).toEqual([]);
+    },
+  );
+
+  it('lê o que foi gravado, sem repetir nem aceitar o que não é texto', () => {
+    expect(parseActivities('["monte-arca","monte-arca",7,null]')).toEqual([
+      'monte-arca',
+    ]);
+  });
+
+  it('tem uma chave por perfil', () => {
+    expect(activitiesKey('ana')).toBe('noeActivities:ana');
+    expect(activitiesKey(null)).toBe('noeActivities:sem-perfil');
+  });
+
+  it('sem armazenamento vale a memória: não repete, separa e recomeça', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await saveNoeActivity('gabi', 'monte-arca');
+    await saveNoeActivity('gabi', 'monte-arca');
+    expect(await loadNoeActivities('gabi')).toEqual(['monte-arca']);
+    expect(await loadNoeActivities('hugo')).toEqual([]);
+
+    await saveNoeActivity('hugo', 'monte-arca');
+    await restartNoeProgress('gabi');
+    expect(await loadNoeActivities('gabi')).toEqual([]);
+    expect(await loadNoeActivities('hugo')).toEqual(['monte-arca']);
+
+    forgetProgress('hugo');
+    expect(await loadNoeActivities('hugo')).toEqual([]);
+  });
 });

@@ -70,6 +70,18 @@ describe('campos do §4.4', () => {
     ]);
   });
 
+  it.each(['instruction', 'right', 'done', 'reference'] as const)(
+    'atividade de montar sem %s reprova',
+    (field) => {
+      const scenes = structuredClone(noeStory.scenes);
+      const game = scenes.find((scene) => scene.game)!.game!;
+      game[field] = ' ';
+      expect(problemsOf({ scenes })).toEqual([
+        `scenes[1].game.${field}: falta preencher`,
+      ]);
+    },
+  );
+
   it('fala adaptada das Escrituras precisa de referência', () => {
     const scenes = structuredClone(noeStory.scenes);
     const line = scenes.find((scene) => scene.map)!.map!.noah as {

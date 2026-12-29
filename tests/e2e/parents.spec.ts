@@ -305,6 +305,12 @@ async function twoWithProgress(page: Page) {
       value,
     });
   }
+  for (const profile of [ids.ana, ids.davi]) {
+    await writeRecord(page, 'settings', {
+      key: `noeActivities:${profile}`,
+      value: '["monte-arca"]',
+    });
+  }
   return ids;
 }
 
@@ -356,7 +362,12 @@ test('remover o perfil ativo apaga só ele e o progresso dele', async ({
 
   expect(await everything(page)).toEqual({
     profiles: [davi],
-    settings: [`noeProgress:${davi}`, 'noeProgress:sem-perfil'].sort(),
+    // O registro das atividades da Ana saiu junto; o do Davi fica.
+    settings: [
+      `noeActivities:${davi}`,
+      `noeProgress:${davi}`,
+      'noeProgress:sem-perfil',
+    ].sort(),
   });
   expect(await readRecord(page, 'profiles', davi)).toEqual(kept);
   expect(await readRecord(page, 'settings', `noeProgress:${davi}`)).toEqual({

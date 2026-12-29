@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { noeStory } from '../../src/content/noe';
 import { questionsOf } from '../../src/content/noe-quiz';
+import { PIECES } from '../../src/features/noe/puzzleLogic';
 
 /** A cena de teste do motor não está no menu: abre pelo endereço. */
 export async function openEngine(page: Page): Promise<void> {
@@ -10,8 +11,25 @@ export async function openEngine(page: Page): Promise<void> {
   });
 }
 
-/** Responde certo os desafios de uma fase (0 a 5). */
+/** O lugar do quadro de montar (0 a 5, por linha). */
+export const slot = (page: Page, index: number) =>
+  page.getByRole('button', {
+    name: new RegExp(
+      `^Linha ${Math.floor(index / 3) + 1}, coluna ${(index % 3) + 1}\\b`,
+    ),
+  });
+
+/** Monta o desenho, se a fase (0 a 5) tiver essa atividade, e segue. */
+export async function passGame(page: Page, phase: number): Promise<void> {
+  const { game } = noeStory.scenes[phase];
+  if (!game) return;
+  for (const index of PIECES) await slot(page, index).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+}
+
+/** Passa pela atividade da fase e responde certo os desafios dela. */
 export async function passQuiz(page: Page, phase: number): Promise<void> {
+  await passGame(page, phase);
   const figures = page.getByRole('group', { name: 'Figuras para tocar' });
   for (const question of questionsOf(phase)) {
     await expect(

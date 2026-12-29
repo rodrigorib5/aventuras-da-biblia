@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { promptLine, questionsOf, rightLine } from '../../src/content/noe-quiz';
 import { openParents } from './adult';
-import { passQuiz } from './engine';
+import { passGame, passQuiz } from './engine';
 import { readRecord, writeRecord } from './profiles';
 
 // Sem o Service Worker, os testes veem e trocam os pedidos de áudio.
@@ -484,6 +484,7 @@ for (const screen of ['cena', 'desafio'] as const) {
       const help = button(page, 'Ajudar');
       for (let i = 0; i < 3; i++) await help.click();
       await button(page, 'Concluir fase').click();
+      await passGame(page, 1);
       first = `${promptLine(questionsOf(1)[0]).id}.mp3`;
     }
     const times = () => requests.filter((path) => path.endsWith(first)).length;
