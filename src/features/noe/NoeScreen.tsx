@@ -40,6 +40,7 @@ import {
 import { handDue } from './handDue';
 import { IconButton } from '../../ui/TopBar';
 import { BackIcon } from '../../ui/icons';
+import { useBackLevel } from '../../ui/useBackLevel';
 
 export function NoeScreen({ onExit }: { onExit: () => void }) {
   const storage = useProfileStore((state) => state.storage);
@@ -90,6 +91,27 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
   const View = scene?.map ? GatherView : SceneView;
   const Game = game?.type === 'memory' ? MemoryView : PuzzleView;
 
+  // O "Mapa" de cada parte, que o voltar do aparelho também usa.
+  function leaveGame() {
+    setFinished(building);
+    setBuilding(undefined);
+  }
+  function leaveQuiz() {
+    setFinished(asking);
+    setAsking(undefined);
+  }
+  const leaveScene = () => setPhase(undefined);
+  useBackLevel(
+    2,
+    game
+      ? leaveGame
+      : asking !== undefined
+        ? leaveQuiz
+        : scene
+          ? leaveScene
+          : undefined,
+  );
+
   return (
     <main className="noe-screen" data-music={music ? 'on' : 'off'}>
       {completed === undefined ? (
@@ -122,20 +144,14 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
             setAsking(building);
             setBuilding(undefined);
           }}
-          onMap={() => {
-            setFinished(building);
-            setBuilding(undefined);
-          }}
+          onMap={leaveGame}
         />
       ) : asking !== undefined ? (
         <QuizView
           key={asking}
           questions={questionsOf(asking)}
           sober={celebrations[asking].sober}
-          onDone={() => {
-            setFinished(asking);
-            setAsking(undefined);
-          }}
+          onDone={leaveQuiz}
         />
       ) : scene ? (
         // A key zera o progresso e o desenho a cada fase.
@@ -143,7 +159,7 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
           key={scene.id}
           scene={scene}
           position={`${phase! + 1} de ${noeStory.scenes.length}`}
-          onMap={() => setPhase(undefined)}
+          onMap={leaveScene}
           onFinish={() => {
             const next = Math.max(completed, phase! + 1);
             setEarned(

@@ -22,6 +22,7 @@ import { openGifts, phaseState } from '../../services/rewards';
 import { useNarration } from './useNarration';
 import { AdultGate } from '../parents/AdultGate';
 import { ConfirmAction } from '../../ui/ConfirmAction';
+import { useBackLevel } from '../../ui/useBackLevel';
 
 interface LevelMapProps {
   completed: number;
@@ -144,6 +145,14 @@ export function LevelMap({
     setLines([levelMap.instruction]);
     if (atRef.current !== current) walk(current);
   }
+
+  function closeAdult() {
+    setAdult(false);
+    adultToggle.current?.focus();
+  }
+
+  // O cartão fica por cima do painel.
+  useBackLevel(2, dialog ? proceed : adult ? closeAdult : undefined);
 
   function choose(index: number) {
     if (busy.current) return;
@@ -338,10 +347,7 @@ export function LevelMap({
             <button
               type="button"
               className="level-adult-close"
-              onClick={() => {
-                setAdult(false);
-                adultToggle.current?.focus();
-              }}
+              onClick={closeAdult}
             >
               Fechar
             </button>

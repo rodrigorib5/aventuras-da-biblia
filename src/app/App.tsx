@@ -3,6 +3,7 @@ import { GameScreen } from '../features/game/GameScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { unlockAudio } from '../features/noe/narrationPlayer';
 import { ProfilesScreen } from '../features/profiles/ProfilesScreen';
+import { useBackLevel } from '../ui/useBackLevel';
 import { LazyScreen } from './LazyScreen';
 
 // Baixadas quando abertas, para a tela inicial abrir leve. O precache guarda os
@@ -40,9 +41,14 @@ export function App() {
     | 'parents'
   >(() => (location.hash === ENGINE_TEST ? 'game' : 'home'));
   const goHome = () => {
-    if (location.hash) history.replaceState(null, '', location.pathname);
+    // O estado fica: é nele que está a profundidade do voltar.
+    if (location.hash) {
+      history.replaceState(history.state, '', location.pathname);
+    }
     setScreen('home');
   };
+  // A cena de teste fica fora: o endereço dela já tem a própria entrada.
+  useBackLevel(1, screen === 'home' || screen === 'game' ? undefined : goHome);
 
   useEffect(() => {
     const follow = () => {
