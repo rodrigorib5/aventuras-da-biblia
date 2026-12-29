@@ -125,6 +125,22 @@ test('resposta errada troca a conta; a certa abre a área', async ({ page }) => 
   await expect(page.locator('.adult-content')).toBeFocused();
 });
 
+test('a frase de privacidade só aparece depois da proteção', async ({
+  page,
+}) => {
+  const phrase = page.getByText(
+    'Nada do que a criança faz sai deste aparelho. O app não tem conta, anúncio, compra, ranking nem conversa.',
+  );
+  await arrive(page);
+  await expect(holdButton(page)).toBeVisible();
+  await expect(phrase).toHaveCount(0);
+  await holdUntilQuestion(page);
+  await expect(phrase).toHaveCount(0);
+  await questionField(page).fill(await readAnswer(page));
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(phrase).toBeVisible();
+});
+
 test('sair e voltar pede a interação de novo', async ({ page }) => {
   await page.goto('./');
   await openParents(page);

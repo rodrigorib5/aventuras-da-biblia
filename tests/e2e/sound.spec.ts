@@ -557,36 +557,151 @@ test('esconder o app pausa a narração, e ela só volta com "Tocar"', async ({
   expect((await media(page)).file).toBe(stopped.file);
 });
 
-/** Troca a voz do aparelho: registra o que seria lido e o deixa no ar. */
-async function fakeVoice(page: Page, fails: boolean): Promise<void> {
-  await page.addInitScript((failing) => {
-    const state = window as unknown as { spoken: string[] };
-    state.spoken = [];
-    speechSynthesis.getVoices = () => [];
-    speechSynthesis.cancel = () => {};
-    speechSynthesis.speak = (utterance) => {
-      state.spoken.push(utterance.text);
-      if (failing) {
-        setTimeout(() => utterance.onerror?.({} as SpeechSynthesisErrorEvent));
-      }
-    };
-  }, fails);
+interface FakeVoice {
+  name: string;
+  lang: string;
+  localService: boolean;
+}
+
+const LOCAL: FakeVoice = {
+  name: 'local',
+  lang: 'pt-BR',
+  localService: true,
+};
+const REMOTE: FakeVoice = {
+  name: 'remota',
+  lang: 'pt-BR',
+  localService: false,
+};
+
+/**
+ * Troca a voz do aparelho: registra o que seria lido, com que voz, e o deixa no
+ * ar. Com `late`, a lista vem vazia e se completa em `voiceschanged`.
+ */
+async function fakeVoice(
+  page: Page,
+  {
+    voices = [LOCAL],
+    fails = false,
+    late = false,
+  }: { voices?: FakeVoice[]; fails?: boolean; late?: boolean } = {},
+): Promise<void> {
+  await page.addInitScript(
+    (options) => {
+      const state = window as unknown as {
+        spoken: string[];
+        used: (string | undefined)[];
+      };
+      state.spoken = [];
+      state.used = [];
+      // A voz de um teste não é uma SpeechSynthesisVoice de verdade.
+      window.SpeechSynthesisUtterance = class {
+        text: string;
+        constructor(text: string) {
+          this.text = text;
+        }
+      } as unknown as typeof SpeechSynthesisUtterance;
+      let list = options.late ? [] : options.voices;
+      let asked = false;
+      speechSynthesis.getVoices = () => {
+        if (options.late && !asked) {
+          asked = true;
+          setTimeout(() => {
+            list = options.voices;
+            speechSynthesis.dispatchEvent(new Event('voiceschanged'));
+          }, 300);
+        }
+        return list as SpeechSynthesisVoice[];
+      };
+      speechSynthesis.cancel = () => {};
+      speechSynthesis.speak = (utterance) => {
+        state.spoken.push(utterance.text);
+        state.used.push(utterance.voice?.name);
+        if (options.fails) {
+          setTimeout(() =>
+            utterance.onerror?.({} as SpeechSynthesisErrorEvent),
+          );
+        }
+      };
+    },
+    { voices, fails, late },
+  );
 }
 
 const spoken = (page: Page) =>
   page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
+const usedVoices = (page: Page) =>
+  page.evaluate(() => (window as unknown as { used: string[] }).used);
 
-test('sem os mp3 e sem a voz do aparelho, avisa e a fase se conclui', async ({
-  page,
-}) => {
-  await fakeVoice(page, true);
+/** Sem os mp3, abre a fase 1. */
+async function openWithoutFiles(page: Page): Promise<void> {
   await page.route('**/*.mp3', (route) => route.abort());
   await page.goto('./');
   await button(page, 'Jogar').click();
   await node(page, 1).click();
-  await expect(
-    page.getByText('Não foi possível tocar a narração.'),
-  ).toBeVisible();
+}
+
+const noSound = (page: Page) =>
+  page.getByText('Não foi possível tocar a narração.');
+
+test('só com voz pt-BR remota, nada é lido e o texto fica na tela', async ({
+  page,
+}) => {
+  await fakeVoice(page, { voices: [REMOTE] });
+  await openWithoutFiles(page);
+  await expect(noSound(page)).toBeVisible();
+  await expect(page.locator('.noe-text')).toContainText('Há muito tempo');
+  expect(await spoken(page)).toEqual([]);
+});
+
+test('com uma voz local e outra remota, só a local fala', async ({ page }) => {
+  await fakeVoice(page, { voices: [REMOTE, LOCAL] });
+  await openWithoutFiles(page);
+  await expect.poll(async () => (await usedVoices(page))[0]).toBe('local');
+  await expect(noSound(page)).toHaveCount(0);
+});
+
+test('lista de vozes que chega depois: a local é usada', async ({ page }) => {
+  await fakeVoice(page, { voices: [REMOTE, LOCAL], late: true });
+  await openWithoutFiles(page);
+  await expect.poll(async () => (await usedVoices(page))[0]).toBe('local');
+  await expect(noSound(page)).toHaveCount(0);
+});
+
+test('lista de vozes que continua vazia: avisa em vez de ler', async ({
+  page,
+}) => {
+  await fakeVoice(page, { voices: [] });
+  await openWithoutFiles(page);
+  await expect(noSound(page)).toBeVisible();
+  expect(await spoken(page)).toEqual([]);
+});
+
+test('sair enquanto as vozes não chegam não deixa nada ser lido', async ({
+  page,
+}) => {
+  await fakeVoice(page, { voices: [] });
+  await openWithoutFiles(page);
+  await expect(button(page, 'Pausar')).toBeVisible();
+  // A lista só se completa depois de a criança já ter saído da fase.
+  await page.waitForTimeout(200);
+  await button(page, 'Mapa').click();
+  await page.evaluate((voice) => {
+    speechSynthesis.getVoices = () => [voice as SpeechSynthesisVoice];
+    speechSynthesis.dispatchEvent(new Event('voiceschanged'));
+  }, LOCAL);
+  await page.waitForTimeout(1_300);
+  expect(
+    (await spoken(page)).filter((text) => text.startsWith('Há muito tempo')),
+  ).toEqual([]);
+});
+
+test('sem os mp3 e sem a voz do aparelho, avisa e a fase se conclui', async ({
+  page,
+}) => {
+  await fakeVoice(page, { fails: true });
+  await openWithoutFiles(page);
+  await expect(noSound(page)).toBeVisible();
   await expect(page.locator('.noe-text')).toContainText('Há muito tempo');
   await expect(button(page, 'Ouvir de novo')).toBeVisible();
   await button(page, 'Concluir fase').click();
@@ -598,7 +713,7 @@ test('sem os mp3 e sem a voz do aparelho, avisa e a fase se conclui', async ({
 test('na voz do aparelho, "Tocar" relê o trecho que foi interrompido', async ({
   page,
 }) => {
-  await fakeVoice(page, false);
+  await fakeVoice(page);
   await page.route('**/*.mp3', (route) => route.abort());
   await openPhase2(page, false);
   await expect
@@ -725,7 +840,7 @@ for (const silent of ['narração desligada', 'sem mp3 e sem voz'] as const) {
     if (silent === 'narração desligada') {
       await seed(page, 0, { narration: false });
     } else {
-      await fakeVoice(page, true);
+      await fakeVoice(page, { fails: true });
       await page.route('**/*.mp3', (route) => route.abort());
       await seed(page, 0);
     }
