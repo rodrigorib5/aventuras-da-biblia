@@ -7,8 +7,10 @@ import { InstallHelp } from '../install/InstallHelp';
 import { AdultGate } from './AdultGate';
 import { OfflinePanel } from './OfflinePanel';
 import { ProfilesPanel } from './ProfilesPanel';
+import { ProgressPanel } from './ProgressPanel';
 import { SoundPanel } from './SoundPanel';
 import { StoragePanel } from './StoragePanel';
+import { StoryPanel } from './StoryPanel';
 import { UpdateNotice } from './UpdateNotice';
 
 /** Área dos responsáveis. Os painéis só montam depois da proteção de adulto. */
@@ -39,6 +41,8 @@ export function ParentsScreen({ onExit }: { onExit: () => void }) {
             </section>
           )}
           <ProfilesPanel />
+          <ProgressPanel />
+          <StoryPanel />
           <SoundPanel />
           <OfflinePanel />
           <StoragePanel />

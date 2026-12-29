@@ -267,7 +267,17 @@ export function reviewDocument(): string {
     '',
     '## 6. Orientação para os responsáveis',
     '',
+    'Na Área dos responsáveis, o adulto vê a ficha do episódio, a passagem de cada fase, as notas abaixo e as perguntas. Nada disso é narrado.',
+    '',
     ...bullets(noeStory.parentNotes),
+    '',
+    '**Para conversar com a criança:**',
+    '',
+    ...bullets(
+      noeStory.talk.map(
+        ({ question, reference }) => `${question} (${reference})`,
+      ),
+    ),
     '',
     '## 7. Notas de sensibilidade',
     '',

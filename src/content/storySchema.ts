@@ -57,6 +57,8 @@ export interface Story {
   vocabulary: { word: string; meaning: string }[];
   parentNotes: string[];
   sensitivityNotes: string[];
+  /** Perguntas para o adulto conversar com a criança. */
+  talk: { question: string; reference: string }[];
   /** Estado editorial, revisor e data de aprovação. */
   review: Review;
 }
@@ -141,6 +143,9 @@ export function storyProblems(value: unknown, textCode: string): string[] {
   }
   for (const [entry, path] of list(story, '', 'vocabulary')) {
     texts(entry, `${path}.`, ['word', 'meaning']);
+  }
+  for (const [entry, path] of list(story, '', 'talk')) {
+    texts(entry, `${path}.`, ['question', 'reference']);
   }
 
   let activities = 0;

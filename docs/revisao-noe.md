@@ -8,7 +8,7 @@ Os desenhos e a voz só aparecem no app: <https://rodrigorib5.github.io/aventura
 
 ## 1. Estado e código do texto
 
-- **Código deste texto:** `e7877ac21671`
+- **Código deste texto:** `97ce7a025144`
 - **Estado:** fica registrado no arquivo `src/content/noe-review.ts`. Enquanto não for `approved` (aprovado) ou `published` (publicado), o app mostra "Rascunho – aguardando revisão bíblica".
 
 ## 2. O que conferir
@@ -308,10 +308,20 @@ O que está marcado como **Encenação** foi criado para a brincadeira e não é
 
 ## 6. Orientação para os responsáveis
 
+Na Área dos responsáveis, o adulto vê a ficha do episódio, a passagem de cada fase, as notas abaixo e as perguntas. Nada disso é narrado.
+
 - O relato não é sobre animais fofinhos: Deus julga o pecado com seriedade, mostra graça a Noé e cumpre o que promete. Converse sobre isso com calma e responda às perguntas da criança com a Bíblia aberta.
 - Noé não foi salvo por ser perfeito: ele encontrou graça diante do Senhor (Gênesis 6.8), andava com Deus e creu (Hebreus 11.7).
 - Para conversar sobre Cristo: o Novo Testamento relaciona o dilúvio com a salvação e com a volta de Jesus (1 Pedro 3.18–22; Mateus 24.37–39).
 - Os desenhos são ilustrativos. A aparência das pessoas, da arca e das paisagens não é informada dessa forma pelo texto bíblico.
+
+**Para conversar com a criança:**
+
+- O que Deus viu na terra? Como ele se sentiu? (Gênesis 6.5–6)
+- Por que Noé e sua família foram guardados? (Gênesis 6.8; 7.1; Hebreus 11.7)
+- Quem fechou a porta da arca? (Gênesis 7.16)
+- O que Noé fez quando saiu da arca? (Gênesis 8.20)
+- O que Deus prometeu? Qual é o sinal dessa promessa? (Gênesis 9.11–13)
 
 ## 7. Notas de sensibilidade
 
@@ -332,7 +342,7 @@ Para registrar a aprovação:
    editorialStatus: 'approved',
    reviewer: 'nome do revisor',
    approvedAt: 'AAAA-MM-DD',
-   textCode: 'e7877ac21671',
+   textCode: '97ce7a025144',
    ```
 
 3. Grave com o botão "Commit changes", direto na `main`.

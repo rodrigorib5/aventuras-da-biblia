@@ -587,3 +587,71 @@ input:focus-visible {
     width: 8rem;
   }
 }
+
+/* Progresso: uma linha por perfil, separadas por um traço. */
+.progress-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress-list li {
+  margin: 0;
+  padding: var(--space-3) 0;
+  border-top: 2px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.progress-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+
+.progress-name .avatar {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+
+.page .progress-list p {
+  margin: var(--space-1) 0 0;
+}
+
+/* Texto para o adulto: corrido, com o que é longo em blocos que abrem. */
+.story-panel h3 {
+  margin: var(--space-4) 0 0;
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+
+.story-panel .draft-banner {
+  display: inline-block;
+}
+
+.story-panel ol,
+.story-panel ul {
+  margin: var(--space-2) 0;
+  padding-left: 1.25rem;
+}
+
+.story-panel summary {
+  box-sizing: border-box;
+  min-height: 48px;
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 3px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.talk-reference {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: 700;
+}

@@ -660,10 +660,10 @@ test('a história só aparece depois da proteção, com o que conversar', async 
   await expect(panel).toContainText(noeStory.biblicalReferences[0]);
   await expect(panel).toContainText(noeStory.learningGoal);
   await expect(panel).toContainText(noeStory.theologicalTheme);
-  for (const scene of noeStory.scenes) {
+  for (const { title, reference } of noeStory.scenes) {
     await expect(
-      panel.getByRole('listitem').filter({ hasText: scene.title }),
-    ).toContainText(scene.reference);
+      panel.getByText(`${title}: ${reference}`, { exact: true }),
+    ).toBeVisible();
   }
   for (const note of noeStory.parentNotes) {
     await expect(panel.getByText(note)).toBeVisible();

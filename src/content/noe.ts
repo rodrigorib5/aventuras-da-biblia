@@ -180,6 +180,29 @@ export const noeStory = {
     'Para conversar sobre Cristo: o Novo Testamento relaciona o dilúvio com a salvação e com a volta de Jesus (1 Pedro 3.18–22; Mateus 24.37–39).',
     'Os desenhos são ilustrativos. A aparência das pessoas, da arca e das paisagens não é informada dessa forma pelo texto bíblico.',
   ],
+  /** Perguntas que só o adulto lê, para conversar com a Bíblia aberta. */
+  talk: [
+    {
+      question: 'O que Deus viu na terra? Como ele se sentiu?',
+      reference: 'Gênesis 6.5–6',
+    },
+    {
+      question: 'Por que Noé e sua família foram guardados?',
+      reference: 'Gênesis 6.8; 7.1; Hebreus 11.7',
+    },
+    {
+      question: 'Quem fechou a porta da arca?',
+      reference: 'Gênesis 7.16',
+    },
+    {
+      question: 'O que Noé fez quando saiu da arca?',
+      reference: 'Gênesis 8.20',
+    },
+    {
+      question: 'O que Deus prometeu? Qual é o sinal dessa promessa?',
+      reference: 'Gênesis 9.11–13',
+    },
+  ],
   scenes: [
     {
       id: 'deus-viu',
