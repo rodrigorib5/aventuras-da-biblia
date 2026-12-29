@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openEngine } from './engine';
 import { collectProblems } from './problems';
 
 // Acima do limite de 16 contextos WebGL do Chromium, para um vazamento aparecer no console.
@@ -12,16 +13,15 @@ test('joga, toca a estrela e volta várias vezes sem vazar canvas', async ({
   const problems = collectProblems(page, baseURL!);
   const canvas = page.locator('canvas');
   const status = page.getByRole('status');
-  const play = page.getByRole('button', { name: 'Jogar' });
 
   await page.goto('./');
   await expect(
     page.getByRole('heading', { name: 'Aventuras da Bíblia' }),
   ).toBeVisible();
-  await expect(play).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Jogar' })).toBeVisible();
 
   for (let cycle = 1; cycle <= CYCLES; cycle++) {
-    await play.click();
+    await openEngine(page);
     await expect(canvas).toHaveCount(1);
     await expect(page.getByText('Carregando')).toHaveCount(0);
     await expect(status).toHaveText('Estrelas: 0');
@@ -72,7 +72,7 @@ test('o canvas continua encaixado depois de girar o aparelho', async ({
   const { width, height } = page.viewportSize()!;
 
   await page.goto('./');
-  await page.getByRole('button', { name: 'Jogar' }).click();
+  await openEngine(page);
   await expect(page.getByText('Carregando')).toHaveCount(0);
   await expectFits(page);
 
@@ -92,7 +92,7 @@ test('tocar ao lado da estrela não conta', async ({ page }) => {
   const status = page.getByRole('status');
 
   await page.goto('./');
-  await page.getByRole('button', { name: 'Jogar' }).click();
+  await openEngine(page);
   await expect(page.getByText('Carregando')).toHaveCount(0);
   await expect(canvas).toHaveCount(1);
   const { width, height } = (await canvas.boundingBox())!;
@@ -118,14 +118,13 @@ test.describe('com o Service Worker bloqueado', () => {
       await held;
       await route.continue();
     });
-    const play = page.getByRole('button', { name: 'Jogar' });
 
     await page.goto('./');
-    await play.click();
+    await openEngine(page);
     await expect(page.getByText('Carregando')).toBeVisible();
     await page.getByRole('button', { name: 'Voltar' }).click();
     release();
-    await play.click();
+    await openEngine(page);
 
     await expect(page.getByText('Carregando')).toHaveCount(0);
     await expect(page.locator('canvas')).toHaveCount(1);
@@ -135,10 +134,9 @@ test.describe('com o Service Worker bloqueado', () => {
     page,
   }) => {
     await page.route(PHASER_CHUNK, (route) => route.abort());
-    const play = page.getByRole('button', { name: 'Jogar' });
 
     await page.goto('./');
-    await play.click();
+    await openEngine(page);
     await expect(page.getByRole('alert')).toContainText(
       'Não foi possível abrir o jogo.',
     );
@@ -146,7 +144,7 @@ test.describe('com o Service Worker bloqueado', () => {
 
     await page.unroute(PHASER_CHUNK);
     await page.getByRole('button', { name: 'Voltar' }).click();
-    await play.click();
+    await openEngine(page);
     await expect(page.locator('canvas')).toHaveCount(1);
     await expect(page.getByText('Carregando')).toHaveCount(0);
   });
@@ -173,7 +171,7 @@ test.describe('com o Service Worker bloqueado', () => {
 
     await page.goto('./');
     for (let cycle = 1; cycle <= CYCLES; cycle++) {
-      await page.getByRole('button', { name: 'Jogar' }).click();
+      await openEngine(page);
       await expect(alert).toContainText('Não foi possível abrir o jogo.');
       await expect(page.getByText('Carregando')).toHaveCount(0);
       await page.getByRole('button', { name: 'Voltar' }).click();
@@ -189,11 +187,10 @@ test.describe('com o Service Worker bloqueado', () => {
     page,
   }) => {
     await page.route(SCENE_CHUNK, (route) => route.fulfill({ status: 404 }));
-    const play = page.getByRole('button', { name: 'Jogar' });
     const reload = page.getByRole('button', { name: 'Recarregar' });
 
     await page.goto('./');
-    await play.click();
+    await openEngine(page);
     await expect(page.getByRole('alert')).toContainText(
       'Não foi possível abrir o jogo.',
     );
@@ -201,7 +198,7 @@ test.describe('com o Service Worker bloqueado', () => {
 
     await page.unroute(SCENE_CHUNK);
     await reload.click();
-    await play.click();
+    await openEngine(page);
     await expect(page.locator('canvas')).toHaveCount(1);
     await expect(page.getByText('Carregando')).toHaveCount(0);
     await expect(page.getByRole('alert')).toHaveCount(0);

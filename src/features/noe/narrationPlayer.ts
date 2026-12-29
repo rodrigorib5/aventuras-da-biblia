@@ -21,6 +21,23 @@ const SILENCE =
 let generation = 0;
 let objectUrl: string | undefined;
 
+// Para a tela saber qual trecho está tocando.
+let current: string | null = null;
+const listeners = new Set<() => void>();
+
+function setCurrent(value: string | null): void {
+  if (current === value) return;
+  current = value;
+  listeners.forEach((notify) => notify());
+}
+
+export const narratingId = (): string | null => current;
+
+export function onNarrationChange(notify: () => void): () => void {
+  listeners.add(notify);
+  return () => listeners.delete(notify);
+}
+
 export function unlockAudio(): void {
   if (!audio) return;
   audio.src = SILENCE;
@@ -29,6 +46,7 @@ export function unlockAudio(): void {
 
 export function stopNarration(): void {
   generation += 1;
+  setCurrent(null);
   audio?.pause();
   synth?.cancel();
   if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -44,6 +62,7 @@ export async function playNarration(
   const mine = generation;
 
   for (const [index, line] of lines.entries()) {
+    setCurrent(line.id);
     try {
       // Baixar inteiro e tocar o blob: o cache offline não atende pedidos
       // parciais (Range), que o Safari faz para áudio.
@@ -61,14 +80,19 @@ export async function playNarration(
       if (mine !== generation) return;
       // O navegador exige um toque antes: "Ouvir de novo" resolve.
       if (error instanceof DOMException && error.name === 'NotAllowedError') {
+        setCurrent(null);
         return;
       }
       console.warn(error);
       const rest = lines.slice(index).map((item) => item.text);
-      if (!speak(rest.join(' '))) onSilent();
+      if (!speak(rest.join(' '))) {
+        setCurrent(null);
+        onSilent();
+      }
       return;
     }
   }
+  setCurrent(null);
 }
 
 /** Se stopNarration() pausar o áudio, a promessa fica sem resposta, e tudo bem. */
@@ -94,6 +118,10 @@ function speak(text: string): boolean {
   utterance.lang = 'pt-BR';
   utterance.voice = ptBr.find((voice) => voice.localService) ?? ptBr[0] ?? null;
   utterance.rate = 0.9;
+  const mine = generation;
+  utterance.onend = utterance.onerror = () => {
+    if (mine === generation) setCurrent(null);
+  };
   synth.speak(utterance);
   return true;
 }

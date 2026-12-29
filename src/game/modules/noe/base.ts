@@ -1,11 +1,12 @@
 import * as Phaser from 'phaser';
 import type { NoeSceneId } from '../../../content/noe';
 import type { EmitGameEvent, GameCommand } from '../../gameEvents';
-import { hill } from './art';
+import { art, hill, loadArt } from './art';
 
 export abstract class NoeBase extends Phaser.Scene {
   protected readonly emit: EmitGameEvent;
   protected calm = false;
+  private release?: () => void;
   private taps: { visible: boolean; onTap: () => void }[] = [];
 
   constructor(id: NoeSceneId, emit: EmitGameEvent) {
@@ -13,7 +14,12 @@ export abstract class NoeBase extends Phaser.Scene {
     this.emit = emit;
   }
 
+  preload(): void {
+    this.release = loadArt(this);
+  }
+
   create(): void {
+    this.release?.();
     this.calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.taps = [];
     this.draw();
@@ -27,11 +33,6 @@ export abstract class NoeBase extends Phaser.Scene {
   }
 
   protected abstract draw(): void;
-
-  /** Tempo de animação; quase instantâneo com "reduzir movimento". */
-  protected ms(value: number): number {
-    return this.calm ? 1 : value;
-  }
 
   /** Alvo redondo e grande, com um anel que chama atenção. */
   protected hotspot(x: number, y: number, radius: number, onTap: () => void) {
@@ -69,10 +70,19 @@ export abstract class NoeBase extends Phaser.Scene {
     };
   }
 
-  protected ground(color = 0x70b77e): void {
+  /** Gramado com morros, árvores e flores, como no design. */
+  protected ground(color = 0x7ed15a, hills = 0x9fdd7a): void {
     const g = this.add.graphics();
-    hill(g, 180, 640, 900, 300, 0x8cc795);
-    hill(g, 860, 650, 960, 340, 0x8cc795);
-    g.fillStyle(color).fillRect(0, 610, 1024, 158);
+    hill(g, 180, 640, 900, 300, hills);
+    hill(g, 860, 650, 960, 340, hills);
+    g.fillStyle(color).fillRect(0, 600, 1024, 168);
+    art(this, 70, 600, 'arvore', 210, 0.5, 0.93);
+    art(this, 965, 610, 'pinheiro', 190, 0.5, 0.94);
+    for (const [x, y] of [
+      [210, 640],
+      [620, 745],
+      [850, 625],
+    ])
+      art(this, x, y, 'flor', 54, 0.5, 0.96);
   }
 }

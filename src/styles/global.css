@@ -1,118 +1,257 @@
-/* Estilos simples; o design system é da Phase 3. */
+@import './tokens.css';
+@import './home.css';
+@import './noe.css';
+
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  background: #fff4df;
-  color: #59483d;
+  min-height: 100dvh;
+  font-family: var(--font);
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: 1.4;
+  background: linear-gradient(var(--sky-deep), var(--sky-light)) fixed;
+  color: var(--text);
 }
 
-h1 {
-  color: #244c67;
-}
-
-button {
-  min-width: 64px;
-  min-height: 64px;
-  padding: 0 1.25rem;
-  border: 3px solid #244c67;
-  border-radius: 1rem;
-  background: #ffffff;
-  color: #244c67;
-  font: inherit;
-  font-size: 1.25rem;
+h1,
+h2 {
+  color: var(--ink);
   font-weight: 700;
-  cursor: pointer;
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
-button:focus-visible {
-  outline: 4px solid #244c67;
-  outline-offset: 4px;
-}
-
-.home-screen {
+/* Botões "gordinhos": creme (padrão), amarelo (principal), azul (som). */
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   box-sizing: border-box;
+  min-width: 48px;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: var(--lift);
+  font: inherit;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.15;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button-primary {
+  background: var(--sun);
+  box-shadow: 0 7px 0 var(--sun-edge);
+}
+
+.button-sound {
+  background: var(--blue);
+  color: var(--white);
+  box-shadow: 0 5px 0 var(--blue-edge);
+}
+
+.button-quiet {
+  min-height: 48px;
+  padding: var(--space-1) var(--space-3);
+  background: rgb(255 250 240 / 90%);
+  box-shadow: none;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.button-danger {
+  border: 2px solid var(--danger);
+  color: var(--danger);
+  box-shadow: none;
+}
+
+button:active:not(:disabled, [aria-disabled='true']) {
+  translate: 0 3px;
+  box-shadow: 0 2px 0 var(--shadow);
+}
+
+@media (hover: hover) {
+  button:hover:not(:disabled, [aria-disabled='true']) {
+    filter: brightness(0.96);
+  }
+}
+
+/* Indisponível: tracejado e sem relevo, não só mais claro. */
+button:disabled,
+button[aria-disabled='true'] {
+  border: 3px dashed #7f869c;
+  background: #e9eef7;
+  color: #4d5270;
+  box-shadow: none;
+  cursor: default;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+}
+
+.icon-button {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: var(--radius-md);
+}
+
+/* Barra do topo: sempre uma linha; o título fica no centro. */
+.topbar {
+  --side: 104px;
+  display: grid;
+  grid-template:
+    'start title end' minmax(48px, auto)
+    'note note note' auto
+    / var(--side) minmax(0, 1fr) var(--side);
+  align-items: center;
+  column-gap: var(--space-1);
+  row-gap: var(--space-2);
+  padding: var(--pad-top) var(--pad-right) var(--space-2) var(--pad-left);
+}
+
+.topbar-start {
+  grid-area: start;
+  display: flex;
+}
+
+.topbar-end {
+  grid-area: end;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.topbar h1 {
+  grid-area: title;
+  margin: 0;
+  text-align: center;
+  justify-self: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--cream);
+  font-size: clamp(1rem, 4.6vw, var(--text-xl));
+  box-shadow: var(--lift);
+}
+
+/* Deitado e baixo: o aviso vai para dentro da barra e poupa uma linha. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .topbar {
+    grid-template:
+      'start title end' auto
+      'start note end' auto
+      / var(--side) minmax(0, 1fr) var(--side);
+    row-gap: 0;
+  }
+
+  .topbar h1 {
+    padding-block: 0;
+    font-size: var(--text-md);
+  }
+}
+
+.loading {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 1.5rem;
-  min-height: 100dvh;
-  padding: 1rem;
+  gap: var(--space-3);
+  margin: 0;
   text-align: center;
+  font-weight: 700;
 }
 
-.play-button {
-  min-width: 220px;
-  min-height: 104px;
-  background: #244c67;
-  color: #ffffff;
-  font-size: 2rem;
+.loading::before {
+  content: '';
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 5px solid var(--sky);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loading::before {
+    animation: spin 0.9s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+}
+
+/* Perfis e responsáveis: coluna de leitura confortável. */
+.page {
+  box-sizing: border-box;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: var(--space-3) var(--pad-right) var(--space-6) var(--pad-left);
+  line-height: 1.55;
+}
+
+.page h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-lg);
+}
+
+.page p {
+  margin: var(--space-2) 0;
+}
+
+.page ul:not([class]) {
+  padding-left: 1.25rem;
+}
+
+.page li {
+  margin-bottom: var(--space-2);
+}
+
+/* Cada assunto em um bloco branco, sem cartões dentro de cartões. */
+.parents-screen section,
+.profiles-screen form {
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border: 5px solid var(--white);
+  border-radius: var(--radius-lg);
+  background: var(--cream);
+  box-shadow: var(--float);
+}
+
+.parents-screen .update-notice {
+  border-color: var(--sun);
 }
 
 .offline-status {
   margin: 0;
-  font-size: 0.875rem;
-}
-
-.small-button {
-  min-height: 48px;
-  border-width: 2px;
-  font-size: 1rem;
-}
-
-.home-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1rem;
-}
-
-.parents-screen {
-  box-sizing: border-box;
-  max-width: 34rem;
-  margin: 0 auto;
-  padding: 1rem;
-  line-height: 1.5;
-}
-
-.update-notice {
-  padding: 1rem;
-  border: 3px solid #244c67;
-  border-radius: 1rem;
-  background: #f6cf65;
-  font-weight: 700;
-}
-
-.update-notice p:first-child {
-  margin-top: 0;
-}
-
-.update-notice p:last-child {
-  margin-bottom: 0;
+  font-size: var(--text-sm);
 }
 
 .missing-files {
-  overflow-wrap: anywhere;
-}
-
-.home-profile {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 64px;
-}
-
-.home-profile [role='group'] {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-}
-
-.nickname {
-  font-size: 1.25rem;
-  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
@@ -123,43 +262,48 @@ button:focus-visible {
 
 .storage-warning {
   max-width: 30rem;
-  padding: 0 1rem;
-  border: 3px solid #59483d;
-  border-radius: 1rem;
-  background: #ffffff;
+  padding: var(--space-2) var(--space-4);
+  border: 3px solid var(--text);
+  border-radius: var(--radius-md);
+  background: var(--white);
   font-weight: 700;
+  font-size: var(--text-sm);
 }
 
-.profiles-screen {
-  box-sizing: border-box;
-  max-width: 34rem;
-  margin: 0 auto;
-  padding: 1rem;
-  line-height: 1.5;
+.storage-warning p {
+  margin: var(--space-1) 0;
 }
 
 .profile-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
   padding: 0;
   list-style: none;
 }
 
+.profile-list li {
+  margin: 0;
+}
+
 .profile-button {
-  display: flex;
   flex-direction: column;
-  align-items: center;
   min-width: 112px;
   max-width: 14rem;
-  padding: 0.75rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
   overflow-wrap: anywhere;
 }
 
 /* Borda grossa e fundo: o escolhido não depende só de cor. */
 .profile-button[aria-pressed='true'] {
-  border-width: 8px;
-  background: #f6cf65;
+  border: 6px solid var(--green);
+  background: var(--green-light);
+}
+
+.profiles-screen label[for] {
+  font-weight: 700;
 }
 
 /* 16px ou mais: o iPhone não dá zoom ao focar o campo. */
@@ -167,52 +311,74 @@ button:focus-visible {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  min-height: 48px;
-  padding: 0 0.75rem;
-  border: 2px solid #244c67;
-  border-radius: 0.5rem;
+  min-height: 52px;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
   font: inherit;
-  font-size: 1.25rem;
+  font-size: var(--text-lg);
+}
+
+.profiles-screen input[aria-invalid='true'] {
+  border-color: var(--danger);
+  border-width: 3px;
 }
 
 .field-error {
+  color: var(--danger);
   font-weight: 700;
 }
 
 .profiles-screen fieldset {
   min-width: 0;
-  margin: 0 0 1rem;
+  margin: var(--space-4) 0;
   padding: 0;
   border: 0;
 }
 
+.profiles-screen legend {
+  margin-bottom: var(--space-2);
+  font-weight: 700;
+}
+
+.profiles-screen button[type='submit'] {
+  width: 100%;
+}
+
 .avatar-options {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: var(--space-3);
 }
 
 .avatar-option {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.5rem;
-  border: 2px solid #244c67;
-  border-radius: 1rem;
-  background: #ffffff;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 5px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  font-size: var(--text-sm);
+  font-weight: 700;
   cursor: pointer;
 }
 
 .avatar-option:has(:checked) {
-  box-shadow: 0 0 0 4px #244c67;
+  border-color: var(--green);
+  background: var(--green-light);
+  box-shadow: 0 0 0 3px var(--ink);
 }
 
 .avatar-option input {
   width: 1.25rem;
   height: 1.25rem;
+  accent-color: var(--ink);
 }
 
+/* Cena de teste do motor (#teste-motor). */
 .game-screen {
   display: flex;
   flex-direction: column;
@@ -223,15 +389,15 @@ button:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 1rem;
-  padding: 0.5rem;
+  gap: 0 var(--space-4);
+  padding: var(--space-2);
 }
 
 .game-error {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .game-error p {
@@ -256,700 +422,5 @@ button:focus-visible {
     flex-wrap: nowrap;
     flex-shrink: 0;
     width: 8rem;
-  }
-}
-
-/* Episódio "Noé e a arca" (rascunho). */
-.story-button {
-  min-width: 220px;
-  min-height: 80px;
-  background: #f6cf65;
-}
-
-.noe-screen {
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-}
-
-.draft-banner {
-  margin: 0;
-  padding: 0.25rem 0.5rem;
-  background: #59483d;
-  color: #ffffff;
-  font-weight: 700;
-  text-align: center;
-}
-
-.noe-body {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-}
-
-.noe-stage {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  max-height: 55dvh;
-}
-
-.noe-canvas {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
-.noe-load {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  margin: 0;
-  text-align: center;
-}
-
-.noe-panel {
-  overflow-y: auto;
-  padding: 0 1rem;
-}
-
-.noe-panel h1 {
-  margin: 0.5rem 0 0;
-  font-size: 1.5rem;
-}
-
-.noe-reference,
-.noe-hint {
-  margin: 0;
-  font-size: 0.875rem;
-}
-
-.noe-text {
-  font-size: 1.25rem;
-  line-height: 1.45;
-}
-
-.noe-text p {
-  margin: 0.5rem 0;
-}
-
-/* Borda e rótulo: a encenação não depende só de cor. */
-.noe-text .noe-drama {
-  padding: 0.25rem 0.75rem;
-  border: 2px dashed #244c67;
-  border-radius: 0.75rem;
-  background: #ffffff;
-}
-
-.noe-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 1rem;
-  font-weight: 700;
-}
-
-.noe-actions p {
-  margin: 0.25rem 0;
-}
-
-.noe-calls {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.35rem;
-  margin-top: 0.5rem;
-}
-
-.noe-calls button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 80px;
-  min-width: 0;
-  padding: 0.25rem 0;
-  background: #f6cf65;
-  font-size: 0.8rem;
-}
-
-/* Já chamado: borda tracejada e marca, não só a cor. */
-.noe-calls button[aria-disabled='true'] {
-  border-style: dashed;
-  background: #ffffff;
-  opacity: 0.6;
-}
-
-.noe-calls button[aria-disabled='true']::after {
-  content: '✓';
-}
-
-/* Sempre à vista, mesmo com o texto rolando. */
-.noe-audio {
-  position: sticky;
-  bottom: 0;
-  padding: 0.5rem 0;
-  background: #fff4df;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin: 0;
-}
-
-.noe-nav {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.5rem;
-}
-
-.noe-nav button {
-  padding: 0 0.9rem;
-  font-size: 1.125rem;
-  white-space: nowrap;
-}
-
-.noe-nav .noe-next {
-  background: #244c67;
-  color: #ffffff;
-}
-
-/* Tela larga: desenho à esquerda, texto e botões à direita. */
-@media (orientation: landscape) {
-  .noe-body {
-    grid-template-columns: minmax(0, 3fr) minmax(17rem, 2fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-
-  .noe-stage {
-    grid-row: 1 / 3;
-    aspect-ratio: auto;
-    max-height: none;
-    min-height: 0;
-  }
-
-  .noe-nav {
-    gap: 0.5rem;
-  }
-}
-
-/* Celular deitado: menos altura, então texto e botões menores. */
-@media (orientation: landscape) and (max-height: 500px) {
-  .noe-panel h1 {
-    margin-top: 0.25rem;
-    font-size: 1.125rem;
-  }
-
-  .noe-calls {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .noe-calls button {
-    min-height: 64px;
-    font-size: 0.8rem;
-  }
-
-  .noe-calls svg {
-    width: 30px;
-    height: 30px;
-  }
-
-  .noe-text {
-    margin: 0.5rem 0;
-    font-size: 1rem;
-  }
-
-  .noe-audio button,
-  .noe-nav button {
-    min-height: 52px;
-    font-size: 1rem;
-  }
-
-  .noe-nav button {
-    padding: 0 0.6rem;
-  }
-
-  /* No mapa, o título sai da vista (o leitor de tela ainda o lê) para a fala
-     caber junto dos botões. */
-  .noe-map-panel h1,
-  .noe-map-panel .noe-reference {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .noe-map-panel .noe-actions button {
-    min-height: 52px;
-    font-size: 1rem;
-  }
-
-  .noe-map-panel .noe-calls {
-    margin-top: 0.25rem;
-  }
-
-  .noe-map-panel .noe-drama {
-    padding: 0 0.5rem;
-  }
-
-  .noe-map-panel .noe-text {
-    line-height: 1.3;
-  }
-
-  .noe-map-panel .noe-audio {
-    padding: 0.25rem 0;
-  }
-}
-
-/* Mapa de fases. */
-.noe-waiting {
-  text-align: center;
-}
-
-.level {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.level-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.5rem;
-}
-
-.level-bar h1 {
-  margin: 0;
-  font-size: 1.25rem;
-}
-
-.level-bar .noe-audio {
-  position: static;
-  padding: 0;
-}
-
-.level-bar button {
-  min-height: 52px;
-  padding: 0 0.75rem;
-  font-size: 1rem;
-}
-
-.level-caption {
-  min-height: 3rem;
-  padding: 0 0.75rem;
-  text-align: center;
-}
-
-.level-caption .noe-text {
-  font-size: 1rem;
-  line-height: 1.3;
-}
-
-.level-caption p {
-  margin: 0.25rem 0;
-}
-
-.level-area {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  container-type: size;
-  display: grid;
-  place-items: center;
-}
-
-/* O maior retângulo com a proporção do mapa que cabe na área. */
-.level-board {
-  position: relative;
-  width: min(100cqw, calc(100cqh * var(--ratio)));
-  aspect-ratio: var(--ratio);
-}
-
-.level-board > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.level-board > .level-walker {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.level-node,
-.level-gift {
-  position: absolute;
-  transform: translate(-50%, -50%);
-}
-
-.level-node {
-  width: 68px;
-  height: 68px;
-  min-width: 0;
-  padding: 0;
-  border: 5px solid #ffffff;
-  border-radius: 50%;
-  box-shadow: 0 5px 0 #00000040;
-  font-size: 1.5rem;
-}
-
-/* Cada estado muda a cor e também o desenho: número, marca ou cadeado. */
-.level-current {
-  border-color: #244c67;
-  background: #f6cf65;
-}
-
-.level-done {
-  background: #ffffff;
-}
-
-.level-done span {
-  margin-left: 0.15rem;
-  color: #2f7a4a;
-  font-size: 1.1rem;
-}
-
-.level-locked {
-  background: #9aa0ab;
-  color: #ffffff;
-}
-
-.level-gift {
-  width: 60px;
-  height: 60px;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-  border-color: #ffffff;
-  background: #ffffff99;
-}
-
-.level-veil {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  padding: 0.5rem;
-  background: #244c6740;
-}
-
-.level-adult {
-  position: absolute;
-  z-index: 2;
-}
-
-.level-card,
-.level-adult {
-  border: 3px solid #244c67;
-  border-radius: 1rem;
-  background: #fff4df;
-}
-
-.level-card {
-  max-width: min(24rem, 100%);
-  max-height: 100%;
-  overflow-y: auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: 0.5rem 1rem;
-  font-weight: 700;
-}
-
-.level-card p {
-  margin: 0;
-  text-align: center;
-}
-
-/* Festa só nas fases alegres. */
-.level-party {
-  background: #ffffff;
-  border-color: #f6cf65;
-  border-width: 6px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .level-party {
-    animation: level-pop 0.6s ease-out;
-  }
-
-  @keyframes level-pop {
-    0% {
-      scale: 0.6;
-    }
-    70% {
-      scale: 1.08;
-    }
-    100% {
-      scale: 1;
-    }
-  }
-}
-
-.level-adult {
-  inset: 0.5rem;
-  overflow-y: auto;
-  padding: 0 1rem 1rem;
-}
-
-.level-adult button {
-  margin: 0 0.5rem 0.5rem 0;
-}
-
-@media (orientation: landscape) and (max-height: 500px) {
-  .level-bar {
-    padding: 0.25rem;
-  }
-
-  .level-caption {
-    min-height: 1.75rem;
-  }
-
-  .level-caption .noe-text {
-    font-size: 0.875rem;
-  }
-
-  .level-node {
-    width: 64px;
-    height: 64px;
-  }
-}
-
-/* Céu com raios, botões "gordinhos" e cartões arredondados. */
-.level {
-  background:
-    repeating-conic-gradient(
-      from 0deg at 50% 45%,
-      #ffffff24 0deg 6deg,
-      #ffffff00 6deg 18deg
-    ),
-    linear-gradient(#5bb6ee, #c6ecfb);
-}
-
-.level-bar h1 {
-  padding: 0.15rem 0.9rem;
-  border-radius: 2rem;
-  background: #fff4df;
-}
-
-.noe-screen button {
-  border-radius: 1.25rem;
-  box-shadow: 0 5px 0 #244c6766;
-}
-
-.noe-screen button:active:not([aria-disabled='true']) {
-  translate: 0 4px;
-  box-shadow: 0 1px 0 #244c6766;
-}
-
-.noe-screen .noe-next,
-.noe-screen .level-continue {
-  border-color: #c98a0c;
-  background: #ffc928;
-  color: #244c67;
-  box-shadow: 0 6px 0 #c98a0c;
-}
-
-.noe-screen .level-node {
-  border-radius: 50%;
-  box-shadow: 0 6px 0 #00000045;
-}
-
-.level-caption {
-  margin: 0 0.5rem;
-  border: 4px solid #ffffff;
-  border-radius: 1.25rem;
-  background: #fff4df;
-}
-
-.level-area {
-  margin: 0.5rem;
-}
-
-.level-board > svg:first-child {
-  border-radius: 1.25rem;
-  filter: drop-shadow(0 8px 10px #244c6740);
-}
-
-.level-card,
-.level-adult {
-  border: 5px solid #ffffff;
-  box-shadow: 0 8px 20px #244c6755;
-}
-
-.level-party {
-  border-color: #ffc928;
-}
-
-.level-confetti {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* Sem animação (movimento reduzido), o enfeite nem aparece. */
-.level-confetti span {
-  position: absolute;
-  top: -2rem;
-  opacity: 0;
-  font-size: 1.5rem;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .level-idle {
-    animation: level-hop 1.6s ease-in-out infinite;
-  }
-
-  .level-current {
-    animation: level-glow 1.4s ease-in-out infinite alternate;
-  }
-
-  /* Entrada suave ao trocar entre o mapa e uma fase. */
-  .noe-body,
-  .level {
-    animation: level-enter 0.35s ease-out;
-  }
-
-  .level-confetti span {
-    animation: level-fall 2.4s ease-in 2 both;
-  }
-
-  .level-confetti span:nth-child(n) {
-    left: 4%;
-    color: #ffc928;
-  }
-
-  .level-confetti span:nth-child(2n) {
-    left: 22%;
-    color: #ef6f8f;
-    animation-delay: 0.3s;
-  }
-
-  .level-confetti span:nth-child(3n) {
-    left: 40%;
-    color: #2b8cff;
-    animation-delay: 0.6s;
-  }
-
-  .level-confetti span:nth-child(5n) {
-    left: 63%;
-    color: #8b5cf6;
-    animation-delay: 0.15s;
-  }
-
-  .level-confetti span:nth-child(7n) {
-    left: 82%;
-    color: #35a853;
-    animation-delay: 0.45s;
-  }
-
-  .level-confetti span:nth-child(4n + 1) {
-    margin-left: 9%;
-    animation-delay: 0.8s;
-  }
-
-  @keyframes level-hop {
-    0%,
-    60%,
-    100% {
-      translate: 0 0;
-    }
-    75% {
-      translate: 0 -10px;
-    }
-  }
-
-  @keyframes level-glow {
-    to {
-      box-shadow:
-        0 6px 0 #00000045,
-        0 0 0 10px #ffc92888;
-    }
-  }
-
-  @keyframes level-enter {
-    from {
-      opacity: 0;
-      scale: 0.96;
-    }
-  }
-
-  @keyframes level-fall {
-    0% {
-      opacity: 1;
-      translate: 0 0;
-      rotate: 0deg;
-    }
-    100% {
-      opacity: 0;
-      translate: 0 70vh;
-      rotate: 340deg;
-    }
-  }
-}
-
-.level-bar .noe-audio {
-  background: none;
-}
-
-.level-caption:empty {
-  visibility: hidden;
-}
-
-.level-card svg {
-  flex-shrink: 0;
-}
-
-/* Retrato: início, título e adulto em cima; o áudio embaixo. */
-@media (orientation: portrait) {
-  .level-bar h1 {
-    padding: 0.15rem 0.6rem;
-    font-size: 1.05rem;
-  }
-
-  .level-bar > button {
-    padding: 0 0.5rem;
-  }
-
-  .level-bar .noe-audio {
-    order: 1;
-    flex-basis: 100%;
-    justify-content: center;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 500px) {
-  .level-card {
-    max-width: 30rem;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.5rem 0.75rem;
-    padding: 0.5rem 1rem;
-  }
-
-  .level-card > div {
-    flex-basis: 100%;
-  }
-
-  .level-card .noe-text {
-    font-size: 1rem;
-  }
-
-  .noe-screen .level-card button {
-    min-height: 56px;
-    font-size: 1rem;
   }
 }

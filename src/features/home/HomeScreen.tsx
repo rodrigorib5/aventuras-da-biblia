@@ -1,3 +1,11 @@
+import {
+  AdultIcon,
+  DownloadIcon,
+  PlayIcon,
+  PlusIcon,
+  SwapIcon,
+} from '../../ui/icons';
+import { TitleArt, TitleSky } from './TitleArt';
 import { askToInstall, useInstallStore } from '../../stores/installStore';
 import { useProfileStore } from '../../stores/profileStore';
 import { OfflineStatusLine } from '../offline/OfflineStatusLine';
@@ -6,17 +14,11 @@ import { StorageWarning } from '../profiles/StorageWarning';
 
 interface HomeScreenProps {
   onPlay: () => void;
-  onNoe: () => void;
   onProfiles: () => void;
   onParents: () => void;
 }
 
-export function HomeScreen({
-  onPlay,
-  onNoe,
-  onProfiles,
-  onParents,
-}: HomeScreenProps) {
+export function HomeScreen({ onPlay, onProfiles, onParents }: HomeScreenProps) {
   const loading = useProfileStore((state) => state.storage === 'loading');
   const active = useProfileStore((state) =>
     state.profiles.find((profile) => profile.id === state.activeProfileId),
@@ -26,51 +28,71 @@ export function HomeScreen({
 
   return (
     <main className="home-screen">
-      <h1>Aventuras da Bíblia</h1>
-      <StorageWarning />
-      <button type="button" className="play-button" onClick={onPlay}>
-        Jogar
-      </button>
-      <button type="button" className="story-button" onClick={onNoe}>
-        Noé e a arca (RASCUNHO)
-      </button>
-      {/* A altura fica reservada: nada pula quando os perfis chegam. */}
-      <div className="home-profile">
+      <TitleSky />
+      <header className="home-top">
+        <span className="badge">Rascunho</span>
         {active ? (
-          <div role="group" aria-label="Perfil escolhido">
+          <div
+            className="profile-chip"
+            role="group"
+            aria-label="Perfil escolhido"
+          >
             <img
               className="avatar"
               src={AVATARS[active.avatar].src}
               alt={AVATARS[active.avatar].name}
             />
             <span className="nickname">{active.nickname}</span>
-            <button type="button" className="small-button" onClick={onProfiles}>
-              Trocar perfil
+            {/* O botão cobre a ficha inteira (CSS). */}
+            <button
+              type="button"
+              className="chip-action"
+              aria-label="Trocar perfil"
+              onClick={onProfiles}
+            >
+              <SwapIcon />
             </button>
           </div>
         ) : (
           !loading && (
-            <button type="button" className="small-button" onClick={onProfiles}>
+            <button type="button" className="profile-chip" onClick={onProfiles}>
+              <PlusIcon />
               Criar perfil
             </button>
           )
         )}
-      </div>
-      <div className="home-links">
-        {!installed && (
-          <button
-            type="button"
-            className="small-button"
-            onClick={prompt ? () => void askToInstall() : onParents}
-          >
-            {prompt ? 'Instalar app' : 'Como instalar no celular'}
+      </header>
+
+      <h1 className="logo">
+        <span>Aventuras</span> <span>da Bíblia</span>
+      </h1>
+      <StorageWarning />
+      <TitleArt />
+      <button type="button" className="play-button" onClick={onPlay}>
+        <PlayIcon />
+        Jogar
+      </button>
+
+      {/* Coisas de adulto: pequenas e no rodapé. */}
+      <footer className="home-adults">
+        <div>
+          {!installed && (
+            <button
+              type="button"
+              className="button-quiet"
+              onClick={prompt ? () => void askToInstall() : onParents}
+            >
+              <DownloadIcon />
+              {prompt ? 'Instalar app' : 'Como instalar no celular'}
+            </button>
+          )}
+          <button type="button" className="button-quiet" onClick={onParents}>
+            <AdultIcon />
+            Área dos responsáveis
           </button>
-        )}
-        <button type="button" className="small-button" onClick={onParents}>
-          Área dos responsáveis
-        </button>
-      </div>
-      <OfflineStatusLine />
+        </div>
+        <OfflineStatusLine />
+      </footer>
     </main>
   );
 }

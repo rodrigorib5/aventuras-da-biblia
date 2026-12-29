@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allLines } from '../src/content/noe.ts';
+import { quizLines } from '../src/content/noe-quiz.ts';
 
 const { PIPER_VENV, PIPER_MODEL } = process.env;
 if (!PIPER_VENV || !PIPER_MODEL) {
@@ -53,7 +54,7 @@ const previous = JSON.parse(readFileSync(manifestFile, 'utf8')) as Record<
 mkdirSync(outDir, { recursive: true });
 
 const manifest: Record<string, string> = {};
-for (const { id, text } of allLines()) {
+for (const { id, text } of [...allLines(), ...quizLines()]) {
   // Do texto da tela: o teste acusa áudio velho quando o texto muda.
   manifest[id] = createHash('sha256').update(text).digest('hex');
   const file = join(outDir, `${id}.mp3`);

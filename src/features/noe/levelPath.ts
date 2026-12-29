@@ -1,4 +1,6 @@
 /** O caminho sinuoso do mapa: uma curva suave que passa pelos pontos. */
+import type { ArtName } from '../../art/art';
+
 export type Point = [number, number];
 
 export interface Layout {
@@ -7,6 +9,8 @@ export interface Layout {
   /** Seis fases e, por último, a arca no fim do caminho. */
   points: Point[];
   gifts: Point[];
+  /** Enfeites: x, y, desenho e tamanho. Não encostam no caminho. */
+  deco: [number, number, ArtName, number][];
 }
 
 export const PORTRAIT: Layout = {
@@ -24,6 +28,20 @@ export const PORTRAIT: Layout = {
   gifts: [
     [215, 285],
     [160, 90],
+  ],
+  deco: [
+    [48, 62, 'arvore', 74],
+    [356, 262, 'arvore', 66],
+    [44, 292, 'girafa', 76],
+    [188, 440, 'pinheiro', 62],
+    [360, 596, 'arbusto', 58],
+    [196, 606, 'ovelha', 62],
+    [352, 322, 'flor', 40],
+    [168, 496, 'pedra', 40],
+    [52, 448, 'flor', 40],
+    [296, 290, 'leao', 58],
+    [232, 36, 'flor', 34],
+    [360, 465, 'elefante', 68],
   ],
 };
 
@@ -43,7 +61,41 @@ export const LANDSCAPE: Layout = {
     [575, 95],
     [775, 270],
   ],
+  deco: [
+    [62, 76, 'arvore', 86],
+    [215, 66, 'girafa', 84],
+    [405, 318, 'arvore', 74],
+    [668, 318, 'elefante', 76],
+    [866, 226, 'pinheiro', 74],
+    [372, 72, 'pinheiro', 66],
+    [126, 92, 'flor', 44],
+    [196, 322, 'ovelha', 66],
+    [690, 56, 'arbusto', 62],
+    [330, 150, 'leao', 64],
+    [520, 56, 'pedra', 44],
+    [520, 322, 'flor', 40],
+  ],
 };
+
+const clamp = (value: number) => Math.max(0.65, Math.min(1.4, value));
+
+/**
+ * Estica o caminho (não os desenhos) para o mapa preencher a área que sobrou.
+ * `ratio` é largura/altura da área.
+ */
+export function fitLayout(base: Layout, ratio: number): Layout {
+  const portrait = base.height > base.width;
+  const sx = portrait ? 1 : clamp((base.height * ratio) / base.width);
+  const sy = portrait ? clamp(base.width / ratio / base.height) : 1;
+  const move = ([x, y]: Point): Point => [x * sx, y * sy];
+  return {
+    width: base.width * sx,
+    height: base.height * sy,
+    points: base.points.map(move),
+    gifts: base.gifts.map(move),
+    deco: base.deco.map(([x, y, name, size]) => [x * sx, y * sy, name, size]),
+  };
+}
 
 /** Os dois pontos de controle do trecho i (Catmull-Rom em Bézier). */
 function controls(points: Point[], i: number): [Point, Point, Point, Point] {

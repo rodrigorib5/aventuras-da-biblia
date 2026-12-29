@@ -1,3 +1,4 @@
+import { openEngine } from '../engine';
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -86,7 +87,7 @@ async function expectNewVersionOffline(page: Page): Promise<void> {
   await page.reload();
   await expect(version(page)).toHaveAttribute('content', NEW_VERSION);
   await expect(activeProfile(page)).toContainText('Ana');
-  await page.getByRole('button', { name: 'Jogar' }).click();
+  await openEngine(page);
   await expect(page.getByText('Carregando')).toHaveCount(0);
   await page.locator('canvas').click();
   await expect(page.getByRole('status')).toHaveText('Estrelas: 1');
@@ -156,7 +157,7 @@ test('"Atualizar" recarrega só a aba que pediu, com o perfil', async ({
   await installWithProfile(page);
   const playing = await context.newPage();
   await playing.goto(server.url);
-  await playing.getByRole('button', { name: 'Jogar' }).click();
+  await openEngine(playing);
   await expect(playing.getByText('Carregando')).toHaveCount(0);
   await playing.locator('canvas').click();
   await expect(playing.getByRole('status')).toHaveText('Estrelas: 1');

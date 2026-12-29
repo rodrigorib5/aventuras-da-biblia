@@ -1,4 +1,7 @@
 import type { NarrationLine, NoeScene } from '../../content/noe';
+import { BackIcon, CheckIcon } from '../../ui/icons';
+import { IconButton, TopBar } from '../../ui/TopBar';
+import { SoundToggle, type SoundProps } from './SoundToggle';
 
 export interface SceneViewProps {
   scene: NoeScene;
@@ -25,52 +28,51 @@ export function Lines({ lines }: { lines: NarrationLine[] }) {
   );
 }
 
-export function Audio({
-  unavailable,
-  onRepeat,
-  onStop,
-}: {
-  unavailable: boolean;
-  onRepeat: () => void;
-  onStop: () => void;
-}) {
+export const DRAFT_NOTE = 'Rascunho – aguardando revisão bíblica';
+
+/** A barra de uma cena: volta ao mapa e liga ou para a narração. */
+export function SceneHeader({
+  title,
+  onMap,
+  ...sound
+}: { title: string; onMap: () => void } & SoundProps) {
   return (
-    <>
-      {unavailable && (
-        <p className="noe-hint">
-          Não foi possível tocar a narração. Um adulto pode ler o texto.
-        </p>
-      )}
-      <div className="noe-audio">
-        <button type="button" onClick={onRepeat}>
-          ♪ Ouvir de novo
-        </button>
-        <button type="button" className="small-button" onClick={onStop}>
-          Parar
-        </button>
-      </div>
-    </>
+    <TopBar
+      title={title}
+      note={DRAFT_NOTE}
+      start={
+        <IconButton label="Mapa" onClick={onMap}>
+          <BackIcon />
+        </IconButton>
+      }
+      end={<SoundToggle {...sound} />}
+    />
   );
+}
+
+export function SilentHint({ show }: { show: boolean }) {
+  return show ? (
+    <p className="noe-hint">
+      Não foi possível tocar a narração. Um adulto pode ler o texto.
+    </p>
+  ) : null;
 }
 
 export function Nav({
   complete,
-  onMap,
   onFinish,
-}: { complete: boolean } & Pick<SceneViewProps, 'onMap' | 'onFinish'>) {
+}: { complete: boolean } & Pick<SceneViewProps, 'onFinish'>) {
   return (
     <nav className="noe-nav">
-      <button type="button" onClick={onMap}>
-        ◀ Mapa
-      </button>
       <button
         type="button"
-        className={complete ? 'noe-next' : undefined}
+        className={complete ? 'button-primary' : undefined}
         // aria-disabled: continua alcançável pelo teclado.
         aria-disabled={!complete}
         onClick={complete ? onFinish : undefined}
       >
-        Concluir fase ✓
+        <CheckIcon />
+        Concluir fase
       </button>
     </nav>
   );

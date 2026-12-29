@@ -8,19 +8,20 @@ import {
   phaseLine,
   type NarrationLine,
 } from '../../content/noe';
-import { LANDSCAPE, PORTRAIT, pathData, pointAt } from './levelPath';
+import { fitLayout, LANDSCAPE, PORTRAIT, pathData, pointAt } from './levelPath';
 import {
-  ArkMark,
-  Bush,
-  Flower,
-  GiftArt,
-  GiftBox,
-  NoahFigure,
-  Pine,
-  Rock,
-  Tree,
-} from './mapArt';
-import { Audio, Lines } from './parts';
+  AdultIcon,
+  BackIcon,
+  CheckIcon,
+  LockIcon,
+  SoundIcon,
+  StopIcon,
+} from '../../ui/icons';
+import { IconButton, TopBar } from '../../ui/TopBar';
+import { SoundToggle } from './SoundToggle';
+import { Sprite } from './mapArt';
+import { Art } from '../../ui/Art';
+import { DRAFT_NOTE, Lines, SilentHint } from './parts';
 import { useNarration } from './useNarration';
 
 interface LevelMapProps {
@@ -46,8 +47,6 @@ function useLayout() {
   return landscape ? LANDSCAPE : PORTRAIT;
 }
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 export function LevelMap({
   completed,
   finished,
@@ -55,7 +54,19 @@ export function LevelMap({
   onPlay,
   onRestart,
 }: LevelMapProps) {
-  const layout = useLayout();
+  const base = useLayout();
+  const areaRef = useRef<HTMLDivElement>(null);
+  const [ratio, setRatio] = useState(base.width / base.height);
+  const layout = fitLayout(base, ratio);
+
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width && height) setRatio(width / height);
+    });
+    observer.observe(areaRef.current!);
+    return () => observer.disconnect();
+  }, []);
   const last = noeStory.scenes.length - 1;
   const current = Math.min(completed, last);
   // Onde Noé está no caminho (0 = primeira fase).
@@ -77,13 +88,14 @@ export function LevelMap({
   );
   const [adult, setAdult] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const { play, stop, unavailable } = useNarration();
+  const { play, stop, playing, unavailable } = useNarration();
   const first = useRef(lines);
 
   function walk(target: number, done?: () => void) {
     cancelAnimationFrame(frame.current);
     const from = atRef.current;
-    const duration = calm() ? 0 : Math.abs(target - from) * 800;
+    // Noé anda mesmo com "reduzir movimento": é o que a criança acompanha.
+    const duration = Math.abs(target - from) * 800;
     let start: number | undefined;
     setWalking(duration > 0);
     const step = (time: number) => {
@@ -142,40 +154,47 @@ export function LevelMap({
     left: `${(px / layout.width) * 100}%`,
     top: `${(py / layout.height) * 100}%`,
   });
-  const portrait = layout === PORTRAIT;
   const celebrate = party !== undefined && !celebrations[party].sober;
 
   return (
     <div className="level">
       {/* inert: com o cartão aberto, só ele recebe toques e o teclado. */}
-      <header className="level-bar" inert={dialog}>
-        <button type="button" onClick={onExit}>
-          Início
-        </button>
-        <h1>Noé e a arca</h1>
-        <Audio
-          unavailable={unavailable}
-          onRepeat={() => play(lines)}
-          onStop={stop}
-        />
-        <button
-          type="button"
-          className="small-button"
-          aria-expanded={adult}
-          onClick={() => {
-            setAdult(!adult);
-            setConfirming(false);
-          }}
-        >
-          Para o adulto
-        </button>
-      </header>
+      <TopBar
+        inert={dialog}
+        title="Noé e a arca"
+        note={DRAFT_NOTE}
+        start={
+          <IconButton label="Início" onClick={onExit}>
+            <BackIcon />
+          </IconButton>
+        }
+        end={
+          <>
+            <SoundToggle
+              playing={playing}
+              onRepeat={() => play(lines)}
+              onStop={stop}
+            />
+            <IconButton
+              label="Para o adulto"
+              aria-expanded={adult}
+              onClick={() => {
+                setAdult(!adult);
+                setConfirming(false);
+              }}
+            >
+              <AdultIcon />
+            </IconButton>
+          </>
+        }
+      />
 
       <div className="level-caption" role="status">
         {!dialog && <Lines lines={lines} />}
+        <SilentHint show={unavailable} />
       </div>
 
-      <div className="level-area">
+      <div className="level-area" ref={areaRef}>
         <div
           inert={dialog}
           className="level-board"
@@ -185,75 +204,45 @@ export function LevelMap({
             viewBox={`0 0 ${layout.width} ${layout.height}`}
             aria-hidden="true"
           >
-            <rect
-              width={layout.width}
-              height={layout.height}
-              rx="18"
-              fill="#86cf5c"
-            />
-            {(['#c9a75c', '#f2d98c'] as const).map((color, i) => (
+            {layout.deco.map(([px, py, name, size]) => (
+              <Sprite
+                key={`${px}-${py}`}
+                name={name}
+                x={px}
+                y={py}
+                size={size}
+              />
+            ))}
+            {(
+              [
+                ['#b98a4a', 52],
+                ['#f5dc92', 40],
+              ] as const
+            ).map(([color, width]) => (
               <path
                 key={color}
                 d={pathData(layout.points)}
                 fill="none"
                 stroke={color}
-                strokeWidth={i ? 40 : 48}
+                strokeWidth={width}
                 strokeLinecap="round"
               />
             ))}
             <path
               d={pathData(layout.points)}
               fill="none"
-              stroke="#fff4df"
+              stroke="#fff5d3"
               strokeWidth="7"
               strokeLinecap="round"
-              strokeDasharray="0 18"
+              strokeDasharray="0 20"
             />
-            {(portrait
-              ? [
-                  [40, 60],
-                  [360, 260],
-                  [40, 290],
-                  [200, 445],
-                  [360, 600],
-                ]
-              : [
-                  [60, 80],
-                  [250, 60],
-                  [420, 320],
-                  [660, 320],
-                  [865, 220],
-                ]
-            ).map(([px, py]) => (
-              <Tree key={`${px}-${py}`} x={px} y={py} />
-            ))}
-            <Pine x={portrait ? 170 : 380} y={portrait ? 190 : 70} />
-            <Pine x={portrait ? 45 : 130} y={portrait ? 440 : 90} />
-            <Bush x={portrait ? 190 : 200} y={portrait ? 600 : 320} />
-            <Bush x={portrait ? 350 : 690} y={portrait ? 320 : 60} />
-            <Rock x={portrait ? 165 : 330} y={portrait ? 500 : 150} />
-            <Rock x={portrait ? 240 : 520} y={portrait ? 35 : 45} />
-            <Flower
-              x={portrait ? 100 : 150}
-              y={portrait ? 130 : 245}
-              color="#ef7fa8"
+            <Sprite
+              name="arca"
+              x={layout.points[6][0]}
+              y={Math.max(layout.points[6][1], 106)}
+              size={136}
+              ay={0.75}
             />
-            <Flower
-              x={portrait ? 350 : 500}
-              y={portrait ? 460 : 70}
-              color="#fff4df"
-            />
-            <Flower
-              x={portrait ? 90 : 870}
-              y={portrait ? 510 : 320}
-              color="#ef7fa8"
-            />
-            <Flower
-              x={portrait ? 300 : 300}
-              y={portrait ? 280 : 40}
-              color="#ef927c"
-            />
-            <ArkMark x={layout.points[6][0]} y={layout.points[6][1] - 20} />
           </svg>
 
           {noeStory.scenes.map((scene, i) => {
@@ -281,32 +270,11 @@ export function LevelMap({
                 }}
               >
                 {state === 'locked' ? (
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="28"
-                    height="28"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M7 11V8a5 5 0 0 1 10 0v3"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                    />
-                    <rect
-                      x="5"
-                      y="11"
-                      width="14"
-                      height="10"
-                      rx="2"
-                      fill="currentColor"
-                    />
-                  </svg>
+                  <LockIcon />
+                ) : state === 'done' ? (
+                  <CheckIcon />
                 ) : (
-                  <>
-                    {i + 1}
-                    {state === 'done' && <span aria-hidden="true">✓</span>}
-                  </>
+                  i + 1
                 )}
               </button>
             );
@@ -328,7 +296,7 @@ export function LevelMap({
                   say([open ? gift.line : levelMap.giftLocked]);
                 }}
               >
-                <GiftBox open={open} />
+                <Art name="presente" />
               </button>
             );
           })}
@@ -339,10 +307,10 @@ export function LevelMap({
             viewBox={`0 0 ${layout.width} ${layout.height}`}
             aria-hidden="true"
           >
-            <g transform={`translate(${x} ${y - 24 + bob})`}>
+            <g transform={`translate(${x} ${y - 22 + bob})`}>
               {/* Parado, Noé dá pulinhos; o CSS respeita "reduzir movimento". */}
               <g className={walking ? undefined : 'level-idle'}>
-                <NoahFigure />
+                <Sprite name="noe" x={0} y={0} size={82} ay={0.95} />
               </g>
             </g>
           </svg>
@@ -359,7 +327,8 @@ export function LevelMap({
 
         {adult && (
           <section className="level-adult" aria-label="Para o adulto">
-            <p>
+            <h2>Para o adulto</h2>
+            <p className="noe-reference">
               {noeStory.biblicalReferences.join(', ')} ·{' '}
               {noeStory.theologicalTheme}
             </p>
@@ -371,6 +340,7 @@ export function LevelMap({
                 <p>Apagar o progresso deste perfil no mapa?</p>
                 <button
                   type="button"
+                  className="button-danger"
                   onClick={() => {
                     setAdult(false);
                     setConfirming(false);
@@ -387,7 +357,11 @@ export function LevelMap({
                 </button>
               </>
             ) : (
-              <button type="button" onClick={() => setConfirming(true)}>
+              <button
+                type="button"
+                className="button-danger"
+                onClick={() => setConfirming(true)}
+              >
                 Recomeçar o mapa
               </button>
             )}
@@ -403,16 +377,43 @@ export function LevelMap({
             aria-modal="true"
             aria-label={shownGift ? shownGift.name : 'Fase concluída'}
           >
-            {shownGift && <GiftArt id={shownGift.id} />}
+            {shownGift ? (
+              <Art
+                className="level-prize"
+                name={shownGift.id === 'arco' ? 'arcoiris' : 'folha'}
+              />
+            ) : (
+              <>
+                <p className="level-title" aria-hidden="true">
+                  Fase {party! + 1} ✓
+                </p>
+                <Art
+                  className="level-prize"
+                  name={
+                    (
+                      [
+                        'noe',
+                        'madeira',
+                        'arca',
+                        'nuvem',
+                        'pombaFolha',
+                        'arcoiris',
+                      ] as const
+                    )[party!]
+                  }
+                />
+              </>
+            )}
             <div aria-live="polite">
               <Lines lines={lines} />
             </div>
-            <button type="button" onClick={() => play(lines)}>
-              ♪ Ouvir de novo
+            <button type="button" onClick={playing ? stop : () => play(lines)}>
+              {playing ? <StopIcon /> : <SoundIcon />}
+              {playing ? 'Parar' : 'Ouvir de novo'}
             </button>
             <button
               type="button"
-              className="level-continue"
+              className="button-primary"
               autoFocus
               onClick={proceed}
             >

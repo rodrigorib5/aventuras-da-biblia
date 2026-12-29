@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { introLines, noeStory, tapLines } from '../../content/noe';
+import {
+  celebrations,
+  introLines,
+  noeStory,
+  tapLines,
+} from '../../content/noe';
+import { questionsOf } from '../../content/noe-quiz';
+import { QuizView } from './QuizView';
+import { useFitText } from './useFitText';
 import { NoeStage } from './NoeStage';
 import { useNarration } from './useNarration';
 import { GatherView } from './GatherView';
@@ -10,7 +18,16 @@ import {
   saveNoeProgress,
 } from '../../services/progressService';
 import { useProfileStore } from '../../stores/profileStore';
-import { Audio, Lines, Nav, type SceneViewProps } from './parts';
+import {
+  DRAFT_NOTE,
+  Lines,
+  Nav,
+  SceneHeader,
+  SilentHint,
+  type SceneViewProps,
+} from './parts';
+import { TopBar, IconButton } from '../../ui/TopBar';
+import { BackIcon } from '../../ui/icons';
 
 export function NoeScreen({ onExit }: { onExit: () => void }) {
   const storage = useProfileStore((state) => state.storage);
@@ -19,6 +36,8 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
   const [phase, setPhase] = useState<number>();
   // A fase que acabou de ser concluída: o mapa comemora e Noé anda dali.
   const [finished, setFinished] = useState<number>();
+  // A fase cujos desafios estão na tela, entre a cena e o mapa.
+  const [asking, setAsking] = useState<number>();
 
   useEffect(() => {
     if (storage === 'loading') return;
@@ -41,9 +60,29 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
 
   return (
     <main className="noe-screen">
-      <p className="draft-banner">Rascunho – aguardando revisão bíblica</p>
       {completed === undefined ? (
-        <p className="noe-waiting">Carregando…</p>
+        <>
+          <TopBar
+            title="Noé e a arca"
+            note={DRAFT_NOTE}
+            start={
+              <IconButton label="Início" onClick={onExit}>
+                <BackIcon />
+              </IconButton>
+            }
+          />
+          <p className="loading">Carregando…</p>
+        </>
+      ) : asking !== undefined ? (
+        <QuizView
+          key={asking}
+          questions={questionsOf(asking)}
+          sober={celebrations[asking].sober}
+          onDone={() => {
+            setFinished(asking);
+            setAsking(undefined);
+          }}
+        />
       ) : scene ? (
         // A key zera o progresso e o desenho a cada fase.
         <View
@@ -53,7 +92,7 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
           onMap={() => setPhase(undefined)}
           onFinish={() => {
             if (phase! + 1 > completed) save(phase! + 1);
-            setFinished(phase);
+            setAsking(phase);
             setPhase(undefined);
           }}
         />
@@ -79,9 +118,11 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
 function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
   const [found, setFound] = useState<string[]>([]);
   const foundRef = useRef<string[]>([]);
-  const { play, stop, unavailable } = useNarration();
+  const { play, stop, playing, unavailable } = useNarration();
   const { activity } = scene;
   const sendRef = useRef<((command: GameCommand) => void) | null>(null);
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
 
   const complete = !activity || found.length === activity.hotspots.length;
   const latest = activity?.hotspots.find((spot) => spot.id === found.at(-1));
@@ -89,6 +130,7 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
     () => (latest ? tapLines(scene, latest, complete) : introLines(scene)),
     [scene, latest, complete],
   );
+  const panelRef = useFitText<HTMLElement>(`${lines.map((l) => l.id)}${ready}`);
   // Ao trocar de cena este componente sai, e useNarration para o áudio.
   useEffect(() => {
     play(introLines(scene));
@@ -107,37 +149,49 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
   );
 
   return (
-    <div className="noe-body">
-      <NoeStage scene={scene} onTap={tap} sendRef={sendRef} />
-      <section className="noe-panel">
-        <h1>{scene.title}</h1>
-        <p className="noe-reference">
-          {scene.reference} · cena {position}
-        </p>
-        <Lines lines={lines} />
-        {activity && found.length > 0 && !complete && (
-          <p className="noe-hint">{activity.instruction}</p>
-        )}
-        {activity && !complete && (
-          <div className="noe-actions">
-            <p>
-              {found.length} de {activity.hotspots.length}
-            </p>
-            <button
-              type="button"
-              onClick={() => sendRef.current?.({ type: 'TAP_NEXT' })}
-            >
-              Ajudar
-            </button>
-          </div>
-        )}
-        <Audio
-          unavailable={unavailable}
-          onRepeat={() => play(lines)}
-          onStop={stop}
+    <>
+      <SceneHeader
+        title={scene.title}
+        onMap={onMap}
+        playing={playing}
+        onRepeat={() => play(lines)}
+        onStop={stop}
+      />
+      <div className="noe-body">
+        <NoeStage
+          scene={scene}
+          onTap={tap}
+          onReady={onReady}
+          sendRef={sendRef}
         />
-      </section>
-      <Nav complete={complete} onMap={onMap} onFinish={onFinish} />
-    </div>
+        <section className="noe-panel" ref={panelRef}>
+          <p className="noe-reference">
+            {scene.reference} · cena {position}
+          </p>
+          <Lines lines={lines} />
+          {activity && found.length > 0 && !complete && (
+            <p className="noe-hint">{activity.instruction}</p>
+          )}
+          <SilentHint show={unavailable} />
+        </section>
+        <div className="noe-footer">
+          {ready && activity && !complete && (
+            <div className="noe-actions">
+              <p>
+                {found.length} de {activity.hotspots.length}
+              </p>
+              <button
+                type="button"
+                className="button-primary"
+                onClick={() => sendRef.current?.({ type: 'TAP_NEXT' })}
+              >
+                Ajudar
+              </button>
+            </div>
+          )}
+          <Nav complete={complete} onFinish={onFinish} />
+        </div>
+      </div>
+    </>
   );
 }

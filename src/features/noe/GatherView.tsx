@@ -8,10 +8,17 @@ import {
   type NoeCall,
 } from '../../content/noe';
 import type { GameCommand } from '../../game/gameEvents';
-import { AnimalIcon } from './AnimalIcon';
+import { Art } from '../../ui/Art';
 import { playAnimalSound } from './animalSounds';
 import { NoeStage } from './NoeStage';
-import { Audio, Lines, Nav, type SceneViewProps } from './parts';
+import {
+  Lines,
+  Nav,
+  SceneHeader,
+  SilentHint,
+  type SceneViewProps,
+} from './parts';
+import { useFitText } from './useFitText';
 import { useNarration } from './useNarration';
 
 /** O mapa: juntar a família, brincar de chamar os animais e entrar na arca. */
@@ -29,9 +36,12 @@ export function GatherView({
   const joinedRef = useRef<string[]>([]);
   const calledRef = useRef<string[]>([]);
   const sendRef = useRef<((command: GameCommand) => void) | null>(null);
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const { play, stop, unavailable } = useNarration();
+  const { play, stop, playing, unavailable } = useNarration();
   const gathered = joined.length === map.family.length;
+  const panelRef = useFitText<HTMLElement>(`${lines.map((l) => l.id)}${ready}`);
 
   const say = useCallback(
     (next: typeof lines) => {
@@ -79,60 +89,68 @@ export function GatherView({
   }
 
   return (
-    <div className="noe-body">
-      <NoeStage
-        scene={scene}
-        onTap={join}
-        onDoorClosed={close}
-        sendRef={sendRef}
+    <>
+      <SceneHeader
+        title={scene.title}
+        onMap={onMap}
+        playing={playing}
+        onRepeat={() => say(lines)}
+        onStop={() => {
+          clearTimeout(timer.current);
+          stop();
+        }}
       />
-      <section className="noe-panel noe-map-panel">
-        <h1>{scene.title}</h1>
-        <p className="noe-reference">
-          {scene.reference} · cena {position}
-        </p>
-        {!gathered && (
-          <div className="noe-actions">
-            <p>Família: {joined.length + 1} de 8</p>
-            <button
-              type="button"
-              onClick={() => sendRef.current?.({ type: 'GATHER_NEXT' })}
-            >
-              Buscar a família
-            </button>
-          </div>
-        )}
-        {gathered && !closed && (
-          <div
-            className="noe-calls"
-            role="group"
-            aria-label="Chamar os animais (brincadeira)"
-          >
-            {map.calls.map((animal) => (
-              <button
-                key={animal.id}
-                type="button"
-                // aria-disabled: o foco do teclado não se perde.
-                aria-disabled={called.includes(animal.id)}
-                onClick={() => call(animal)}
-              >
-                <AnimalIcon id={animal.id} />
-                {animal.label}
-              </button>
-            ))}
-          </div>
-        )}
-        <Lines lines={lines} />
-        <Audio
-          unavailable={unavailable}
-          onRepeat={() => say(lines)}
-          onStop={() => {
-            clearTimeout(timer.current);
-            stop();
-          }}
+      <div className="noe-body">
+        <NoeStage
+          scene={scene}
+          onTap={join}
+          onDoorClosed={close}
+          onReady={onReady}
+          sendRef={sendRef}
         />
-      </section>
-      <Nav complete={closed} onMap={onMap} onFinish={onFinish} />
-    </div>
+        <section className="noe-panel" ref={panelRef}>
+          <p className="noe-reference">
+            {scene.reference} · cena {position}
+          </p>
+          <Lines lines={lines} />
+          <SilentHint show={unavailable} />
+        </section>
+        <div className="noe-footer">
+          {gathered && !closed && (
+            <div
+              className="noe-calls"
+              role="group"
+              aria-label="Chamar os animais (brincadeira)"
+            >
+              {map.calls.map((animal) => (
+                <button
+                  key={animal.id}
+                  type="button"
+                  // aria-disabled: o foco do teclado não se perde.
+                  aria-disabled={called.includes(animal.id)}
+                  onClick={() => call(animal)}
+                >
+                  <Art name={animal.id === 'passaro' ? 'pomba' : animal.id} />
+                  {animal.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {ready && !gathered && (
+            <div className="noe-actions">
+              <p>Família: {joined.length + 1} de 8</p>
+              <button
+                type="button"
+                className="button-primary"
+                onClick={() => sendRef.current?.({ type: 'GATHER_NEXT' })}
+              >
+                Buscar a família
+              </button>
+            </div>
+          )}
+          {closed && <Nav complete onFinish={onFinish} />}
+        </div>
+      </div>
+    </>
   );
 }
