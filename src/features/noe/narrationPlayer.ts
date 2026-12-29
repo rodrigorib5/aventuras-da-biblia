@@ -4,6 +4,7 @@
  */
 import type { NarrationLine } from '../../content/noe';
 import { useSoundStore } from '../../stores/soundStore';
+import { getAudioContext } from './audioContext';
 
 // Um elemento só: no iPhone, o que já tocou num toque pode tocar de novo.
 const audio = typeof Audio === 'undefined' ? undefined : new Audio();
@@ -40,6 +41,8 @@ export function onNarrationChange(notify: () => void): () => void {
 }
 
 export function unlockAudio(): void {
+  // O contexto da música e dos bichos também precisa de um toque.
+  getAudioContext();
   if (!audio) return;
   audio.src = SILENCE;
   audio.play().catch(() => {});
@@ -52,6 +55,13 @@ export function stopNarration(): void {
   synth?.cancel();
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = undefined;
+}
+
+// Nada toca com a tela bloqueada ou em outro app.
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopNarration();
+  });
 }
 
 /** `onSilent`: nem o arquivo nem uma voz em português. */

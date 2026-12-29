@@ -80,12 +80,13 @@ export function GatherView({
     setCalled(calledRef.current);
     sendRef.current({ type: 'CALL_ANIMAL', id: animal.id });
     stop();
-    playAnimalSound(animal.id);
     const next = callLines(animal);
     setLines(next);
-    // Primeiro o som do bicho, depois a voz.
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => play(next), 900);
+    // Primeiro o som do bicho, depois a voz; sem o som, a voz vem na hora.
+    if (playAnimalSound(animal.id)) {
+      timer.current = setTimeout(() => play(next), 900);
+    } else play(next);
   }
 
   return (

@@ -10,6 +10,7 @@ import { QuizView } from './QuizView';
 import { useFitText } from './useFitText';
 import { NoeStage } from './NoeStage';
 import { useNarration } from './useNarration';
+import { useMusic } from './useMusic';
 import { GatherView } from './GatherView';
 import { LevelMap } from './LevelMap';
 import type { GameCommand } from '../../game/gameEvents';
@@ -55,6 +56,11 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
     };
   }, [storage, profileId]);
 
+  // Silêncio nas partes sobre o juízo: cena, desafio e cartão (§4.1).
+  const part = asking ?? phase ?? finished;
+  const sober = part !== undefined && celebrations[part].sober;
+  const music = useMusic(completed !== undefined && !sober);
+
   function save(value: number) {
     setCompleted(value);
     void saveNoeProgress(profileId, value);
@@ -64,7 +70,7 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
   const View = scene?.map ? GatherView : SceneView;
 
   return (
-    <main className="noe-screen">
+    <main className="noe-screen" data-music={music ? 'on' : 'off'}>
       {completed === undefined ? (
         <>
           <TopBar
@@ -106,6 +112,7 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
           completed={completed}
           finished={finished}
           onExit={onExit}
+          onProceed={() => setFinished(undefined)}
           onPlay={(index) => {
             setFinished(undefined);
             setPhase(index);

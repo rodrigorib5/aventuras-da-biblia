@@ -1,5 +1,7 @@
 /** Sons curtos e originais, sintetizados na hora: nada a baixar. */
 import type { NoeCall } from '../../content/noe';
+import { useSoundStore } from '../../stores/soundStore';
+import { getAudioContext } from './audioContext';
 
 /** Um tom: começo, duração (s), frequências ao longo dele, forma e tremor. */
 type Tone = [number, number, number[], OscillatorType, number?];
@@ -17,32 +19,42 @@ const SOUNDS: Record<NoeCall['id'], Tone[]> = {
   ]),
 };
 
-let context: AudioContext | undefined;
-
-export function playAnimalSound(id: NoeCall['id']): void {
-  if (typeof AudioContext === 'undefined') return;
-  context ??= new AudioContext();
-  void context.resume();
-  for (const [start, length, pitches, type, tremble] of SOUNDS[id]) {
-    const from = context.currentTime + start;
-    const oscillator = context.createOscillator();
-    const volume = context.createGain();
-    oscillator.type = type;
-    oscillator.frequency.setValueCurveAtTime(pitches, from, length);
-    volume.gain.setValueAtTime(0, from);
-    volume.gain.linearRampToValueAtTime(0.18, from + 0.05);
-    volume.gain.linearRampToValueAtTime(0, from + length);
-    oscillator.connect(volume).connect(context.destination);
-    if (tremble) {
-      const wobble = context.createOscillator();
-      const depth = context.createGain();
-      wobble.frequency.value = tremble;
-      depth.gain.value = pitches[0] * 0.08;
-      wobble.connect(depth).connect(oscillator.frequency);
-      wobble.start(from);
-      wobble.stop(from + length);
-    }
-    oscillator.start(from);
-    oscillator.stop(from + length);
+/** false: não houve som (efeitos desligados ou sem áudio). Nunca lança erro. */
+export function playAnimalSound(id: NoeCall['id']): boolean {
+  if (!useSoundStore.getState().effects) return false;
+  const context = getAudioContext();
+  if (!context) return false;
+  try {
+    for (const tone of SOUNDS[id]) playTone(context, tone);
+    return true;
+  } catch (error) {
+    console.warn(error);
+    return false;
   }
+}
+
+function playTone(
+  context: AudioContext,
+  [start, length, pitches, type, tremble]: Tone,
+): void {
+  const from = context.currentTime + start;
+  const oscillator = context.createOscillator();
+  const volume = context.createGain();
+  oscillator.type = type;
+  oscillator.frequency.setValueCurveAtTime(pitches, from, length);
+  volume.gain.setValueAtTime(0, from);
+  volume.gain.linearRampToValueAtTime(0.18, from + 0.05);
+  volume.gain.linearRampToValueAtTime(0, from + length);
+  oscillator.connect(volume).connect(context.destination);
+  if (tremble) {
+    const wobble = context.createOscillator();
+    const depth = context.createGain();
+    wobble.frequency.value = tremble;
+    depth.gain.value = pitches[0] * 0.08;
+    wobble.connect(depth).connect(oscillator.frequency);
+    wobble.start(from);
+    wobble.stop(from + length);
+  }
+  oscillator.start(from);
+  oscillator.stop(from + length);
 }

@@ -31,6 +31,8 @@ interface LevelMapProps {
   /** Índice da fase que acabou de ser concluída. */
   finished?: number;
   onExit: () => void;
+  /** O cartão da fase concluída foi fechado. */
+  onProceed: () => void;
   onPlay: (index: number) => void;
   onRestart: () => void;
 }
@@ -53,6 +55,7 @@ export function LevelMap({
   completed,
   finished,
   onExit,
+  onProceed,
   onPlay,
   onRestart,
 }: LevelMapProps) {
@@ -130,6 +133,7 @@ export function LevelMap({
 
   /** Fecha o cartão; depois de uma fase, Noé anda até o lugar que se abriu. */
   function proceed() {
+    onProceed();
     setParty(undefined);
     setShownGift(undefined);
     stop();

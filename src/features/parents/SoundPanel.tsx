@@ -9,6 +9,13 @@ const SWITCHES: {
   note?: string;
 }[] = [
   { key: 'narration', label: 'Narração', states: ['Ligada', 'Desligada'] },
+  { key: 'music', label: 'Música', states: ['Ligada', 'Desligada'] },
+  {
+    key: 'effects',
+    label: 'Efeitos',
+    states: ['Ligados', 'Desligados'],
+    note: 'sons dos bichos',
+  },
 ];
 
 /** O que pode tocar neste aparelho. */
@@ -34,7 +41,10 @@ export function SoundPanel() {
               {label}
               {note && <small>{note}</small>}
             </span>
-            <span className="sound-state">{states[on ? 0 : 1]}</span>
+            {/* Para o leitor de tela, aria-checked já diz o estado. */}
+            <span className="sound-state" aria-hidden="true">
+              {states[on ? 0 : 1]}
+            </span>
           </button>
         );
       })}
