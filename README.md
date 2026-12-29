@@ -98,6 +98,30 @@ volta com "Tocar". Se o áudio falhar, a brincadeira continua: o texto fica na
 tela e, quando não há arquivo nem voz do aparelho, um aviso pede a um adulto
 para ler.
 
+## Onde tocar para seguir
+
+Quem não lê precisa ver e ouvir onde tocar. Quando a narração que antecede
+"Concluir fase" ou "Continuar" termina, a voz diz "Agora toque no botão com a
+mãozinha" e uma mão aparece no botão. Ela também aparece, sem a fala, com a
+narração desligada ou sem áudio. A fala só é tocada, não escrita. Com "reduzir
+movimento", a mão fica parada.
+
+## Montar a arca
+
+Na fase 2, depois da cena, a criança monta o desenho da arca: um quadro de 3 por
+2, com uma peça por vez, e um toque no lugar dela. Errar só convida a tentar de
+novo; depois de dois erros o lugar certo fica destacado. Não há tempo, vidas nem
+pontos, e "Mapa" sai sem perder a fase já concluída.
+
+As atividades feitas ficam, por perfil, na chave `noeActivities:<id>` do
+depósito `settings` (um JSON como `["monte-arca"]`). "Recomeçar o mapa" e
+remover o perfil apagam essa chave junto com o progresso.
+
+Os presentes **não são gravados**: saem do progresso e das atividades por regras
+fixas ([rewards.ts](src/services/rewards.ts)). A folha de oliveira vem com a
+fase 5, o arco-íris com a fase 6 e a arca com a montagem. Cada um é entregue uma
+vez; jogar de novo não repete. O mapa mostra os dois presentes do caminho.
+
 ## Se o desenho não abrir
 
 Se o Phaser não carregar ou a cena falhar ao iniciar, a fase mostra "Não foi
@@ -138,7 +162,7 @@ Na tela "Quem vai jogar?" só se escolhe e se cria. Na área dos responsáveis o
 adulto pode:
 
 - **editar** o apelido e o avatar, sem mudar o progresso nem o perfil escolhido;
-- **remover** um perfil, o que apaga também o progresso dele;
+- **remover** um perfil, o que apaga também o progresso e os presentes dele;
 - **apagar todos os dados:** todos os perfis e todo o progresso. O app continua
   instalado e abrindo sem internet.
 
@@ -173,6 +197,17 @@ npm ci
 | `npm run test:e2e`   | Testes no Chromium, em retrato e paisagem, sobre o build |
 | `npm run icons`      | Gera os ícones em `public/icons` a partir do favicon     |
 | `npm run review-doc` | Gera `docs/revisao-noe.md`, o documento do revisor       |
+| `npm run narration`  | Gera os áudios que faltam em `public/audio/noe`          |
+
+O `narration` usa o [Piper](https://github.com/OHF-Voice/piper1-gpl) com a voz
+`pt_BR-cadu-medium` e exige duas variáveis: `PIPER_VENV`, um ambiente Python com
+`piper-tts` e `lameenc`, e `PIPER_MODEL`, o arquivo `.onnx` da voz (com o
+`.onnx.json` ao lado). Os dois ficam fora do repositório:
+
+```sh
+PIPER_VENV=~/piper/venv PIPER_MODEL=~/.cache/piper-voices/pt_BR-cadu-medium.onnx \
+  npm run narration
+```
 
 Antes do primeiro teste E2E, instale o navegador:
 
@@ -197,11 +232,14 @@ com `E2E_BASE_URL`.
 O workflow [deploy.yml](.github/workflows/deploy.yml) roda em cada push na
 `main`, em cada pull request e por acionamento manual:
 
-1. `check`: `npm ci`, `npm run check` e `npm run test:e2e`.
-2. `deploy`: publica no GitHub Pages o mesmo `dist/` testado. Só roda na `main`
-   e só se o `check` passar.
-3. `smoke`: espera o endereço público mostrar a versão do commit (até 10
-   minutos) e roda o `npm run test:e2e` contra ele.
+1. `check`: `npm ci` e `npm run check`; guarda o `dist/` como o artefato
+   `github-pages`.
+2. `e2e`: em três partes paralelas, baixa esse artefato e roda
+   `npm run test:e2e -- --shard=N/3`, com limite de 15 minutos cada.
+3. `deploy`: publica no GitHub Pages o mesmo `dist/` testado. Só roda na `main`
+   e só se o `check` e as três partes passarem.
+4. `smoke`: também em três partes, espera o endereço público mostrar a versão do
+   commit (até 10 minutos) e roda o `npm run test:e2e` contra ele.
 
 O resumo de cada execução mostra os tamanhos comparados ao orçamento.
 
@@ -227,7 +265,7 @@ src/database/    banco Dexie (só os serviços o usam)
 src/features/    telas (home, noe, profiles, parents, install, offline, game)
 src/game/        Phaser: adapter, eventos e módulos de jogo
 src/offline/     Service Worker e registro
-src/services/    regras e persistência de perfis e progresso
+src/services/    regras e persistência de perfis, progresso e presentes
 src/stores/      estado compartilhado (Zustand)
 src/styles/      CSS global
 src/ui/          peças de tela compartilhadas (barra, ícones, confirmação)
