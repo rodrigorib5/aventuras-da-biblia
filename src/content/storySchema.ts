@@ -44,6 +44,17 @@ export interface Story {
       animalsNoah: Dialogue;
       calls: { noah: Dialogue; say: string }[];
     };
+    meeting?: {
+      say: Dialogue;
+      instruction: string;
+      people: { id: string; say: string }[];
+      gathered: string;
+      gatheredSay: Dialogue;
+      gatheredInstruction: string;
+      callsLabel: string;
+      calls: { id: string; label: string; say: string; drama?: Dialogue }[];
+      closing: string;
+    };
     activity?: Activity;
     game?: {
       id: string;
@@ -198,6 +209,27 @@ export function storyProblems(value: unknown, textCode: string): string[] {
       for (const [call, callPath] of list(map, at, 'calls')) {
         texts(call, `${callPath}.`, ['id', 'label', 'say']);
         dialogue(call.noah, `${callPath}.noah`);
+      }
+    }
+    if (scene.meeting) {
+      activities += 1;
+      const meeting = item(scene.meeting);
+      const at = `${path}.meeting.`;
+      texts(meeting, at, [
+        'instruction',
+        'gathered',
+        'gatheredInstruction',
+        'callsLabel',
+        'closing',
+      ]);
+      for (const [person, personPath] of list(meeting, at, 'people')) {
+        texts(person, `${personPath}.`, ['id', 'say']);
+      }
+      dialogue(meeting.say, `${at}say`);
+      dialogue(meeting.gatheredSay, `${at}gatheredSay`);
+      for (const [call, callPath] of list(meeting, at, 'calls')) {
+        texts(call, `${callPath}.`, ['id', 'label', 'say']);
+        if (call.drama) dialogue(call.drama, `${callPath}.drama`);
       }
     }
   }

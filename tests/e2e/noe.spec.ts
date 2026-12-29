@@ -501,7 +501,7 @@ test.describe('com o desenho quebrado', () => {
   }) => {
     let replaced = false;
     // O create() das cenas fica no arquivo que as duas histórias dividem.
-    await page.route('**/assets/base-*.js', async (route) => {
+    await page.route('**/assets/gather-*.js', async (route) => {
       const response = await route.fetch();
       const body = await response.text();
       const broken = body.replace(

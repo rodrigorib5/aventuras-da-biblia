@@ -13,7 +13,7 @@ import {
 } from './episode.ts';
 import { moisesReview } from './moises-review.ts';
 
-export type MoisesSceneId = 'bebe' | 'sarca';
+export type MoisesSceneId = 'bebe' | 'sarca' | 'farao';
 
 export interface MoisesScene extends Scene {
   id: MoisesSceneId;
@@ -208,6 +208,49 @@ export const moisesStory = {
         done: 'Muito bem! Você montou o desenho. Deus falou com Moisés no monte.',
       },
     },
+    {
+      id: 'farao',
+      title: 'Diante do faraó',
+      reference: 'Êxodo 4.27 – 6.8',
+      picture:
+        'Um caminho até o palácio do faraó. Moisés está perto de Arão e de líderes do povo de Israel.',
+      narratorText:
+        'Deus mandou Arão, o irmão, ao encontro de Moisés. Moisés contou a ele tudo o que o Senhor tinha dito. No Egito, os dois juntaram os líderes do povo de Israel.',
+      meeting: {
+        say: {
+          characterId: 'moises',
+          kind: 'dramatization',
+          text: 'Venham! Temos uma coisa para contar.',
+        },
+        instruction:
+          'Toque em cada pessoa para Moisés ir buscá-la. Toque no chão para andar.',
+        people: [
+          { id: 'busca-arao', say: 'Arão, irmão de Moisés, vai junto.' },
+          { id: 'busca-lider-1', say: 'Um líder do povo de Israel.' },
+          { id: 'busca-lider-2', say: 'Outro líder do povo.' },
+          { id: 'busca-lider-3', say: 'Mais um líder veio ouvir.' },
+        ],
+        gathered:
+          'Arão contou ao povo tudo o que Deus tinha dito. O povo creu, se curvou e adorou a Deus.',
+        gatheredSay: {
+          characterId: 'moises',
+          kind: 'dramatization',
+          text: 'Arão, agora vamos falar com o faraó.',
+        },
+        gatheredInstruction: 'Toque no palácio para eles irem até lá.',
+        callsLabel: 'Seguir a história',
+        calls: [
+          {
+            id: 'palacio',
+            label: 'Palácio',
+            art: 'palacio',
+            say: 'Moisés e Arão foram falar com o faraó.',
+          },
+        ],
+        closing:
+          'Eles disseram que o Senhor mandava deixar o povo ir. O faraó não quis obedecer e fez o povo trabalhar ainda mais. Mas Deus prometeu a Moisés que ia tirar o seu povo do Egito.',
+      },
+    },
   ] satisfies MoisesScene[] as MoisesScene[],
 };
 
@@ -218,6 +261,7 @@ export const {
   gameIntro,
   gameRight,
   gameDone,
+  gatherOf,
   closedGiftLine,
 } = voice;
 
@@ -233,6 +277,10 @@ export const celebrations: Celebration[] = [
   {
     sober: false,
     text: 'Muito bem! Deus chamou Moisés e prometeu estar com ele.',
+  },
+  {
+    sober: false,
+    text: 'Muito bem! Moisés e Arão disseram ao faraó o que Deus mandou.',
   },
 ];
 
@@ -298,8 +346,17 @@ export function allLines(): NarrationLine[] {
   ];
   const scenes = moisesStory.scenes.flatMap((scene: Scene) => {
     const { activity, game } = scene;
+    const gather = gatherOf(scene);
     return [
       ...introLines(scene),
+      ...(gather
+        ? [
+            ...gather.people.map((person) => person.line),
+            ...gather.gathered,
+            ...gather.calls.flatMap((call) => call.lines),
+            gather.closing,
+          ]
+        : []),
       ...(activity?.hotspots.flatMap((spot) => tapLines(scene, spot, false)) ??
         []),
       ...(activity ? [voice.narration(`${scene.id}-fim`, activity.done)] : []),

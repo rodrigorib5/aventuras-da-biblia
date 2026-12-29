@@ -59,6 +59,47 @@ export interface Game {
   done: string;
 }
 
+/** Buscar pessoas no mapa, como uma história o escreve. */
+export interface Meeting {
+  /** Fala encenada ao abrir a cena. */
+  say: DialogueLine;
+  instruction: string;
+  people: Hotspot[];
+  /** Com todos reunidos. */
+  gathered: string;
+  gatheredSay: DialogueLine;
+  gatheredInstruction: string;
+  callsLabel: string;
+  calls: {
+    id: string;
+    label: string;
+    art: ArtName;
+    say: string;
+    drama?: DialogueLine;
+  }[];
+  closing: string;
+}
+
+/** O que a tela de buscar pessoas usa, igual para as duas histórias. */
+export interface Gather {
+  people: { id: string; line: NarrationLine }[];
+  /** Quem já está no começo: 1 (Noé, ou Moisés). */
+  start: number;
+  counter: string;
+  button: string;
+  /** Com todos reunidos. */
+  gathered: NarrationLine[];
+  /** Nome do grupo de botões. */
+  callsLabel: string;
+  calls: {
+    id: string;
+    label: string;
+    art: ArtName;
+    lines: NarrationLine[];
+  }[];
+  closing: NarrationLine;
+}
+
 export interface Scene {
   id: string;
   title: string;
@@ -67,6 +108,7 @@ export interface Scene {
   picture: string;
   narratorText: string;
   map?: GatherMap;
+  meeting?: Meeting;
   activity?: {
     instruction: string;
     /** 'qualquer': em qualquer ordem. 'sequencia': um passo de cada vez. */
@@ -162,7 +204,44 @@ export function makeVoice(folder?: 'moises', speaker?: string) {
           narration(`${scene.id}-instrucao`, scene.map.instruction),
         );
       }
+      if (scene.meeting) {
+        lines.push(
+          drama(`${scene.id}-chamada`, scene.meeting.say),
+          narration(`${scene.id}-instrucao`, scene.meeting.instruction),
+        );
+      }
       return lines;
+    },
+    /** As falas de buscar pessoas, para a cena que tem `meeting`. */
+    gatherOf({ id, meeting }: Scene): Gather | undefined {
+      if (!meeting) return;
+      return {
+        people: meeting.people.map((person) => ({
+          id: person.id,
+          line: narration(person.id, person.say),
+        })),
+        start: 1,
+        counter: 'Pessoas',
+        button: 'Buscar as pessoas',
+        gathered: [
+          narration(`${id}-reunidos`, meeting.gathered),
+          drama(`${id}-reunidos-fala`, meeting.gatheredSay),
+          narration(`${id}-reunidos-instrucao`, meeting.gatheredInstruction),
+        ],
+        callsLabel: meeting.callsLabel,
+        calls: meeting.calls.map((call) => ({
+          id: call.id,
+          label: call.label,
+          art: call.art,
+          lines: [
+            ...(call.drama
+              ? [drama(`chamado-${call.id}-fala`, call.drama)]
+              : []),
+            narration(`chamado-${call.id}`, call.say),
+          ],
+        })),
+        closing: narration(`${id}-fecho`, meeting.closing),
+      };
     },
     /** Depois de um toque; `complete` acrescenta o fecho da atividade. */
     tapLines(
@@ -285,5 +364,6 @@ export interface Episode extends Pick<
   questionsOf: (phase: number) => QuizQuestion[];
   phaseLine: (index: number) => NarrationLine;
   celebrationLine: (index: number) => NarrationLine;
+  gatherOf: (scene: Scene) => Gather | undefined;
   look: EpisodeLook;
 }

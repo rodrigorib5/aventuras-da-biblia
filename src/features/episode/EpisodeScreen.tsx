@@ -89,7 +89,7 @@ export function EpisodeScreen({
 
   const scene = phase === undefined ? undefined : scenes[phase];
   const game = building === undefined ? undefined : scenes[building].game;
-  const View = scene?.map ? GatherView : SceneView;
+  const View = scene && episode.gatherOf(scene) ? GatherView : SceneView;
   const Game = game?.type === 'memory' ? MemoryView : PuzzleView;
 
   // O "Mapa" de cada parte, que o voltar do aparelho também usa.

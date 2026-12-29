@@ -1,12 +1,12 @@
 /** Sons curtos e originais, sintetizados na hora: nada a baixar. */
-import type { NoeCall } from '../../content/noe';
 import { useSoundStore } from '../../stores/soundStore';
 import { getAudioContext } from './audioContext';
 
 /** Um tom: começo, duração (s), frequências ao longo dele, forma e tremor. */
 type Tone = [number, number, number[], OscillatorType, number?];
 
-const SOUNDS: Record<NoeCall['id'], Tone[]> = {
+/** Por chamado; um chamado sem som próprio não está aqui. */
+const SOUNDS: Partial<Record<string, Tone[]>> = {
   leao: [[0, 0.8, [90, 150, 110, 70], 'sawtooth', 28]],
   elefante: [[0, 0.75, [300, 620, 560, 340], 'sawtooth', 9]],
   girafa: [[0, 0.7, [150, 190, 160], 'sine', 5]],
@@ -19,13 +19,14 @@ const SOUNDS: Record<NoeCall['id'], Tone[]> = {
   ]),
 };
 
-/** false: não houve som (efeitos desligados ou sem áudio). Nunca lança erro. */
-export function playAnimalSound(id: NoeCall['id']): boolean {
-  if (!useSoundStore.getState().effects) return false;
+/** false: não houve som (sem som, efeitos desligados ou sem áudio). Nunca lança erro. */
+export function playAnimalSound(id: string): boolean {
+  const tones = SOUNDS[id];
+  if (!tones || !useSoundStore.getState().effects) return false;
   const context = getAudioContext();
   if (!context) return false;
   try {
-    for (const tone of SOUNDS[id]) playTone(context, tone);
+    for (const tone of tones) playTone(context, tone);
     return true;
   } catch (error) {
     console.warn(error);

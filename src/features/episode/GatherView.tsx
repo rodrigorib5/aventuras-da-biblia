@@ -1,14 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  animalsLines,
-  callLines,
-  cueLine,
-  doorLine,
-  introLines,
-  memberLine,
-  type NoeCall,
-  type NoeScene,
-} from '../../content/noe';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { cueLine, type Gather } from '../../content/episode';
+import { episodes } from '../../content/episodes';
 import type { GameCommand } from '../../game/gameEvents';
 import { Art } from '../../ui/Art';
 import { playAnimalSound } from './animalSounds';
@@ -24,7 +16,7 @@ import { handDue } from './handDue';
 import { useFitText } from './useFitText';
 import { useNarration } from './useNarration';
 
-/** O mapa: juntar a família, brincar de chamar os animais e entrar na arca. */
+/** O mapa: buscar pessoas e, com todas reunidas, chamar o que vem depois. */
 export function GatherView({
   story,
   scene,
@@ -32,8 +24,8 @@ export function GatherView({
   onMap,
   onFinish,
 }: SceneViewProps) {
-  // Só Noé tem uma cena de juntar.
-  const map = (scene as NoeScene).map!;
+  const { introLines, gatherOf } = episodes[story];
+  const gather = useMemo(() => gatherOf(scene)!, [scene, gatherOf]);
   const [lines, setLines] = useState(() => introLines(scene));
   const [joined, setJoined] = useState<string[]>([]);
   const [called, setCalled] = useState<string[]>([]);
@@ -51,7 +43,7 @@ export function GatherView({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const narration = useNarration();
   const { play, stop, unavailable } = narration;
-  const gathered = joined.length === map.family.length;
+  const gathered = joined.length === gather.people.length;
   const panelRef = useFitText<HTMLElement>(`${lines.map((l) => l.id)}${ready}`);
 
   /** `last`: depois desta fala, o botão de concluir é o que resta. */
@@ -68,49 +60,49 @@ export function GatherView({
   useEffect(() => {
     play(introLines(scene));
     return () => clearTimeout(timer.current);
-  }, [scene, play]);
+  }, [scene, play, introLines]);
 
   const join = useCallback(
     (id: string) => {
-      const member = map.family.find((item) => item.id === id);
+      const member = gather.people.find((item) => item.id === id);
       if (!member || joinedRef.current.includes(id)) return;
       joinedRef.current = [...joinedRef.current, id];
       setJoined(joinedRef.current);
-      const all = joinedRef.current.length === map.family.length;
-      say([memberLine(member), ...(all ? animalsLines(map) : [])]);
+      const all = joinedRef.current.length === gather.people.length;
+      say([member.line, ...(all ? gather.gathered : [])]);
     },
-    [map, say],
+    [gather, say],
   );
 
   const close = useCallback(() => {
     setClosed(true);
-    say([doorLine(map)], true);
-  }, [map, say]);
+    say([gather.closing], true);
+  }, [gather, say]);
 
-  function gather() {
+  function fetchNext() {
     if (!failed) return sendRef.current?.({ type: 'GATHER_NEXT' });
-    const next = map.family.find(
+    const next = gather.people.find(
       (member) => !joinedRef.current.includes(member.id),
     );
     if (next) join(next.id);
   }
 
-  function call(animal: NoeCall) {
+  function call(item: Gather['calls'][number]) {
     if (!sendRef.current && !failed) return;
-    if (calledRef.current.includes(animal.id)) return;
-    calledRef.current = [...calledRef.current, animal.id];
+    if (calledRef.current.includes(item.id)) return;
+    calledRef.current = [...calledRef.current, item.id];
     setCalled(calledRef.current);
-    sendRef.current?.({ type: 'CALL_ANIMAL', id: animal.id });
+    sendRef.current?.({ type: 'CALL', id: item.id });
     stop();
-    // Sem a cena não há porta a fechar: o último chamado já a conta.
-    const last = failed && calledRef.current.length === map.calls.length;
-    const next = [...callLines(animal), ...(last ? [doorLine(map)] : [])];
+    // Sem a cena não há animação para esperar: o último chamado já conta o fecho.
+    const last = failed && calledRef.current.length === gather.calls.length;
+    const next = [...item.lines, ...(last ? [gather.closing] : [])];
     if (last) setClosed(true);
     setLines(next);
     clearTimeout(timer.current);
     const spoken = last ? [...next, cueLine] : next;
     // Primeiro o som do bicho, depois a voz; sem o som, a voz vem na hora.
-    const sounded = playAnimalSound(animal.id);
+    const sounded = playAnimalSound(item.id);
     setCalling(sounded);
     if (sounded) {
       timer.current = setTimeout(() => {
@@ -118,6 +110,13 @@ export function GatherView({
         play(spoken);
       }, 900);
     } else play(spoken);
+  }
+
+  // Um toque no desenho: numa pessoa, ou no lugar de um chamado.
+  function tapped(id: string) {
+    const item = gather.calls.find((entry) => entry.id === id);
+    if (item) call(item);
+    else join(id);
   }
 
   return (
@@ -133,8 +132,8 @@ export function GatherView({
         <SceneStage
           story={story}
           scene={scene}
-          onTap={join}
-          onDoorClosed={close}
+          onTap={tapped}
+          onSceneEnd={close}
           onReady={onReady}
           onFail={onFail}
           sendRef={sendRef}
@@ -151,29 +150,36 @@ export function GatherView({
             <div
               className="noe-calls"
               role="group"
-              aria-label="Chamar os animais (brincadeira)"
+              aria-label={gather.callsLabel}
             >
-              {map.calls.map((animal, i) => (
+              {gather.calls.map((item, i) => (
                 <button
-                  key={animal.id}
+                  key={item.id}
                   type="button"
                   // aria-disabled: o foco do teclado não se perde.
-                  aria-disabled={called.includes(animal.id)}
+                  aria-disabled={called.includes(item.id)}
                   // Destaque no primeiro, até a primeira chamada (FR-033).
                   data-hint={i === 0 && called.length === 0 ? true : undefined}
-                  onClick={() => call(animal)}
+                  onClick={() => call(item)}
                 >
-                  <Art name={animal.id === 'passaro' ? 'pomba' : animal.id} />
-                  {animal.label}
+                  <Art name={item.art} />
+                  {item.label}
                 </button>
               ))}
             </div>
           )}
           {(ready || failed) && !gathered && (
             <div className="noe-actions">
-              <p>Família: {joined.length + 1} de 8</p>
-              <button type="button" className="button-primary" onClick={gather}>
-                Buscar a família
+              <p>
+                {gather.counter}: {joined.length + gather.start} de{' '}
+                {gather.people.length + gather.start}
+              </p>
+              <button
+                type="button"
+                className="button-primary"
+                onClick={fetchNext}
+              >
+                {gather.button}
               </button>
             </div>
           )}

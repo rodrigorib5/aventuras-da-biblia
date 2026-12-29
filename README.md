@@ -432,10 +432,10 @@ O React controla a navegação; o Phaser só cuida do que acontece dentro do can
 - `GameEvent` (`src/game/gameEvents.ts`): união tipada do que a cena pode avisar
   ao React. Hoje, `SCENE_READY`, `SCENE_FAILED` (o adapter avisa quando `init`,
   `preload` ou `create` lançam erro), `HOTSPOT_TAPPED` (um alvo ou uma pessoa da
-  família), `DOOR_CLOSED` (todos entraram na arca) e `STAR_TAPPED` (cena de
-  teste).
+  história), `SCENE_ENDED` (a última animação terminou: a porta da arca se
+  fechou, ou Moisés e Arão chegaram ao palácio) e `STAR_TAPPED` (cena de teste).
 - `GameCommand` (mesmo arquivo): o que o React pede à cena, pelos botões que
-  também funcionam no teclado: `TAP_NEXT`, `GATHER_NEXT` e `CALL_ANIMAL`. O
+  também funcionam no teclado: `TAP_NEXT`, `GATHER_NEXT` e `CALL`. O
   `GameHandle` manda o pedido com `send()`.
 
 A cena não acessa dados nem a interface: ela só emite eventos. O lint garante

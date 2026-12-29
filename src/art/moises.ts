@@ -16,6 +16,57 @@ const moises = `${person({
   style: 'short',
 })}<path d="M40 52L60 92" stroke="#f2e2b3" stroke-width="6"/><path d="M33 31Q33 55 50 58Q67 55 67 31Q61 41 50 39Q39 41 33 31Z" fill="#33211a"/><path d="M45 42Q50 46 55 42" fill="none" stroke="#f2c9a4" stroke-width="2.5" stroke-linecap="round"/><path d="M84 94V30q0-9 7-9q6 0 6 7" fill="none" stroke="#7d4520" stroke-width="5" stroke-linecap="round"/>`;
 
+/** Uma barba cheia, com a boca por cima. */
+const beard = (color: string) =>
+  `<path d="M33 31Q33 55 50 58Q67 55 67 31Q61 41 50 39Q39 41 33 31Z" fill="${color}"/><path d="M45 42Q50 46 55 42" fill="none" stroke="#f2c9a4" stroke-width="2.5" stroke-linecap="round"/>`;
+
+const arao = `${person({
+  robe: '#7a4fb0',
+  trim: '#ffd02e',
+  hair: '#4a3426',
+  skin: '#c98e5e',
+  style: 'band',
+})}${beard('#4a3426')}`;
+
+/** Os líderes do povo, diferentes pela roupa e pela barba. */
+const lider1 = `${person({
+  robe: '#8a5a33',
+  trim: '#f6d9a8',
+  hair: '#d9d4cc',
+  skin: '#c98e5e',
+  style: 'scarf',
+})}${beard('#d9d4cc')}`;
+
+const lider2 = `${person({
+  robe: '#2f8a47',
+  trim: '#fff0cf',
+  hair: '#1f140f',
+  skin: '#a9714a',
+  style: 'curly',
+})}${beard('#1f140f')}`;
+
+const lider3 = `${person({
+  robe: '#b5493b',
+  trim: '#ffd9a0',
+  hair: '#8a8078',
+  skin: '#dba36f',
+  style: 'short',
+})}<path d="M39 40Q50 52 61 40Q56 45 50 43Q44 45 39 40Z" fill="#8a8078"/>`;
+
+/** O rei, com o pano listrado na cabeça. */
+const farao = `${person({
+  robe: '#f6f1e3',
+  trim: '#e8b100',
+  hair: '#1c5f9e',
+  skin: '#b47b52',
+  style: 'short',
+})}<path d="M31 27Q28 5 50 6Q72 5 69 27L80 56H66V24Q50 17 34 24V56H20Z" fill="#e8b100"/><path d="M34 12H66M31 20H36M64 20H69M27 34H34M66 34H73M23 45H34M66 45H77" stroke="#1c5f9e" stroke-width="3.5"/><path d="M45 47H55L53 58H47Z" fill="#1c5f9e"/><path d="M36 54Q50 66 64 54" fill="none" stroke="#e8b100" stroke-width="5" stroke-linecap="round"/>`;
+
+const column = (x: number) =>
+  `<rect x="${x}" y="36" width="9" height="56" fill="#f2dca8"/><path d="M${x - 2} 36q6.5-9 13 0Z" fill="#1c9ca8"/>`;
+
+const palacio = `<path d="M4 92V34H96V92Z" fill="#d9ab55"/><path d="M1 24H99L96 34H4Z" fill="#c4863a"/><path d="M38 92V56a12 12 0 0 1 24 0V92Z" fill="#5b3215"/>${[8, 23, 68, 83].map(column).join('')}<path d="M1 92H99" stroke="#9a6a3a" stroke-width="5"/>`;
+
 const joquebede = person({
   robe: '#a4533a',
   trim: '#f6d9a8',
@@ -81,6 +132,12 @@ const sandalias = `${sandal(30, -10)}${sandal(70, 10)}`;
 const cajado = `<path d="M38 94L54 30Q58 8 74 12Q88 18 80 34" fill="none" stroke="#7d4520" stroke-width="10" ${ROUND}/><path d="M42 80L53 36" stroke="#b3743f" stroke-width="3" stroke-linecap="round"/>`;
 
 export const MOISES_ART = {
+  arao,
+  lider1,
+  lider2,
+  lider3,
+  farao,
+  palacio,
   monte,
   chamas,
   sarca,

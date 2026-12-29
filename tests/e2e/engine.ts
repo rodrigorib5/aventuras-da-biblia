@@ -141,19 +141,20 @@ export async function playPhase(
   phase: number,
   story: StoryId = 'noe',
 ): Promise<void> {
-  const { map, activity } = episodes[story].story.scenes[phase];
+  const scene = episodes[story].story.scenes[phase];
+  const gather = episodes[story].gatherOf(scene);
   await page
     .getByRole('button', { name: new RegExp(`^Fase ${phase + 1}:`) })
     .click();
   const finish = page.getByRole('button', { name: 'Concluir fase' });
-  if (map) {
-    await gatherFamily(page);
-    const calls = page.getByRole('group', { name: /^Chamar os animais/ });
-    for (const call of map.calls) {
+  if (gather) {
+    await clickUntilGone(page, gather.button);
+    const calls = page.getByRole('group', { name: gather.callsLabel });
+    for (const call of gather.calls) {
       await calls.getByRole('button', { name: call.label }).click();
     }
   }
-  if (activity) await clickUntilGone(page, 'Ajudar');
+  if (scene.activity) await clickUntilGone(page, 'Ajudar');
   // No mapa, o botão só aparece quando a porta fecha.
   await expect(finish).toBeVisible({ timeout: 240_000 });
   await finish.click();

@@ -75,6 +75,34 @@ export const quiz: QuizQuestion[] = [
     answer: ['sandalias'],
     right: 'Isso! Ele tirou as sandálias, porque o lugar era santo.',
   },
+  {
+    id: 'junto',
+    phase: 2,
+    reference: 'Êxodo 5.1',
+    prompt: 'Quem foi falar com o faraó junto com Moisés? Toque nele.',
+    backdrop: 'ceu',
+    options: [
+      option('o-bebe', 'cestoBebe', 'O bebê no cesto'),
+      option('arao', 'arao', 'Arão'),
+      option('uma-ovelha', 'ovelha', 'Uma ovelha'),
+    ],
+    answer: ['arao'],
+    right: 'Isso! Arão, irmão de Moisés, foi com ele.',
+  },
+  {
+    id: 'obedecer',
+    phase: 2,
+    reference: 'Êxodo 5.2',
+    prompt: 'Toque em quem não quis obedecer a Deus.',
+    backdrop: 'campo',
+    options: [
+      option('arao', 'arao', 'Arão'),
+      option('moises', 'moises', 'Moisés'),
+      option('o-farao', 'farao', 'O faraó'),
+    ],
+    answer: ['o-farao'],
+    right: 'Isso! O faraó não quis deixar o povo ir.',
+  },
 ];
 
 export const questionsOf = (phase: number) =>

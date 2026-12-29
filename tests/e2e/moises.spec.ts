@@ -21,7 +21,8 @@ import {
 import { reload } from './reload';
 
 const { story, questionsOf } = episodes.moises;
-const [bebe, sarca] = story.scenes;
+const [bebe, sarca, farao] = story.scenes;
+const meet = episodes.moises.gatherOf(farao)!;
 const game = sarca.game!;
 const GIFT = 'Um presente: o arbusto que pegava fogo';
 
@@ -191,15 +192,15 @@ test('o progresso é do perfil, não toca em Noé e sai junto com o perfil', asy
     .toEqual([]);
 });
 
-/** Um perfil com a fase 1 concluída, no mapa de Moisés. */
-async function openSecondPhase(page: Page): Promise<string> {
+/** Um perfil com `completed` fases concluídas, no mapa de Moisés. */
+async function openAfter(page: Page, completed: number): Promise<string> {
   await page.goto('./');
   await createProfile(page, 'Ana', 'Leão');
   await waitForStored(page, 'Ana');
   const ana = await activeId(page);
   await writeRecord(page, 'settings', {
     key: `moisesProgress:${ana}`,
-    value: '1',
+    value: String(completed),
   });
   await reload(page);
   await openMoises(page);
@@ -220,13 +221,13 @@ test('no arbusto, os toques seguem a ordem, e a música toca', async ({
   page,
 }) => {
   test.setTimeout(120_000);
-  await openSecondPhase(page);
+  await openAfter(page, 1);
   await node(page, 2).click();
   await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
   await expect(main(page)).toHaveAttribute('data-music', 'on');
 
   const [sheep, bush, sandals] = sarca.activity!.hotspots;
-  const count = (n: number) => page.getByText(`${n} de 3`);
+  const count = (n: number) => page.getByText(`${n} de 3`, { exact: true });
   const BUSH = [790, 500] as const;
   const FEET = [480, 700] as const;
 
@@ -255,7 +256,7 @@ test('no arbusto, os toques seguem a ordem, e a música toca', async ({
 });
 
 test('"Ajudar" segue a mesma ordem', async ({ page }) => {
-  await openSecondPhase(page);
+  await openAfter(page, 1);
   await node(page, 2).click();
   for (const spot of sarca.activity!.hotspots) {
     await expect(async () => {
@@ -271,7 +272,7 @@ test('a montagem registra a atividade e dá o presente uma vez só', async ({
   page,
 }) => {
   test.setTimeout(180_000);
-  const ana = await openSecondPhase(page);
+  const ana = await openAfter(page, 1);
   await reachPuzzle(page);
   await expect(
     page.getByRole('heading', { name: 'Montar o desenho', exact: true }),
@@ -310,7 +311,7 @@ test('"Mapa" no meio da montagem guarda a fase, sem a atividade', async ({
   page,
 }) => {
   test.setTimeout(120_000);
-  const ana = await openSecondPhase(page);
+  const ana = await openAfter(page, 1);
   await reachPuzzle(page);
   await slot(page, PIECES[0]).click();
   await button(page, 'Mapa').click();
@@ -320,6 +321,120 @@ test('"Mapa" no meio da montagem guarda a fase, sem a atividade', async ({
   await expect(node(page, 2)).toHaveAccessibleName(/concluída/);
   await expect.poll(() => value(page, `moisesProgress:${ana}`)).toBe('2');
   expect(await value(page, `moisesActivities:${ana}`)).toBeUndefined();
+});
+
+const fetchButton = (page: Page) => button(page, meet.button);
+const counted = (page: Page, n: number) => page.getByText(`Pessoas: ${n} de 5`);
+const calls = (page: Page) =>
+  page.getByRole('group', { name: meet.callsLabel });
+const palace = (page: Page) =>
+  calls(page).getByRole('button', { name: meet.calls[0].label });
+const finishButton = (page: Page) =>
+  page.getByRole('button', { name: 'Concluir fase' });
+
+/** Guarda, a cada quadro em que mudam, as posições que a cena informa. */
+const watchPeople = (page: Page) =>
+  canvas(page).evaluate((element: HTMLCanvasElement) => {
+    const seen: [number, number[][]][] = [];
+    (window as unknown as { seen: typeof seen }).seen = seen;
+    new MutationObserver(() => {
+      const { walker, followers } = element.dataset;
+      if (!walker || !followers) return;
+      seen.push([
+        performance.now(),
+        [JSON.parse(walker), ...JSON.parse(followers)],
+      ]);
+    }).observe(element, { attributes: true });
+  });
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`diante do faraó: buscar, ir ao palácio e concluir (${reducedMotion})`, async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await page.emulateMedia({ reducedMotion });
+    await openAfter(page, 2);
+    await node(page, 3).click();
+    await expect(fetchButton(page)).toBeVisible();
+    await expect(counted(page, 1)).toBeVisible();
+    await expect(main(page)).toHaveAttribute('data-music', 'on');
+    await watchPeople(page);
+
+    // A primeira pelo toque nela; as outras pelo botão.
+    await tapHand(page);
+    await expect(page.getByText(meet.people[0].line.text)).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(counted(page, 2)).toBeVisible();
+    for (const [i, person] of meet.people.slice(1).entries()) {
+      await expect(async () => {
+        if (await fetchButton(page).isVisible()) {
+          await fetchButton(page).click({ timeout: 1_000 });
+        }
+        await expect(page.getByText(person.line.text)).toBeVisible({
+          timeout: 500,
+        });
+      }).toPass({ timeout: 60_000 });
+      if (i + 3 < 5) await expect(counted(page, i + 3)).toBeVisible();
+    }
+
+    for (const line of meet.gathered) {
+      await expect(page.getByText(line.text)).toBeVisible();
+    }
+    await expect(fetchButton(page)).toHaveCount(0);
+    await expect(calls(page).getByRole('button')).toHaveCount(1);
+    await expect(palace(page)).toHaveAttribute('data-hint', 'true');
+    await expect(finishButton(page)).toHaveCount(0);
+
+    await palace(page).click();
+    await expect(page.getByText(meet.calls[0].lines[0].text)).toBeVisible();
+    // O fecho e o botão só vêm quando eles chegam.
+    await expect(finishButton(page)).toHaveCount(0);
+    await expect(page.getByText(meet.closing.text)).toBeVisible({
+      timeout: 120_000,
+    });
+    await expect(finishButton(page)).toBeVisible();
+
+    const seen = await page.evaluate(
+      () => (window as unknown as { seen: [number, number[][]][] }).seen,
+    );
+    expect(seen.length).toBeGreaterThan(20);
+    const problems = seen.flatMap(([time, people], i) =>
+      people.flatMap(([x, y], n) => {
+        if (x < 0 || x > 1024 || y < 0 || y > 768) return [`fora: ${x},${y}`];
+        const before = seen[i - 1]?.[1][n];
+        if (!before) return [];
+        // Um salto é andar muito mais do que o tempo passado permite.
+        const jump = Math.hypot(x - before[0], y - before[1]);
+        return jump > 40 + 0.6 * (time - seen[i - 1][0])
+          ? [`salto: ${jump}`]
+          : [];
+      }),
+    );
+    expect(problems).toEqual([]);
+
+    await finishButton(page).click();
+    await answerQuiz(page, 2, 'moises');
+    await expect(card(page)).toContainText(
+      'Muito bem! Moisés e Arão disseram ao faraó o que Deus mandou.',
+    );
+    await button(page, 'Continuar').click();
+    await expect(node(page, 3)).toHaveAccessibleName(/concluída/);
+  });
+}
+
+test('com todos reunidos, o palácio do desenho também aceita o toque', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await openAfter(page, 2);
+  await node(page, 3).click();
+  await clickUntilGone(page, meet.button);
+  await expect(palace(page)).toBeVisible();
+  await tapScene(page, 800, 300);
+  await expect(page.getByText(meet.calls[0].lines[0].text)).toBeVisible();
+  await expect(palace(page)).toHaveAttribute('aria-disabled', 'true');
+  await expect(finishButton(page)).toBeVisible({ timeout: 120_000 });
 });
 
 test('nenhuma tela do app cita nem oferece Moisés', async ({ page }) => {
@@ -370,6 +485,26 @@ test.describe('sem o Phaser', () => {
     await answerQuiz(page, 0, 'moises');
     await button(page, 'Continuar').click();
     await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
+  });
+
+  test('a fase 3 se conclui pelos botões', async ({ page }) => {
+    await page.route('**/phaser-*.js', (route) => route.abort());
+    await openAfter(page, 2);
+    await node(page, 3).click();
+    await expect(page.getByRole('alert')).toContainText(
+      'Não foi possível abrir o desenho.',
+    );
+    for (const [i, person] of meet.people.entries()) {
+      await expect(counted(page, i + 1)).toBeVisible();
+      await fetchButton(page).click();
+      await expect(page.getByText(person.line.text)).toBeVisible();
+    }
+    await palace(page).click();
+    await expect(page.getByText(meet.closing.text)).toBeVisible();
+    await finishButton(page).click();
+    await answerQuiz(page, 2, 'moises');
+    await button(page, 'Continuar').click();
+    await expect(node(page, 3)).toHaveAccessibleName(/concluída/);
   });
 });
 

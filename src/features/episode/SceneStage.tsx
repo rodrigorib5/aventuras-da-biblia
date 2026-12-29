@@ -19,7 +19,8 @@ interface SceneStageProps {
   story: StoryId;
   scene: Scene;
   onTap: (id: string) => void;
-  onDoorClosed?: () => void;
+  /** A última animação terminou (buscar pessoas). */
+  onSceneEnd?: () => void;
   /** A cena já aceita pedidos (os botões só aparecem depois). */
   onReady: () => void;
   /** O desenho não abriu: a fase segue só com texto, voz e botões. */
@@ -33,14 +34,14 @@ export function SceneStage({
   story,
   scene,
   onTap,
-  onDoorClosed,
+  onSceneEnd,
   onReady,
   onFail,
   sendRef,
 }: SceneStageProps) {
   const areaRef = useRef<HTMLDivElement>(null);
   const tapRef = useRef(onTap);
-  const doorRef = useRef(onDoorClosed);
+  const endRef = useRef(onSceneEnd);
   const readyRef = useRef(onReady);
   const failRef = useRef(onFail);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>(
@@ -49,9 +50,9 @@ export function SceneStage({
 
   useEffect(() => {
     tapRef.current = onTap;
-    doorRef.current = onDoorClosed;
+    endRef.current = onSceneEnd;
     failRef.current = onFail;
-  }, [onTap, onDoorClosed, onFail]);
+  }, [onTap, onSceneEnd, onFail]);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,7 +73,7 @@ export function SceneStage({
         setLoadState('ready');
         readyRef.current();
       }
-      if (event.type === 'DOOR_CLOSED') doorRef.current?.();
+      if (event.type === 'SCENE_ENDED') endRef.current?.();
       if (event.type === 'SCENE_FAILED') fail();
       if (event.type === 'HOTSPOT_TAPPED') tapRef.current(event.id);
     }

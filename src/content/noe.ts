@@ -12,6 +12,7 @@ import {
   type DialogueLine as Dialogue,
   type GatherMap,
   type Game,
+  type Gather,
   type Hotspot,
   type NarrationLine,
   type Scene,
@@ -404,6 +405,30 @@ export const callLines = (call: NoeCall): NarrationLine[] => [
 ];
 
 export const doorLine = (map: NoeMap) => narration('entrada-porta', map.door);
+
+/** A arca, no formato da tela de buscar pessoas. */
+export function gatherOf(scene: Scene): Gather | undefined {
+  const { map } = scene as NoeScene;
+  if (!map) return;
+  return {
+    people: map.family.map((member) => ({
+      id: member.id,
+      line: memberLine(member),
+    })),
+    start: 1,
+    counter: 'Família',
+    button: 'Buscar a família',
+    gathered: animalsLines(map),
+    callsLabel: 'Chamar os animais (brincadeira)',
+    calls: map.calls.map((call) => ({
+      id: call.id,
+      label: call.label,
+      art: call.id === 'passaro' ? 'pomba' : call.id,
+      lines: callLines(call),
+    })),
+    closing: doorLine(map),
+  };
+}
 
 export const gameIntro = voice.gameIntro;
 export const gameRight = voice.gameRight;

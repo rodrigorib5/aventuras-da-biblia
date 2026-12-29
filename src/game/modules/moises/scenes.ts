@@ -8,6 +8,7 @@ import type { StoryId } from '../../../content/episode';
 import type { EmitGameEvent } from '../../gameEvents';
 import { art, cloud, hill, person, sky } from '../art';
 import { SceneBase } from '../base';
+import { CouncilScene } from './council';
 
 /** O rio calmo, com o cesto entre os juncos. */
 class BabyScene extends SceneBase {
@@ -189,4 +190,5 @@ export const SCENES: Record<
 > = {
   bebe: BabyScene,
   sarca: BushScene,
+  farao: CouncilScene,
 };

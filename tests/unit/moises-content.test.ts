@@ -7,6 +7,7 @@ import {
   moisesStory,
   tapLines,
   introLines,
+  gatherOf,
 } from '../../src/content/moises';
 import { quiz, quizLines } from '../../src/content/moises-quiz';
 import { isApproved } from '../../src/content/noe-review';
@@ -38,6 +39,11 @@ describe('episódio de Moisés', () => {
           tapLines(scene, spot, i === all.length - 1),
         ) ?? []),
       ];
+      const gather = gatherOf(scene);
+      if (gather) {
+        panels.push(gather.gathered, [gather.closing]);
+        for (const person of gather.people) panels.push([person.line]);
+      }
       for (const panel of panels) {
         const size = panel.map((line) => line.text).join(' ').length;
         expect(size, panel[0].id).toBeLessThanOrEqual(PANEL);

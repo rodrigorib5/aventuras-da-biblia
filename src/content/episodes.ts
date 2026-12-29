@@ -17,6 +17,7 @@ export const episodes: Record<StoryId, Episode> = {
     questionsOf: noeQuiz.questionsOf,
     phaseLine: noe.phaseLine,
     celebrationLine: noe.celebrationLine,
+    gatherOf: noe.gatherOf,
     introLines: noe.introLines,
     tapLines: noe.tapLines,
     gameIntro: noe.gameIntro,
@@ -57,6 +58,7 @@ export const episodes: Record<StoryId, Episode> = {
     questionsOf: moisesQuiz.questionsOf,
     phaseLine: moises.phaseLine,
     celebrationLine: moises.celebrationLine,
+    gatherOf: moises.gatherOf,
     introLines: moises.introLines,
     tapLines: moises.tapLines,
     gameIntro: moises.gameIntro,
@@ -68,7 +70,7 @@ export const episodes: Record<StoryId, Episode> = {
     look: {
       walker: 'moises',
       goal: { art: 'mar', size: 128 },
-      parties: ['cestoBebe', 'sarca'],
+      parties: ['cestoBebe', 'sarca', 'palacio'],
       gifts: { cesto: 'cestoBebe', arbusto: 'sarca' },
       puzzle: {
         title: 'Montar o desenho',
