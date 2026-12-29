@@ -4,6 +4,7 @@ import {
   forgetProgress,
   loadNoeActivities,
   loadNoeProgress,
+  loadNoeState,
   parseActivities,
   parseProgress,
   restartNoeProgress,
@@ -87,5 +88,58 @@ describe('atividades', () => {
 
     forgetProgress('hugo');
     expect(await loadNoeActivities('hugo')).toEqual([]);
+  });
+});
+
+describe('estado de um perfil, para mostrar', () => {
+  it('sem armazenamento é desconhecido, mesmo com algo na memória', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await saveNoeProgress('iris', 3);
+    expect(await loadNoeState('iris')).toBeUndefined();
+  });
+
+  it('separa o não iniciado do "0" gravado, e não grava', async () => {
+    const stored = new Map([
+      ['noeProgress:ana', '0'],
+      ['noeProgress:bia', '4'],
+      ['noeActivities:bia', '["monte-arca"]'],
+      ['noeProgress:sem-perfil', 'abc'],
+    ]);
+    const put = vi.fn();
+    vi.resetModules();
+    vi.doMock('../../src/database/db', () => ({
+      db: {
+        settings: {
+          put,
+          get: async (key: string) =>
+            stored.has(key) ? { key, value: stored.get(key) } : undefined,
+        },
+      },
+    }));
+    const fresh = await import('../../src/services/progressService.ts');
+
+    expect(await fresh.loadNoeState('ana')).toEqual({
+      started: true,
+      completed: 0,
+      activities: [],
+    });
+    expect(await fresh.loadNoeState('bia')).toEqual({
+      started: true,
+      completed: 4,
+      activities: ['monte-arca'],
+    });
+    expect(await fresh.loadNoeState('caio')).toEqual({
+      started: false,
+      completed: 0,
+      activities: [],
+    });
+    expect(await fresh.loadNoeState(null)).toEqual({
+      started: true,
+      completed: 0,
+      activities: [],
+    });
+    expect(put).not.toHaveBeenCalled();
+    vi.doUnmock('../../src/database/db');
+    vi.resetModules();
   });
 });

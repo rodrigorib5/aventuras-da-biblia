@@ -3,6 +3,8 @@ import {
   newGifts,
   openGifts,
   phaseState,
+  storyState,
+  storyWords,
   type NoeProgress,
 } from '../../src/services/rewards';
 
@@ -16,6 +18,29 @@ describe('fases', () => {
         index < completed ? 'done' : index === completed ? 'current' : 'locked',
       );
     }
+  });
+});
+
+describe('estado da história', () => {
+  const state = (started: boolean, completed: number) => ({
+    started,
+    completed,
+    activities: [],
+  });
+
+  it('é nova, iniciada ou concluída', () => {
+    expect(storyState(state(false, 0))).toBe('new');
+    expect(storyState(state(true, 0))).toBe('started');
+    expect(storyState(state(true, 5))).toBe('started');
+    expect(storyState(state(true, 6))).toBe('done');
+    // Jogado sem o aparelho guardar o início.
+    expect(storyState(state(false, 2))).toBe('started');
+  });
+
+  it('é dita em palavras', () => {
+    expect(storyWords(state(false, 0))).toBe('Ainda não começou');
+    expect(storyWords(state(true, 3))).toBe('Começou: 3 de 6 fases');
+    expect(storyWords(state(true, 6))).toBe('Concluiu a história');
   });
 });
 

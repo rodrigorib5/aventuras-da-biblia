@@ -45,6 +45,21 @@ for (const [width, height] of SIZES) {
     await expectWhole(page, 'coleção');
     await button(page, 'Início').click();
 
+    for (const [name, content] of [
+      ['Histórias', '.story-card'],
+      ['Pessoas', '.person-card'],
+    ]) {
+      await button(page, name).click();
+      await expect(page.locator(content)).toBeVisible();
+      await page.waitForTimeout(500);
+      await expectLayout(page, name);
+      await expectNoScroll(page, `${name} em ${width}x${height}`);
+      await expectWhole(page, name);
+      // Nada escrito fica cortado dentro do cartão.
+      await expectUncut(page, content);
+      await button(page, 'Início').click();
+    }
+
     await openProfiles(page);
     await expectLayout(page, 'quem vai jogar');
     await button(page, 'Voltar').click();
@@ -103,6 +118,26 @@ for (const [width, height] of SIZES) {
   });
 }
 
+/** O que está no cartão cabe nele. */
+async function expectUncut(page: Page, selector: string): Promise<void> {
+  const problems = await page.evaluate((selector) => {
+    const card = document.querySelector(selector)!;
+    const outer = card.getBoundingClientRect();
+    return [...card.querySelectorAll('h2, p, button, img')]
+      .map((element) => ({ element, box: element.getBoundingClientRect() }))
+      .filter(
+        ({ box }) =>
+          box.height === 0 ||
+          box.top < outer.top - 1 ||
+          box.bottom > outer.bottom + 1 ||
+          box.left < outer.left - 1 ||
+          box.right > outer.right + 1,
+      )
+      .map(({ element }) => element.outerHTML.slice(0, 60));
+  }, selector);
+  expect(problems, selector).toEqual([]);
+}
+
 /** Nenhum botão fica cortado nem coberto por outro. */
 async function expectWhole(page: Page, screen: string): Promise<void> {
   const problems = await page.evaluate(() => {
@@ -153,23 +188,29 @@ for (const [width, height] of SIZES) {
   });
 }
 
-test('"Presentes" abre por toque e por teclado, e volta ao início', async ({
-  page,
-}) => {
-  const title = page.getByRole('heading', { name: 'Meus presentes' });
-  await page.goto('./');
-  await button(page, 'Presentes').tap();
-  await expect(title).toBeVisible();
-  await button(page, 'Início').tap();
-  await expect(button(page, 'Jogar')).toBeVisible();
+for (const [name, heading] of [
+  ['Histórias', 'Histórias'],
+  ['Pessoas', 'Pessoas'],
+  ['Presentes', 'Meus presentes'],
+]) {
+  test(`"${name}" abre por toque e por teclado, e volta ao início`, async ({
+    page,
+  }) => {
+    const title = page.getByRole('heading', { level: 1, name: heading });
+    await page.goto('./');
+    await button(page, name).tap();
+    await expect(title).toBeVisible();
+    await button(page, 'Início').tap();
+    await expect(button(page, 'Jogar')).toBeVisible();
 
-  await tabTo(page, button(page, 'Presentes'));
-  await page.keyboard.press('Enter');
-  await expect(title).toBeVisible();
-  await tabTo(page, button(page, 'Início'));
-  await page.keyboard.press('Enter');
-  await expect(button(page, 'Jogar')).toBeVisible();
-});
+    await tabTo(page, button(page, name));
+    await page.keyboard.press('Enter');
+    await expect(title).toBeVisible();
+    await tabTo(page, button(page, 'Início'));
+    await page.keyboard.press('Enter');
+    await expect(button(page, 'Jogar')).toBeVisible();
+  });
+}
 
 /** Aperta Tab até o foco chegar; em cada parada, o foco tem de aparecer. */
 async function tabTo(page: Page, target: Locator): Promise<void> {

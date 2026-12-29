@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { reviewDocument, textCode } from '../../scripts/review-doc';
 import {
   allLines,
+  characterLine,
   closedGiftLine,
   gifts,
   noeStory,
+  peopleLine,
+  storyLine,
 } from '../../src/content/noe';
 import { quiz, quizLines } from '../../src/content/noe-quiz';
 import {
@@ -68,7 +71,9 @@ describe('campos do §4.4', () => {
       problemsOf({ scenes: [{ ...first, narratorText: '' }, ...rest] }),
     ).toEqual(['scenes[0].narratorText: falta preencher']);
     expect(
-      problemsOf({ characters: [{ name: 'Noé', references: [] }] }),
+      problemsOf({
+        characters: [{ id: 'noe', name: 'Noé', say: 'Noé.', references: [] }],
+      }),
     ).toEqual(['characters[0].references: falta preencher']);
     expect(problemsOf({ vocabulary: [{ word: 'arca' }] })).toEqual([
       'vocabulary[0].meaning: falta preencher',
@@ -83,6 +88,17 @@ describe('campos do §4.4', () => {
       game[field] = ' ';
       expect(problemsOf({ scenes })).toEqual([
         `scenes[1].game.${field}: falta preencher`,
+      ]);
+    },
+  );
+
+  it.each(['id', 'name', 'say'] as const)(
+    'personagem sem %s reprova',
+    (field) => {
+      const characters = structuredClone(noeStory.characters);
+      (characters[1] as Record<typeof field, string>)[field] = ' ';
+      expect(problemsOf({ characters })).toEqual([
+        `characters[1].${field}: falta preencher`,
       ]);
     },
   );
@@ -138,6 +154,39 @@ describe('aprovação editorial', () => {
     expect(
       isApproved(approval({ editorialStatus: 'theological_review' })),
     ).toBe(false);
+  });
+});
+
+describe('pessoas e história', () => {
+  it('são seis pessoas, cada uma com descrição, referência e fala', () => {
+    expect(noeStory.characters.map((person) => person.id)).toEqual([
+      'noe',
+      'esposa',
+      'sem',
+      'cam',
+      'jafe',
+      'esposas',
+    ]);
+    for (const person of noeStory.characters) {
+      expect(person.references.length).toBeGreaterThan(0);
+      expect(allLines()).toContainEqual(characterLine(person.id));
+      expect(characterLine(person.id)).toMatchObject({
+        id: `pessoa-${person.id}`,
+        text: person.say,
+      });
+    }
+    expect(allLines()).toContainEqual(storyLine);
+    expect(allLines()).toContainEqual(peopleLine);
+  });
+
+  it('o documento traz cada descrição e pede para conferir Sem e Jesus', () => {
+    const doc = reviewDocument();
+    for (const person of noeStory.characters) {
+      expect(doc).toContain(person.say);
+    }
+    expect(doc).toContain(storyLine.text);
+    expect(doc).toContain(peopleLine.text);
+    expect(doc).toContain('Confira a ligação de Sem com Jesus');
   });
 });
 
