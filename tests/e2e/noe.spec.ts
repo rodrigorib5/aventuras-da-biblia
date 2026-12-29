@@ -820,3 +820,111 @@ test.describe('jogar de novo', () => {
     expect(await storedProgress(page, id)).toBe('6');
   });
 });
+
+test.describe('o desenho que responde ao toque', () => {
+  /** A copa da árvore da esquerda, longe do círculo que se abre no tronco. */
+  async function crown(page: Page) {
+    const box = (await canvas(page).boundingBox())!;
+    const scale = box.width / 1024;
+    return page.screenshot({
+      clip: {
+        x: box.x + 15 * scale,
+        y: box.y + 415 * scale,
+        width: 110 * scale,
+        height: 90 * scale,
+      },
+    });
+  }
+
+  test('a árvore responde sem contar, sem tirar a mão e sem cortar a fala', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(() => {
+      const state = window as unknown as {
+        plays: number;
+        player?: HTMLMediaElement;
+      };
+      state.plays = 0;
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        state.plays += 1;
+        state.player = this;
+        return play.call(this);
+      };
+    });
+    const narration = () =>
+      page.evaluate(() => {
+        const { plays, player } = window as unknown as {
+          plays: number;
+          player?: HTMLMediaElement;
+        };
+        return { plays, src: player?.src, paused: player?.paused };
+      });
+    await openAllPhases(page);
+    await node(page, 2).click();
+    const hand = await handPosition(page);
+    await expect.poll(async () => (await narration()).paused).toBe(false);
+    const before = await narration();
+
+    await tapScene(page, 70, 590);
+    await expect(canvas(page)).toHaveAttribute('data-reply', 'arvore');
+    expect(await narration()).toEqual(before);
+    expect(await handPosition(page)).toEqual(hand);
+    await expect(page.getByText('0 de 3', { exact: true })).toBeVisible();
+  });
+
+  test('com "reduzir movimento", só um círculo parado, que some', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openAllPhases(page);
+    await node(page, 2).click();
+    await handPosition(page);
+    await page.waitForTimeout(500);
+    const whole = await canvas(page).screenshot();
+    const tree = await crown(page);
+
+    await expect(async () => {
+      await tapScene(page, 70, 590);
+      expect((await canvas(page).screenshot()).equals(whole)).toBe(false);
+    }).toPass({ timeout: 30_000 });
+    expect((await crown(page)).equals(tree)).toBe(true);
+    await expect(canvas(page)).toHaveAttribute('data-reply', 'arvore');
+    await expect
+      .poll(async () => (await canvas(page).screenshot()).equals(whole))
+      .toBe(true);
+  });
+
+  test('em "Deus viu a terra" e no dilúvio, fora dos alvos nada responde', async ({
+    page,
+  }) => {
+    await openAllPhases(page);
+    // A árvore, o céu e as casas; a chuva, a água e a arca.
+    for (const [phase, points] of [
+      [
+        1,
+        [
+          [70, 500],
+          [500, 120],
+          [770, 600],
+        ],
+      ],
+      [
+        4,
+        [
+          [200, 150],
+          [300, 700],
+          [512, 600],
+        ],
+      ],
+    ] as const) {
+      await node(page, phase).click();
+      await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+      for (const [x, y] of points) await tapScene(page, x, y);
+      await page.waitForTimeout(300);
+      await expect(canvas(page)).not.toHaveAttribute('data-reply', /./);
+      await page.getByRole('button', { name: 'Mapa' }).click();
+    }
+  });
+});

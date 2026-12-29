@@ -98,7 +98,9 @@ describe('episódio de Moisés', () => {
       'luz-2',
       'luz-3',
     ]);
+    expect(pascoa.activity!.order).toBe('sequencia');
     expect(pascoa.activity!.hotspots.map((spot) => spot.id)).toEqual([
+      'pascoa-porta',
       'pascoa-pao',
       'pascoa-sandalias',
       'pascoa-cajado',
@@ -113,7 +115,9 @@ describe('episódio de Moisés', () => {
   });
 
   it('a Páscoa aponta para Cristo', () => {
-    expect(moisesStory.scenes[4].activity!.done).toContain('Jesus');
+    const { hotspots, done } = moisesStory.scenes[4].activity!;
+    expect(hotspots[0].say).toContain('sangue do cordeiro');
+    expect(done).toContain('Jesus');
     expect(moisesStory.parentNotes.join(' ')).toContain('1 Coríntios 5.7');
   });
 

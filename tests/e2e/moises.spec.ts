@@ -258,14 +258,7 @@ test('no arbusto, os toques seguem a ordem, e a música toca', async ({
 test('"Ajudar" segue a mesma ordem', async ({ page }) => {
   await openAfter(page, 1);
   await node(page, 2).click();
-  for (const spot of sarca.activity!.hotspots) {
-    await expect(async () => {
-      if (!(await page.getByText(spot.say).isVisible())) {
-        await button(page, 'Ajudar').click({ timeout: 1_000 });
-      }
-      await expect(page.getByText(spot.say)).toBeVisible({ timeout: 500 });
-    }).toPass({ timeout: 30_000 });
-  }
+  for (const spot of sarca.activity!.hotspots) await helpUntil(page, spot.say);
 });
 
 test('a montagem registra a atividade e dá o presente uma vez só', async ({
@@ -480,34 +473,54 @@ const UNTOUCHABLE = [
   [290, 480],
 ] as const;
 
-/** Há amarelo de luz na janela da casa? O canvas muda de tamanho com o texto. */
-async function isLit(page: Page, [x, y]: readonly [number, number]) {
+const PAINT = {
+  /** A luz numa janela. */
+  yellow: [230, 256, 190, 256, 0, 110],
+  /** Os traços escuros no batente. */
+  mark: [70, 110, 15, 45, 10, 40],
+} as const;
+
+/** A parte de um pedaço do desenho (em unidades da cena) pintada com a cor. */
+async function painted(
+  page: Page,
+  color: keyof typeof PAINT,
+  [x, y, w, h]: readonly number[],
+): Promise<number> {
   const box = (await canvas(page).boundingBox())!;
+  // O canvas muda de tamanho conforme o texto ao lado.
   const scale = box.width / 1024;
   const shot = await page.screenshot({
     clip: {
-      x: box.x + (x - 57) * scale,
-      y: box.y + (y - 17) * scale,
-      width: 60 * scale,
-      height: 60 * scale,
+      x: box.x + x * scale,
+      y: box.y + y * scale,
+      width: w * scale,
+      height: h * scale,
     },
   });
-  return page.evaluate(async (data) => {
-    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
-    const image = await createImageBitmap(new Blob([bytes]));
-    const context = new OffscreenCanvas(image.width, image.height).getContext(
-      '2d',
-    )!;
-    context.drawImage(image, 0, 0);
-    const pixels = context.getImageData(0, 0, image.width, image.height).data;
-    let yellow = 0;
-    for (let i = 0; i < pixels.length; i += 4) {
-      const [r, g, b] = pixels.slice(i, i + 3);
-      if (r > 230 && g > 190 && b < 110) yellow += 1;
-    }
-    return yellow > (image.width * image.height) / 20;
-  }, shot.toString('base64'));
+  return page.evaluate(
+    async ([data, [r0, r1, g0, g1, b0, b1]]) => {
+      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([bytes]));
+      const context = new OffscreenCanvas(image.width, image.height).getContext(
+        '2d',
+      )!;
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, image.width, image.height).data;
+      let found = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const [r, g, b] = pixels.slice(i, i + 3);
+        if (r >= r0 && r <= r1 && g >= g0 && g <= g1 && b >= b0 && b <= b1)
+          found += 1;
+      }
+      return found / (image.width * image.height);
+    },
+    [shot.toString('base64'), PAINT[color]] as const,
+  );
 }
+
+/** Há amarelo de luz na janela da casa? */
+const isLit = async (page: Page, [x, y]: readonly [number, number]) =>
+  (await painted(page, 'yellow', [x - 57, y - 17, 60, 60])) > 0.05;
 
 test('nas pragas, só se acende a luz nas casas do povo de Israel', async ({
   page,
@@ -555,7 +568,38 @@ test('nas pragas, só se acende a luz nas casas do povo de Israel', async ({
   await expectSoberCard(page, 3);
 });
 
-test('na Páscoa, os três em qualquer ordem, e o fim só com os três', async ({
+const DOOR = [892, 360] as const;
+/** Um lado do batente, onde ficam as marcas. */
+const FRAME = [792, 250, 36, 190];
+const TABLE = [
+  [650, 495],
+  [640, 695],
+  [480, 420],
+] as const;
+
+/** Toca no ponto até a fala aparecer: o alvo pode ainda não estar à vista. */
+async function tapUntil(
+  page: Page,
+  [x, y]: readonly [number, number],
+  say: string,
+): Promise<void> {
+  await expect(async () => {
+    if (!(await page.getByText(say).isVisible())) await tapScene(page, x, y);
+    await expect(page.getByText(say)).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 30_000 });
+}
+
+/** O mesmo pelo botão "Ajudar". */
+async function helpUntil(page: Page, say: string): Promise<void> {
+  await expect(async () => {
+    if (!(await page.getByText(say).isVisible())) {
+      await button(page, 'Ajudar').click({ timeout: 1_000 });
+    }
+    await expect(page.getByText(say)).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 30_000 });
+}
+
+test('na Páscoa, primeiro a porta, depois cada coisa na sua vez', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -564,30 +608,126 @@ test('na Páscoa, os três em qualquer ordem, e o fim só com os três', async (
   await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
   await expect(main(page)).toHaveAttribute('data-music', 'off');
 
-  const [bread, sandals, staff] = pascoa.activity!.hotspots;
+  const [door, ...things] = pascoa.activity!.hotspots;
   const done = page.getByText(pascoa.activity!.done);
-  // Ao contrário da ordem em que o texto os cita.
-  for (const [i, [spot, x, y]] of (
-    [
-      [staff, 480, 420],
-      [sandals, 640, 695],
-      [bread, 650, 495],
-    ] as const
-  ).entries()) {
+  const count = (n: number) => page.getByText(`${n} de 4`, { exact: true });
+  expect(await painted(page, 'mark', FRAME)).toBe(0);
+  // Antes da porta, o que está na sala não responde.
+  for (const [x, y] of TABLE) await tapScene(page, x, y);
+  await page.waitForTimeout(500);
+  await expect(count(0)).toBeVisible();
+
+  await tapHand(page);
+  await expect(page.getByText(door.say)).toBeVisible();
+  await expect
+    .poll(() => painted(page, 'mark', FRAME), { timeout: 30_000 })
+    .toBeGreaterThan(0.05);
+
+  for (const [i, spot] of things.entries()) {
     await expect(done).toHaveCount(0);
     await expect(finishButton(page)).toHaveAttribute('aria-disabled', 'true');
-    await tapScene(page, x, y);
-    await expect(page.getByText(spot.say)).toBeVisible();
-    if (i < 2)
-      await expect(
-        page.getByText(`${i + 1} de 3`, { exact: true }),
-      ).toBeVisible();
+    // O de depois ainda não responde.
+    const later = TABLE[i + 1];
+    if (later) {
+      await tapScene(page, later[0], later[1]);
+      await page.waitForTimeout(300);
+      await expect(count(i + 1)).toBeVisible();
+    }
+    await tapUntil(page, TABLE[i], spot.say);
   }
   await expect(done).toBeVisible();
+
+  // Contado o fim, o desenho fica como está.
+  await page.waitForTimeout(2_000);
+  const after = await canvas(page).screenshot();
+  for (const [x, y] of [DOOR, ...TABLE]) await tapScene(page, x, y);
+  await page.waitForTimeout(1_000);
+  expect((await canvas(page).screenshot()).equals(after)).toBe(true);
+
   await expect(main(page)).toHaveAttribute('data-music', 'off');
+  await expect(confetti(page)).toHaveCount(0);
   await finishButton(page).click();
   await answerSoberly(page, 4);
   await expectSoberCard(page, 4);
+});
+
+/** A margem, as plantas do outro lado, o cesto no rio e a mãe. */
+const BASKET = [
+  [330, 670],
+  [850, 370],
+  [420, 555],
+  [150, 620],
+] as const;
+
+test('o cesto é acompanhado por quatro lugares do desenho', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await openAfter(page, 0);
+  await node(page, 1).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  const spots = bebe.activity!.hotspots;
+  for (const [i, spot] of spots.entries()) {
+    await tapUntil(page, BASKET[i], spot.say);
+    if (i === spots.length - 1) break;
+    // O próximo alvo já está à vista, e o lugar anterior não vale mais.
+    await page.waitForTimeout(2_000);
+    await tapScene(page, BASKET[i][0], BASKET[i][1]);
+    await page.waitForTimeout(500);
+    await expect(
+      page.getByText(`${i + 1} de 4`, { exact: true }),
+    ).toBeVisible();
+  }
+  await expect(page.getByText(bebe.activity!.done)).toBeVisible();
+});
+
+test('nas partes sérias o desenho não responde fora dos alvos', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await openAfter(page, 4);
+  for (const [phase, points] of [
+    // O sol, o céu e o rio.
+    [
+      1,
+      [
+        [930, 90],
+        [500, 150],
+        [600, 640],
+      ],
+    ],
+    [
+      4,
+      [
+        [400, 150],
+        [500, 640],
+      ],
+    ],
+    // A lamparina, a janela e o chão.
+    [
+      5,
+      [
+        [470, 190],
+        [200, 190],
+        [400, 740],
+      ],
+    ],
+  ] as const) {
+    await node(page, phase).click();
+    await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+    for (const [x, y] of points) await tapScene(page, x, y);
+    await page.waitForTimeout(300);
+    await expect(canvas(page)).not.toHaveAttribute('data-reply', /./);
+    await button(page, 'Mapa').click();
+  }
+
+  // Na fase alegre, a pedra e o céu respondem.
+  await node(page, 2).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await tapScene(page, 960, 720);
+  await expect(canvas(page)).toHaveAttribute('data-reply', 'pedra');
+  await tapScene(page, 500, 120);
+  await expect(canvas(page)).toHaveAttribute('data-reply', 'toque');
 });
 
 test('nenhuma tela do app cita nem oferece Moisés', async ({ page }) => {
@@ -704,12 +844,7 @@ for (const [width, height] of [
     await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
     await fits(page, 'cena');
     for (const [i, spot] of bebe.activity!.hotspots.entries()) {
-      await expect(async () => {
-        if (!(await page.getByText(spot.say).isVisible())) {
-          await button(page, 'Ajudar').click();
-        }
-        await expect(page.getByText(spot.say)).toBeVisible({ timeout: 500 });
-      }).toPass({ timeout: 30_000 });
+      await helpUntil(page, spot.say);
       await fits(page, `cena, toque ${i + 1}`);
     }
     await page.getByRole('button', { name: 'Concluir fase' }).click();
@@ -737,12 +872,7 @@ for (const [width, height] of [
     await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
     await fits(page, 'cena do arbusto');
     for (const [i, spot] of sarca.activity!.hotspots.entries()) {
-      await expect(async () => {
-        if (!(await page.getByText(spot.say).isVisible())) {
-          await button(page, 'Ajudar').click({ timeout: 1_000 });
-        }
-        await expect(page.getByText(spot.say)).toBeVisible({ timeout: 500 });
-      }).toPass({ timeout: 30_000 });
+      await helpUntil(page, spot.say);
       await fits(page, `cena do arbusto, toque ${i + 1}`);
     }
     await page.getByRole('button', { name: 'Concluir fase' }).click();
@@ -809,8 +939,7 @@ for (const [width, height] of [
     await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
     await fits(page, 'Páscoa, abertura');
     for (const [i, spot] of pascoa.activity!.hotspots.entries()) {
-      await button(page, 'Ajudar').click();
-      await expect(page.getByText(spot.say)).toBeVisible();
+      await helpUntil(page, spot.say);
       await fits(page, `Páscoa, toque ${i + 1}`);
     }
     await finishButton(page).click();
