@@ -4,6 +4,7 @@ import {
   parseProgress,
   restartNoeProgress,
   saveNoeProgress,
+  startNoe,
 } from '../../src/services/progressService.ts';
 
 describe('parseProgress', () => {
@@ -37,4 +38,13 @@ it('só recomeçar volta a zero, separado por perfil', async () => {
   await restartNoeProgress('carla');
   expect(await loadNoeProgress('carla')).toBe(0);
   expect(await loadNoeProgress('davi')).toBe(2);
+});
+
+it('sem armazenamento, registrar o início não falha nem muda a memória', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  await saveNoeProgress('eva', 3);
+  await expect(startNoe('eva')).resolves.toBeUndefined();
+  await expect(startNoe('fabio')).resolves.toBeUndefined();
+  expect(await loadNoeProgress('eva')).toBe(3);
+  expect(await loadNoeProgress('fabio')).toBe(0);
 });

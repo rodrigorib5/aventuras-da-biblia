@@ -5,8 +5,15 @@ import {
   passAdultGate,
   questionField,
 } from './adult';
+import { noeStory } from '../../src/content/noe';
 import { passQuiz } from './engine';
-import { createProfile, openProfiles } from './profiles';
+import {
+  createProfile,
+  openProfiles,
+  readRecord,
+  waitForStored,
+  writeRecord,
+} from './profiles';
 
 const node = (page: Page, n: number) =>
   page.getByRole('button', { name: new RegExp(`^Fase ${n}:`) });
@@ -252,5 +259,179 @@ test.describe('mapa da arca', () => {
     expect(box.y).toBeGreaterThanOrEqual(frame.y - 1);
     expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
     expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
+  });
+});
+
+/** O progresso gravado de um perfil, pelo apelido. */
+async function storedProgress(page: Page, id: string) {
+  return (await readRecord(page, 'settings', `noeProgress:${id}`))?.value;
+}
+
+async function activeId(page: Page): Promise<string> {
+  return (await readRecord(page, 'settings', 'activeProfileId'))!
+    .value as string;
+}
+
+const heading = (page: Page, phase: number) =>
+  page.getByRole('heading', { name: noeStory.scenes[phase].title });
+
+test.describe('registro de início', () => {
+  async function twoProfiles(page: Page) {
+    await page.goto('./');
+    await createProfile(page, 'Bia', 'Peixe');
+    await waitForStored(page, 'Bia');
+    const bia = await activeId(page);
+    await openProfiles(page);
+    await page.getByRole('textbox', { name: 'Apelido' }).fill('Ana');
+    await page.getByRole('radio', { name: 'Leão' }).check();
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await waitForStored(page, 'Ana');
+    return { ana: await activeId(page), bia };
+  }
+
+  test('abrir uma fase registra o início só naquele perfil', async ({
+    page,
+  }) => {
+    const { ana, bia } = await twoProfiles(page);
+    await openNoe(page);
+    await expect(node(page, 1)).toBeVisible();
+    // Só o mapa aberto: nada é registrado.
+    await page.waitForTimeout(500);
+    expect(await storedProgress(page, ana)).toBeUndefined();
+
+    await node(page, 1).click();
+    await expect(heading(page, 0)).toBeVisible();
+    await expect.poll(() => storedProgress(page, ana)).toBe('0');
+    expect(await storedProgress(page, bia)).toBeUndefined();
+  });
+
+  test('abrir uma fase não diminui o que já estava gravado', async ({
+    page,
+  }) => {
+    const { ana } = await twoProfiles(page);
+    await writeRecord(page, 'settings', {
+      key: `noeProgress:${ana}`,
+      value: '3',
+    });
+    await page.reload();
+    await openNoe(page);
+    await node(page, 1).click();
+    await expect(heading(page, 0)).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await storedProgress(page, ana)).toBe('3');
+  });
+
+  test('voltar ao mapa no meio da fase 2 mantém a fase 1', async ({ page }) => {
+    const { ana } = await twoProfiles(page);
+    await openNoe(page);
+    await node(page, 1).click();
+    await page.getByRole('button', { name: 'Concluir fase' }).click();
+    await passQuiz(page, 0);
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await node(page, 2).click();
+    await page.getByRole('button', { name: 'Ajudar' }).click();
+    await page.getByRole('button', { name: 'Mapa' }).click();
+    await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
+    await expect(node(page, 2)).toHaveAccessibleName(/aberta/);
+
+    await page.reload();
+    await openNoe(page);
+    await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
+    await expect(node(page, 2)).toHaveAccessibleName(/aberta/);
+    expect(await storedProgress(page, ana)).toBe('1');
+  });
+});
+
+// page.route não vê o que o Service Worker atende: aqui ele fica bloqueado.
+test.describe('com o desenho quebrado', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  /** O texto narrado aparece no cartão da cena. */
+  const told = (page: Page, text: string) =>
+    expect(page.locator('.noe-panel')).toContainText(text);
+
+  /** Faz a fase pelos botões, conferindo o texto de cada passo. */
+  async function playByButtons(page: Page, phase: number) {
+    const scene = noeStory.scenes[phase];
+    await node(page, phase + 1).click();
+    await expect(page.getByRole('alert')).toContainText(
+      'Não foi possível abrir o desenho.',
+    );
+    await expect(
+      page.getByRole('button', { name: 'Recarregar' }),
+    ).toBeVisible();
+    await told(page, scene.narratorText);
+    const finish = page.getByRole('button', { name: 'Concluir fase' });
+
+    if (scene.activity) {
+      await told(page, scene.activity.instruction);
+      for (const spot of scene.activity.hotspots) {
+        await page.getByRole('button', { name: 'Ajudar' }).click();
+        await told(page, spot.say);
+      }
+      await told(page, scene.activity.done);
+      await expect(page.getByRole('button', { name: 'Ajudar' })).toHaveCount(0);
+    }
+    if (scene.map) {
+      const fetch = page.getByRole('button', { name: 'Buscar a família' });
+      for (const member of scene.map.family) {
+        await fetch.click();
+        await told(page, member.say);
+      }
+      await told(page, scene.map.animalsText);
+      await expect(finish).toHaveCount(0);
+      for (const call of scene.map.calls) {
+        await page.getByRole('button', { name: call.label }).click();
+        await told(page, call.noah.text);
+        await told(page, call.say);
+      }
+      await told(page, scene.map.door);
+    }
+
+    await finish.click();
+    await passQuiz(page, phase);
+    await page.getByRole('button', { name: 'Continuar' }).click();
+  }
+
+  test('sem o Phaser, as seis fases se concluem pelos botões', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.route('**/phaser-*.js', (route) => route.abort());
+    await page.goto('./');
+    await createProfile(page, 'Ana', 'Leão');
+    await waitForStored(page, 'Ana');
+    const ana = await activeId(page);
+    await openNoe(page);
+    for (const phase of noeStory.scenes.keys()) {
+      await playByButtons(page, phase);
+    }
+    await expect.poll(() => storedProgress(page, ana)).toBe('6');
+    await expect(node(page, 6)).toHaveAccessibleName(/concluída/);
+  });
+
+  test('com a cena falhando em create, a fase 2 se conclui', async ({
+    page,
+  }) => {
+    let replaced = false;
+    await page.route('**/assets/noe-*.js', async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      const broken = body.replace(
+        'create(){',
+        "create(){throw new Error('falha de teste');",
+      );
+      replaced = broken !== body;
+      await route.fulfill({ response, body: broken });
+    });
+    await page.goto('./');
+    await openNoe(page);
+    await node(page, 1).click();
+    await page.getByRole('button', { name: 'Concluir fase' }).click();
+    await passQuiz(page, 0);
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await playByButtons(page, 1);
+    await expect(node(page, 3)).toHaveAccessibleName(/aberta/);
+    expect(replaced).toBe(true);
   });
 });
