@@ -71,7 +71,10 @@ for (const [width, height] of SIZES) {
     await expectLayout(page, 'mapa');
 
     await phase1(page).click();
-    await expect(button(page, 'Pausar')).toBeVisible({ timeout: 10_000 });
+    // O mapa também tem um "Pausar" enquanto fala o nome da fase.
+    await expect(button(page, 'Mapa')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('.noe-stage[data-state="ready"]')).toBeVisible();
+    await expect(button(page, 'Ouvir de novo')).toBeVisible();
     await expectLayout(page, 'cena tocando');
     await button(page, 'Pausar').click();
     await expect(button(page, 'Tocar')).toBeVisible();
