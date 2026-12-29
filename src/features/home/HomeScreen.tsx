@@ -9,7 +9,7 @@ import { TitleArt, TitleSky } from './TitleArt';
 import { askToInstall, useInstallStore } from '../../stores/installStore';
 import { useProfileStore } from '../../stores/profileStore';
 import { OfflineStatusLine } from '../offline/OfflineStatusLine';
-import { AVATARS } from '../profiles/avatars';
+import { avatarOf } from '../profiles/avatars';
 import { StorageWarning } from '../profiles/StorageWarning';
 
 interface HomeScreenProps {
@@ -39,8 +39,8 @@ export function HomeScreen({ onPlay, onProfiles, onParents }: HomeScreenProps) {
           >
             <img
               className="avatar"
-              src={AVATARS[active.avatar].src}
-              alt={AVATARS[active.avatar].name}
+              src={avatarOf(active.avatar).src}
+              alt={avatarOf(active.avatar).name}
             />
             <span className="nickname">{active.nickname}</span>
             {/* O botão cobre a ficha inteira (CSS). */}

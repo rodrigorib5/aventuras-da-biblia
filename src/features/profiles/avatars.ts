@@ -1,4 +1,4 @@
-import type { AvatarId } from '../../services/profileService';
+import { AVATAR_IDS, type AvatarId } from '../../services/profileService';
 import dove from './avatars/dove.svg';
 import elephant from './avatars/elephant.svg';
 import fish from './avatars/fish.svg';
@@ -15,3 +15,12 @@ export const AVATARS: Record<AvatarId, { src: string; name: string }> = {
   fish: { src: fish, name: 'Peixe' },
   turtle: { src: turtle, name: 'Tartaruga' },
 };
+
+/**
+ * O perfil guardado pode vir de outra versão, com um avatar que esta não tem.
+ * Só a exibição muda: o dado fica como está.
+ */
+export function avatarOf(id: string): { src: string; name: string } {
+  const known = (AVATAR_IDS as readonly string[]).includes(id);
+  return AVATARS[known ? (id as AvatarId) : 'sheep'];
+}

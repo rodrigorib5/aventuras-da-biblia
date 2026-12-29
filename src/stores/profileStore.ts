@@ -6,6 +6,7 @@ import {
   type AvatarId,
   type Profile,
 } from '../services/profileService';
+import { STORAGE_TIMEOUT } from '../services/storageTimeout';
 
 interface ProfileState {
   storage: 'loading' | 'available' | 'unavailable';
@@ -19,20 +20,30 @@ export const useProfileStore = create<ProfileState>(() => ({
   activeProfileId: null,
 }));
 
+// Uma falha de verdade, diferente da demora: o aviso não sai mais.
+let failed = false;
+
 // Qualquer falha, inclusive do import() do banco. O app segue com o que está em
 // memória, e a tela avisa que nada será salvo.
 function unavailable(error: unknown): void {
+  failed = true;
   console.error(error);
   useProfileStore.setState({ storage: 'unavailable' });
 }
 
 export async function initProfiles(): Promise<void> {
+  // Sem resposta no prazo, avisa e libera as telas. A leitura continua: um
+  // aparelho lento não pode parecer que perdeu os perfis.
+  const late = setTimeout(
+    () => useProfileStore.setState({ storage: 'unavailable' }),
+    STORAGE_TIMEOUT,
+  );
   try {
     const loaded = await loadProfiles();
     // O que foi criado ou escolhido durante a leitura continua valendo.
     useProfileStore.setState((state) => ({
       // Uma gravação pode ter falhado enquanto a leitura não terminava.
-      storage: state.storage === 'unavailable' ? 'unavailable' : 'available',
+      storage: failed ? 'unavailable' : 'available',
       profiles: [
         ...loaded.profiles,
         ...state.profiles.filter(
@@ -43,6 +54,8 @@ export async function initProfiles(): Promise<void> {
     }));
   } catch (error) {
     unavailable(error);
+  } finally {
+    clearTimeout(late);
   }
 }
 

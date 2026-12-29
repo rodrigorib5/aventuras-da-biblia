@@ -15,6 +15,7 @@ import { LevelMap } from './LevelMap';
 import type { GameCommand } from '../../game/gameEvents';
 import {
   loadNoeProgress,
+  restartNoeProgress,
   saveNoeProgress,
 } from '../../services/progressService';
 import { useProfileStore } from '../../stores/profileStore';
@@ -107,7 +108,8 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
           }}
           onRestart={() => {
             setFinished(undefined);
-            save(0);
+            setCompleted(0);
+            void restartNoeProgress(profileId);
           }}
         />
       )}

@@ -12,7 +12,7 @@ import {
   chooseProfile,
   useProfileStore,
 } from '../../stores/profileStore';
-import { AVATARS } from './avatars';
+import { AVATARS, avatarOf } from './avatars';
 import { StorageWarning } from './StorageWarning';
 
 /** Escolher ou criar perfil. Editar e remover ficam para a Phase 3. */
@@ -68,7 +68,7 @@ export function ProfilesScreen({ onDone }: { onDone: () => void }) {
                 >
                   <img
                     className="avatar"
-                    src={AVATARS[profile.avatar].src}
+                    src={avatarOf(profile.avatar).src}
                     alt=""
                   />
                   <span>{profile.nickname}</span>
