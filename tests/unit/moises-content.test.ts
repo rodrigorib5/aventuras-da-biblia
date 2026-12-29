@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { reviewDocument, textCode } from '../../scripts/review-doc';
 import type { Scene } from '../../src/content/episode';
 import { episodes } from '../../src/content/episodes';
 import {
@@ -11,7 +13,9 @@ import {
   gatherOf,
 } from '../../src/content/moises';
 import { quiz, quizLines } from '../../src/content/moises-quiz';
-import { isApproved } from '../../src/content/noe-review';
+import { collectionLine, cueLine, levelMap } from '../../src/content/noe';
+import { almostLine, showLine } from '../../src/content/noe-quiz';
+import { isApproved, type Review } from '../../src/content/noe-review';
 import { moisesReview } from '../../src/content/moises-review';
 import { storyProblems } from '../../src/content/storySchema';
 import { PHASES } from '../../src/services/progressService';
@@ -22,8 +26,9 @@ const PANEL = 334;
 const lines = () => [...allLines(), ...quizLines()];
 
 describe('episódio de Moisés', () => {
+  // Vale também depois de aprovado, com o código do texto que a pessoa leu.
   it('tem todos os campos do §4.4', () => {
-    expect(storyProblems(moisesStory, '')).toEqual([]);
+    expect(storyProblems(moisesStory, textCode(episodes.moises))).toEqual([]);
   });
 
   it('está em rascunho enquanto não houver revisor', () => {
@@ -206,5 +211,139 @@ describe('episódio de Moisés', () => {
         `presente-fase-${gift.phase}`,
       );
     }
+  });
+});
+
+describe('documento do revisor de Moisés', () => {
+  const episode = episodes.moises;
+  const doc = reviewDocument(episode);
+
+  it('está em dia (rode npm run review-doc)', () => {
+    expect(readFileSync('docs/revisao-moises.md', 'utf8')).toBe(doc);
+  });
+
+  it('traz cada texto, cada referência e o código', () => {
+    const common = [
+      cueLine,
+      almostLine,
+      showLine,
+      collectionLine,
+      levelMap.instruction,
+      levelMap.locked,
+      levelMap.giftLocked,
+    ];
+    // A fala do círculo branco só toca nas fases sem atividade escrita, de Noé.
+    const heard = lines().filter((line) => line.id !== 'toque-desenho');
+    for (const { text } of [...heard, ...common]) {
+      expect(doc).toContain(text);
+    }
+    const written = [
+      ...moisesStory.biblicalReferences,
+      ...moisesStory.scenes.map((scene) => scene.reference),
+      ...moisesStory.scenes.map((scene) => scene.picture),
+      ...moisesStory.characters.flatMap((person) => person.references),
+      ...quiz.map((question) => question.reference),
+      ...moisesStory.talk.flatMap((entry) => [entry.question, entry.reference]),
+      ...moisesStory.parentNotes,
+      ...moisesStory.sensitivityNotes,
+      ...moisesStory.scenes.flatMap(
+        (scene) => gatherOf(scene)?.calls.map((call) => call.label) ?? [],
+      ),
+      textCode(episode),
+    ];
+    for (const text of written) expect(doc).toContain(text);
+  });
+
+  it.each(quiz)('$id: a resposta certa vem marcada', (question) => {
+    const says = question.answer.map(
+      (id) => question.options.find((option) => option.id === id)!.say,
+    );
+    const answer = /Resposta certa[^:]*:\*\* (.*)/.exec(
+      doc.slice(doc.indexOf(`Pergunta: ${question.prompt}`)),
+    )![1];
+    expect(answer).toBe(says.join(' → '));
+  });
+
+  it('pede as decisões que são do revisor, sem nada de Noé', () => {
+    const points = doc.slice(doc.indexOf('Pontos para o revisor decidir'));
+    for (const text of [
+      'Êxodo 2.4',
+      'Números 26.59',
+      '1 Coríntios 5.7',
+      'fases 1, 4, 5 e 7',
+      'Êxodo 10.23',
+      '12.7, 22–23',
+      '14.22',
+      'doenças',
+      'Êxodo 9.1–12',
+    ]) {
+      expect(points).toContain(text);
+    }
+    expect(doc).toContain('src/content/moises-review.ts');
+    expect(doc).toContain('#moises');
+    expect(doc).not.toMatch(
+      /noe-review|Buscar a família|Sem com Jesus|seis fases|para o Noé|arca/,
+    );
+  });
+
+  it('o código muda com texto, referência ou resposta, e não com o registro', () => {
+    const before = textCode(episode);
+    const changes: [() => void, () => void][] = [];
+    const scene = moisesStory.scenes[6];
+    const { narratorText, reference } = scene;
+    changes.push([
+      () => (scene.narratorText = `${narratorText} Outra frase.`),
+      () => (scene.narratorText = narratorText),
+    ]);
+    changes.push([
+      () => (scene.reference = 'Êxodo 14.1'),
+      () => (scene.reference = reference),
+    ]);
+    const { answer } = quiz[0];
+    changes.push([
+      () => (quiz[0].answer = [quiz[0].options.at(-1)!.id, 'outra']),
+      () => (quiz[0].answer = answer),
+    ]);
+    const { sober } = celebrations[6];
+    changes.push([
+      () => (celebrations[6].sober = !sober),
+      () => (celebrations[6].sober = sober),
+    ]);
+    for (const [change, undo] of changes) {
+      change();
+      expect(textCode(episode)).not.toBe(before);
+      undo();
+      expect(textCode(episode)).toBe(before);
+    }
+
+    const reviewer = moisesReview.reviewer;
+    moisesReview.reviewer = 'Outra pessoa';
+    expect(textCode(episode)).toBe(before);
+    expect(reviewDocument(episode)).toBe(doc);
+    moisesReview.reviewer = reviewer;
+  });
+
+  // Uma aprovação de mentira, só para testar as regras.
+  it.each([
+    ['reviewer', ''],
+    ['approvedAt', new Date(Date.now() + 2 * 86_400_000).toISOString()],
+    ['approvedAt', '2999-01-01'],
+    ['textCode', textCode(episodes.noe)],
+  ])('aprovação com %s = "%s" é recusada', (field, value) => {
+    const review: Review = {
+      editorialStatus: 'approved',
+      reviewer: 'Pessoa de Teste',
+      approvedAt: '2026-01-15',
+      textCode: textCode(episode),
+    };
+    const problems = (change: object) =>
+      storyProblems(
+        { ...moisesStory, review: { ...review, ...change } },
+        textCode(episode),
+      );
+    expect(problems({})).toEqual([]);
+    expect(problems({ [field]: value }).join('\n')).toContain(
+      `review.${field}`,
+    );
   });
 });

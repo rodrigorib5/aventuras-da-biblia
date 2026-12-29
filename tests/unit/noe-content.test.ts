@@ -27,12 +27,12 @@ const approval = (change: Partial<Review> = {}): Review => ({
   editorialStatus: 'approved',
   reviewer: 'Pessoa de Teste',
   approvedAt: '2026-01-15',
-  textCode: textCode(),
+  textCode: textCode(episodes.noe),
   ...change,
 });
 
 const problemsOf = (change: object) =>
-  storyProblems({ ...noeStory, ...change }, textCode());
+  storyProblems({ ...noeStory, ...change }, textCode(episodes.noe));
 
 const FIELDS = [
   'id',
@@ -53,7 +53,7 @@ const FIELDS = [
 
 describe('campos do §4.4', () => {
   it('o episódio atual não tem problema', () => {
-    expect(storyProblems(noeStory, textCode())).toEqual([]);
+    expect(storyProblems(noeStory, textCode(episodes.noe))).toEqual([]);
   });
 
   it.each(FIELDS)('sem %s, ou com ele vazio, reprova', (field) => {
@@ -63,7 +63,9 @@ describe('campos do §4.4', () => {
     const empty =
       typeof value === 'string' ? ' ' : Array.isArray(value) ? [] : {};
     for (const story of [without, { ...noeStory, [field]: empty }]) {
-      expect(storyProblems(story, textCode()).join('\n')).toContain(field);
+      expect(storyProblems(story, textCode(episodes.noe)).join('\n')).toContain(
+        field,
+      );
     }
   });
 
@@ -193,7 +195,7 @@ describe('pessoas e história', () => {
   });
 
   it('o documento traz cada descrição e pede para conferir Sem e Jesus', () => {
-    const doc = reviewDocument();
+    const doc = reviewDocument(episodes.noe);
     for (const person of noeStory.characters) {
       expect(doc).toContain(person.say);
     }
@@ -212,7 +214,7 @@ describe('memória', () => {
       type: 'memory',
       reference: 'Gênesis 8.15–19',
     });
-    expect(storyProblems(noeStory, textCode())).toEqual([]);
+    expect(storyProblems(noeStory, textCode(episodes.noe))).toEqual([]);
     for (const text of ['Leão', 'Elefante', 'Girafa', 'Ovelha', 'Pomba']) {
       expect(allLines().map((line) => line.text)).toContain(text);
     }
@@ -240,7 +242,7 @@ describe('presente fechado', () => {
 });
 
 describe('documento de revisão', () => {
-  const doc = reviewDocument();
+  const doc = reviewDocument(episodes.noe);
 
   it('está em dia (rode npm run review-doc)', () => {
     expect(readFileSync('docs/revisao-noe.md', 'utf8')).toBe(doc);
@@ -262,7 +264,7 @@ describe('documento de revisão', () => {
     for (const { question } of noeStory.talk) {
       expect(doc).toContain(question);
     }
-    expect(doc).toContain(textCode());
+    expect(doc).toContain(textCode(episodes.noe));
   });
 
   it.each(quiz)('$id: a resposta certa vem marcada', (question) => {
@@ -276,16 +278,16 @@ describe('documento de revisão', () => {
   });
 
   it('o código muda com o texto e não com o registro', () => {
-    const before = textCode();
+    const before = textCode(episodes.noe);
     const text = noeStory.scenes[0].narratorText;
     noeStory.scenes[0].narratorText = `${text} Outra frase.`;
-    expect(textCode()).not.toBe(before);
+    expect(textCode(episodes.noe)).not.toBe(before);
     noeStory.scenes[0].narratorText = text;
 
     const reviewer = noeReview.reviewer;
     noeReview.reviewer = 'Outra pessoa';
-    expect(textCode()).toBe(before);
-    expect(reviewDocument()).toBe(doc);
+    expect(textCode(episodes.noe)).toBe(before);
+    expect(reviewDocument(episodes.noe)).toBe(doc);
     noeReview.reviewer = reviewer;
   });
 });
@@ -308,6 +310,6 @@ describe('a criança sempre faz alguma coisa', () => {
 
   // Toques sem fala e desenhos não mudam o texto que o revisor leu.
   it('o código do texto de Noé continua o mesmo', () => {
-    expect(textCode()).toBe('97ce7a025144');
+    expect(textCode(episodes.noe)).toBe('97ce7a025144');
   });
 });
