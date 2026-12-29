@@ -1,61 +1,169 @@
 /**
- * O documento para o revisor bíblico-teológico, montado dos próprios dados do
- * app. Não lê o registro da revisão: aprovar não muda o documento, e quem
- * aprova pelo site do GitHub não precisa gerar nada de novo.
+ * O documento para o revisor bíblico-teológico de cada história, montado dos
+ * próprios dados do app. Não lê o registro da revisão: aprovar não muda o
+ * documento, e quem aprova pelo site do GitHub não precisa gerar nada de novo.
  */
 import { createHash } from 'node:crypto';
-import {
-  allLines,
-  animalsLines,
-  callLines,
-  cardNames,
-  celebrationLine,
-  celebrations,
-  closedGiftLine,
-  collectionLine,
-  cueLine,
-  doorLine,
-  gameDone,
-  gameIntro,
-  gameRight,
-  gifts,
-  introLines,
-  levelMap,
-  memberLine,
-  noeStory,
-  peopleLine,
-  phaseLine,
-  storyLine,
-  tapLines,
-  type NarrationLine,
-  type NoeScene,
-} from '../src/content/noe.ts';
-import {
-  almostLine,
-  questionsOf,
-  quiz,
-  quizLines,
-  showLine,
-  type QuizQuestion,
-} from '../src/content/noe-quiz.ts';
+import type {
+  Episode,
+  Gift,
+  NarrationLine,
+  QuizQuestion,
+  Scene,
+  StoryId,
+} from '../src/content/episode.ts';
+import * as moises from '../src/content/moises.ts';
+import { quizLines as moisesQuizLines } from '../src/content/moises-quiz.ts';
+import * as noe from '../src/content/noe.ts';
+import { almostLine, quizLines, showLine } from '../src/content/noe-quiz.ts';
 
 const APP = 'https://rodrigorib5.github.io/aventuras-da-biblia/';
 const EDIT =
-  'https://github.com/rodrigorib5/aventuras-da-biblia/edit/main/src/content/noe-review.ts';
+  'https://github.com/rodrigorib5/aventuras-da-biblia/edit/main/src/content/';
+
+/**
+ * As palavras de cada história no documento. Fora as falas e `alsoInCode`, nada
+ * daqui entra no código do texto.
+ */
+interface Book {
+  /** O documento, em docs/. */
+  file: string;
+  review: string;
+  play: string;
+  /** Como o documento apresenta uma fala encenada. */
+  drama: string;
+  memory: string;
+  puzzle: string;
+  /** "Ao achar os pares" já vale para as duas; montar é de cada uma. */
+  build: string;
+  gather: { people: string; gathered: string; calls?: string; closing: string };
+  /** Depois das personagens. */
+  check: string[];
+  /** As falas das telas "Histórias", "Pessoas" e "Presentes". */
+  storyLine: NarrationLine;
+  peopleLine: NarrationLine;
+  closedGiftLine: (gift: Gift) => NarrationLine;
+  /** O que a fase faz além dos textos. */
+  notes: Record<string, string>;
+  decide: () => string[];
+  allLines: () => NarrationLine[];
+  quizLines: () => NarrationLine[];
+  /** O que o revisor lê e não está na história, nos desafios nem nas falas. */
+  alsoInCode: () => unknown[];
+}
+
+/** "1, 4, 5 e 7". */
+const list = (items: (number | string)[]) =>
+  `${items.slice(0, -1).join(', ')} e ${items.at(-1)}`;
+
+function moisesPoints(): string[] {
+  const { scenes, sensitivityNotes } = moises.moisesStory;
+  const sober = moises.celebrations.flatMap((card, i) =>
+    card.sober ? [i + 1] : [],
+  );
+  const passover = scenes.find((scene) => scene.id === 'pascoa')!;
+  const jesus = passover
+    .activity!.done.split(/(?<=[.!?]) /)
+    .find((sentence) => sentence.includes('Jesus'))!;
+  return [
+    '**Miriã e a irmã que olhou o cesto.** Êxodo 2.4 não diz o nome da irmã. A tela "Pessoas" diz que Miriã "deve ser" essa irmã (Números 26.59). Pode ficar assim?',
+    `**A frase da Páscoa sobre Jesus.** No fim da fase 5, a criança ouve: "${jesus}" (1 Coríntios 5.7). A frase está certa e cabe para esta idade?`,
+    `**O que ficou fora da narração.** ${sensitivityNotes.find((note) => note.startsWith('Ficaram fora'))!.replace('Ficaram fora da narração: a', 'A')} Falta algum trecho que não deveria faltar?`,
+    `**Partes sem música e sem festa: fases ${list(sober)}, inclusive o final.** Na última, a criança ouve que o exército morreu no mar; a alegria de concluir vem só no presente. A escolha é boa?`,
+    '**O que a criança faz nas partes sérias.** Ela acende a luz nas casas do povo de Israel (Êxodo 10.23), marca a porta (Êxodo 12.7, 22–23) e leva o povo pelo mar (Êxodo 14.22). Nenhum toque causa praga, morte ou a volta do mar. Essas brincadeiras são adequadas?',
+    '**A palavra "doenças".** Na fase 4, ela resume a peste nos animais e as feridas (Êxodo 9.1–12). Basta, ou é preciso dizer as duas?',
+  ];
+}
+
+const BOOKS: Record<StoryId, Book> = {
+  noe: {
+    file: 'revisao-noe.md',
+    review: 'noe-review.ts',
+    play: `Os desenhos e a voz só aparecem no app: <${APP}>. Vale a pena jogar as seis fases além de ler.`,
+    drama: 'fala criada para o Noé',
+    memory: 'Achar os pares de animais',
+    puzzle: 'Montar o desenho da arca',
+    build: 'montar a arca',
+    gather: {
+      people: 'Buscar a família',
+      gathered: 'Com a família reunida',
+      calls: 'Chamar os animais',
+      closing: 'Ao fechar a porta',
+    },
+    check: [
+      '**Confira a ligação de Sem com Jesus:** a descrição de Sem diz que Jesus nasceu da família dele (Lucas 3.23, 36).',
+    ],
+    storyLine: noe.storyLine,
+    peopleLine: noe.peopleLine,
+    closedGiftLine: noe.closedGiftLine,
+    notes: {},
+    decide: () => [],
+    allLines: noe.allLines,
+    quizLines,
+    // O código de Noé não muda: nada além do que já entrava.
+    alsoInCode: () => [],
+  },
+  moises: {
+    file: 'revisao-moises.md',
+    review: 'moises-review.ts',
+    play: `Os desenhos e a voz só aparecem no app, pelo endereço <${APP}#moises>: a história ainda não aparece nas telas. Vale a pena jogar as sete fases além de ler.`,
+    drama: 'fala criada para Moisés',
+    memory: 'Achar os pares do que o povo levou',
+    puzzle: 'Montar o desenho',
+    build: 'montar o desenho',
+    gather: {
+      people: 'Buscar as pessoas',
+      gathered: 'Com todos reunidos',
+      closing: 'Ao terminar',
+    },
+    check: [],
+    storyLine: moises.storyLine,
+    peopleLine: moises.peopleLine,
+    closedGiftLine: moises.closedGiftLine,
+    notes: {
+      saida:
+        'Depois dos animais, a criança toca no povo duas vezes, sem fala: primeiro atrás da coluna de nuvem, de dia; depois atrás da coluna de fogo, de noite. A coluna anda sozinha e não responde ao toque.',
+      mar: 'A fase inteira é sem música e sem confete, porque o fim fala do juízo; a alegria de concluir vem no presente. O exército, os carros e os cavalos não aparecem no desenho, e o mar volta sozinho, depois que o povo passou: nenhum toque faz o mar voltar.',
+    },
+    decide: moisesPoints,
+    allLines: moises.allLines,
+    quizLines: moisesQuizLines,
+    // Os cartões (com ou sem festa), os presentes e as falas comuns.
+    alsoInCode: () => [
+      moises.celebrations,
+      moises.gifts,
+      [noe.cueLine, noe.levelMap, noe.collectionLine, almostLine, showLine],
+    ],
+  },
+};
+
+export const reviewFile = (episode: Episode) => BOOKS[episode.id].file;
+
+const questions = (episode: Episode) =>
+  episode.story.scenes.flatMap((_, i) => episode.questionsOf(i));
 
 /** Muda com qualquer texto, referência ou resposta; o registro não entra. */
-export function textCode(): string {
+export function textCode(episode: Episode): string {
+  const book = BOOKS[episode.id];
   const content = JSON.stringify(
-    [noeStory, quiz, allLines(), quizLines()],
+    [
+      episode.story,
+      questions(episode),
+      book.allLines(),
+      book.quizLines(),
+      ...book.alsoInCode(),
+    ],
     (key, value: unknown) => (key === 'review' ? undefined : value),
   );
   return createHash('sha256').update(content).digest('hex').slice(0, 12);
 }
 
-const spoken = ({ kind, text }: NarrationLine) =>
-  kind === 'dramatization'
-    ? `**Encenação (fala criada para o Noé):** ${text}`
-    : `**Narração:** ${text}`;
+const spoken =
+  ({ drama }: Book) =>
+  ({ kind, text }: NarrationLine) =>
+    kind === 'dramatization'
+      ? `**Encenação (${drama}):** ${text}`
+      : `**Narração:** ${text}`;
 
 const bullets = (lines: string[]) => lines.map((line) => `- ${line}`);
 
@@ -75,8 +183,10 @@ function question(q: QuizQuestion): string[] {
   ];
 }
 
-function play(scene: NoeScene): string[] {
-  const { activity, map, game } = scene;
+function play(episode: Episode, scene: Scene): string[] {
+  const book = BOOKS[episode.id];
+  const { activity, game } = scene;
+  const gather = episode.gatherOf(scene);
   const out: string[] = [];
   if (activity) {
     const order =
@@ -88,9 +198,9 @@ function play(scene: NoeScene): string[] {
       '',
       ...bullets(
         activity.hotspots.flatMap((spot, i) =>
-          tapLines(scene, spot, false).map(
-            (line) => `Toque ${i + 1}: ${line.text}`,
-          ),
+          episode
+            .tapLines(scene, spot, false)
+            .map((line) => `Toque ${i + 1}: ${line.text}`),
         ),
       ),
       '',
@@ -98,88 +208,105 @@ function play(scene: NoeScene): string[] {
       '',
     );
   }
+  if (gather) {
+    const say = spoken(book);
+    out.push(
+      `**${book.gather.people}** (uma fala para cada pessoa):`,
+      '',
+      ...bullets(gather.people.map((person) => person.line.text)),
+      '',
+      `**${book.gather.gathered}:**`,
+      '',
+      ...gather.gathered.flatMap((line) => [say(line), '']),
+      `**${book.gather.calls ?? gather.callsLabel}** (um botão para cada um):`,
+      '',
+      ...bullets(
+        gather.calls.map(
+          (call) => `Botão ${call.label}. ${call.lines.map(say).join(' ')}`,
+        ),
+      ),
+      '',
+      ...(gather.follow
+        ? [`**Depois do último chamado:** ${gather.follow.text}`, '']
+        : []),
+      `**${book.gather.closing}:** ${gather.closing.text}`,
+      '',
+    );
+  }
   if (game) {
     const memory = game.type === 'memory';
     const title = memory
-      ? `**Achar os pares de animais** (depois da cena; seis cartas, três pares; referência ${game.reference}):`
-      : `**Montar o desenho da arca** (depois da cena; um toque no lugar de cada uma das seis peças; referência ${game.reference}):`;
+      ? `**${book.memory}** (depois da cena; seis cartas, três pares; referência ${game.reference}):`
+      : `**${book.puzzle}** (depois da cena; um toque no lugar de cada uma das seis peças; referência ${game.reference}):`;
     out.push(
       title,
       '',
       ...bullets([
-        `Instrução: ${gameIntro(game).text}`,
+        `Instrução: ${episode.gameIntro(game).text}`,
         ...(memory
           ? [
-              `Cartas, com o nome falado (três dos cinco, por sorteio): ${Object.values(cardNames).join(' · ')}`,
+              `Cartas, com o nome falado (três dos cinco, por sorteio): ${episode.cards.map((card) => card.line.text).join(' · ')}`,
             ]
           : []),
-        `${memory ? 'Ao achar um par' : 'Ao encaixar'}: ${gameRight(game).text}`,
-        `${memory ? 'Ao achar todos' : 'Ao montar tudo'}: ${gameDone(game).text}`,
+        `${memory ? 'Ao achar um par' : 'Ao encaixar'}: ${episode.gameRight(game).text}`,
+        `${memory ? 'Ao achar todos' : 'Ao montar tudo'}: ${episode.gameDone(game).text}`,
         `Ao errar: ${almostLine.text} Depois de dois erros: ${showLine.text}`,
       ]),
       '',
     );
   }
-  if (map) {
-    out.push(
-      '**Buscar a família** (uma fala para cada pessoa):',
-      '',
-      ...bullets(map.family.map((member) => memberLine(member).text)),
-      '',
-      '**Com a família reunida:**',
-      '',
-      ...animalsLines(map).flatMap((line) => [spoken(line), '']),
-      '**Chamar os animais** (um botão para cada um):',
-      '',
-      ...bullets(
-        map.calls.map(
-          (call) =>
-            `Botão ${call.label}. ${callLines(call).map(spoken).join(' ')}`,
-        ),
-      ),
-      '',
-      `**Ao fechar a porta:** ${doorLine(map).text}`,
-      '',
-    );
-  }
+  const note = book.notes[scene.id];
+  if (note) out.push(note, '');
   return out;
 }
 
-function phase(scene: NoeScene, index: number): string[] {
+function phase(episode: Episode, scene: Scene, index: number): string[] {
   return [
     `### Fase ${index + 1}: ${scene.title}`,
     '',
     ...bullets([
       `Referência: ${scene.reference}`,
       `Desenho: ${scene.picture}`,
-      `Nome falado no mapa: ${phaseLine(index).text}`,
+      `Nome falado no mapa: ${episode.phaseLine(index).text}`,
     ]),
     '',
     '**Ao abrir a fase:**',
     '',
-    ...introLines(scene).flatMap((line) => [spoken(line), '']),
-    ...play(scene),
-    `**Cartão ao concluir** (${celebrations[index].sober ? 'sem festa' : 'com festa'}): ${celebrationLine(index).text}`,
+    ...episode
+      .introLines(scene)
+      .flatMap((line) => [spoken(BOOKS[episode.id])(line), '']),
+    ...play(episode, scene),
+    `**Cartão ao concluir** (${episode.celebrations[index].sober ? 'sem festa' : 'com festa'}): ${episode.celebrationLine(index).text}`,
     '',
-    ...questionsOf(index).flatMap(question),
+    ...episode.questionsOf(index).flatMap(question),
   ];
 }
 
-export function reviewDocument(): string {
-  const code = textCode();
+export function reviewDocument(episode: Episode): string {
+  const book = BOOKS[episode.id];
+  const { story, gifts } = episode;
+  const code = textCode(episode);
+  const points = book.decide();
+  const games = story.scenes.flatMap((scene) =>
+    scene.game ? [scene.game] : [],
+  );
+  const after = (id: string) =>
+    games.find((game) => game.id === id)!.type === 'memory'
+      ? 'achar os pares'
+      : book.build;
   return [
-    `# Revisão bíblico-teológica: ${noeStory.title}`,
+    `# Revisão bíblico-teológica: ${story.title}`,
     '',
     '<!-- Gerado por npm run review-doc. Não edite: mude os textos do app. -->',
     '',
     'Este documento traz o que a criança ouve e lê no episódio, para uma pessoa revisar antes da publicação. Não é preciso saber programar.',
     '',
-    `Os desenhos e a voz só aparecem no app: <${APP}>. Vale a pena jogar as seis fases além de ler.`,
+    book.play,
     '',
     '## 1. Estado e código do texto',
     '',
     `- **Código deste texto:** \`${code}\``,
-    '- **Estado:** fica registrado no arquivo `src/content/noe-review.ts`. Enquanto não for `approved` (aprovado) ou `published` (publicado), o app mostra "Rascunho – aguardando revisão bíblica".',
+    `- **Estado:** fica registrado no arquivo \`src/content/${book.review}\`. Enquanto não for \`approved\` (aprovado) ou \`published\` (publicado), o app mostra "Rascunho – aguardando revisão bíblica".`,
     '',
     '## 2. O que conferir',
     '',
@@ -195,13 +322,13 @@ export function reviewDocument(): string {
     '## 3. Ficha do episódio',
     '',
     ...bullets([
-      `Identificador: ${noeStory.id}`,
-      `Título: ${noeStory.title}`,
-      `Período: ${noeStory.period}`,
-      `Referências: ${noeStory.biblicalReferences.join(', ')}`,
-      `Ideia teológica central: ${noeStory.theologicalTheme}`,
-      `Objetivo de aprendizagem: ${noeStory.learningGoal}`,
-      `Resumo: ${noeStory.summary}`,
+      `Identificador: ${story.id}`,
+      `Título: ${story.title}`,
+      `Período: ${story.period}`,
+      `Referências: ${story.biblicalReferences.join(', ')}`,
+      `Ideia teológica central: ${story.theologicalTheme}`,
+      `Objetivo de aprendizagem: ${story.learningGoal}`,
+      `Resumo: ${story.summary}`,
     ]),
     '',
     '### Personagens',
@@ -209,32 +336,31 @@ export function reviewDocument(): string {
     'Cada descrição é escrita e narrada na tela "Pessoas".',
     '',
     ...bullets(
-      noeStory.characters.map(
+      story.characters.map(
         ({ name, say, references }) =>
           `**${name}:** ${say} (${references.join('; ')})`,
       ),
     ),
     '',
-    '**Confira a ligação de Sem com Jesus:** a descrição de Sem diz que Jesus nasceu da família dele (Lucas 3.23, 36).',
-    '',
+    ...book.check.flatMap((line) => [line, '']),
     '### Telas "Histórias" e "Pessoas"',
     '',
     ...bullets([
-      `Ao abrir "Histórias": ${storyLine.text} (${noeStory.biblicalReferences.join(', ')})`,
-      `Ao abrir "Pessoas": ${peopleLine.text}`,
+      `Ao abrir "Histórias": ${book.storyLine.text} (${story.biblicalReferences.join(', ')})`,
+      `Ao abrir "Pessoas": ${book.peopleLine.text}`,
     ]),
     '',
     '### Vocabulário para a criança',
     '',
     ...bullets(
-      noeStory.vocabulary.map(({ word, meaning }) => `**${word}:** ${meaning}`),
+      story.vocabulary.map(({ word, meaning }) => `**${word}:** ${meaning}`),
     ),
     '',
     '## 4. As fases',
     '',
     'O que está marcado como **Encenação** foi criado para a brincadeira e não é citação da Bíblia. O resto é narração em paráfrase.',
     '',
-    ...(noeStory.scenes as NoeScene[]).flatMap(phase),
+    ...story.scenes.flatMap((scene, i) => phase(episode, scene, i)),
     '### Em todos os desafios',
     '',
     ...bullets([
@@ -245,22 +371,22 @@ export function reviewDocument(): string {
     '## 5. Mapa das fases e presentes',
     '',
     ...bullets([
-      `No mapa: ${levelMap.instruction.text}`,
-      `Ao tocar em uma fase fechada: ${levelMap.locked.text}`,
-      `Ao tocar em um presente fechado: ${levelMap.giftLocked.text}`,
-      `Junto do botão que segue em frente, quando a narração termina (só falado): ${cueLine.text}`,
+      `No mapa: ${noe.levelMap.instruction.text}`,
+      `Ao tocar em uma fase fechada: ${noe.levelMap.locked.text}`,
+      `Ao tocar em um presente fechado: ${noe.levelMap.giftLocked.text}`,
+      `Junto do botão que segue em frente, quando a narração termina (só falado): ${noe.cueLine.text}`,
       ...gifts.map((gift) => {
         const when =
           gift.afterGame === undefined
             ? `Depois da fase ${gift.phase}`
-            : `Ao ${gift.afterGame === 'pares' ? 'achar os pares' : 'montar a arca'}, na fase ${gift.phase} (uma vez só)`;
+            : `Ao ${after(gift.afterGame)}, na fase ${gift.phase} (uma vez só)`;
         return `${when}: ${gift.line.text}`;
       }),
-      `Ao abrir a coleção ("Meus presentes"): ${collectionLine.text}`,
+      `Ao abrir a coleção ("Meus presentes"): ${noe.collectionLine.text}`,
       ...new Set(
         gifts.map(
           (gift) =>
-            `Na coleção, ao tocar em um presente fechado: ${closedGiftLine(gift).text}`,
+            `Na coleção, ao tocar em um presente fechado: ${book.closedGiftLine(gift).text}`,
         ),
       ),
     ]),
@@ -269,27 +395,28 @@ export function reviewDocument(): string {
     '',
     'Na Área dos responsáveis, o adulto vê a ficha do episódio, a passagem de cada fase, as notas abaixo e as perguntas. Nada disso é narrado.',
     '',
-    ...bullets(noeStory.parentNotes),
+    ...bullets(story.parentNotes),
     '',
     '**Para conversar com a criança:**',
     '',
     ...bullets(
-      noeStory.talk.map(
-        ({ question, reference }) => `${question} (${reference})`,
-      ),
+      story.talk.map(({ question, reference }) => `${question} (${reference})`),
     ),
     '',
     '## 7. Notas de sensibilidade',
     '',
-    ...bullets(noeStory.sensitivityNotes),
+    ...bullets(story.sensitivityNotes),
     '',
-    '## 8. Como registrar a revisão',
+    ...(points.length
+      ? ['## 8. Pontos para o revisor decidir', '', ...bullets(points), '']
+      : []),
+    `## ${points.length ? 9 : 8}. Como registrar a revisão`,
     '',
     'Quem decide é o revisor. Se houver correções, anote-as e devolva ao responsável pelo projeto: o texto muda, este documento é gerado de novo, com outro código, e a leitura vale para o texto novo.',
     '',
     'Para registrar a aprovação:',
     '',
-    `1. Abra <${EDIT}> (é preciso uma conta no GitHub com permissão de escrita no projeto).`,
+    `1. Abra <${EDIT}${book.review}> (é preciso uma conta no GitHub com permissão de escrita no projeto).`,
     '2. Troque só os quatro valores, mantendo as aspas e as vírgulas:',
     '',
     '   ```ts',

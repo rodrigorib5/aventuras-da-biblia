@@ -18,8 +18,8 @@ A tela inicial tem o botão "Jogar", que leva ao mapa das fases, e três botões
 menores, cada um com o seu desenho: "Histórias", "Pessoas" e "Presentes". A
 antiga cena de teste do motor saiu do menu e só abre pelo endereço, com
 `#teste-motor` no fim. Do mesmo jeito, `#moises` abre a história "Moisés e o
-êxodo", ainda em construção e em rascunho, que nenhuma tela oferece; o `#` sai do
-endereço assim que ela abre.
+êxodo" (Êxodo 1–14), em sete fases e quatro presentes, ainda em rascunho e que
+nenhuma tela oferece; o `#` sai do endereço assim que ela abre.
 
 **Estado:** publicado como rascunho. Os testes automáticos passam; aparelhos
 reais, uso com crianças e revisão bíblico-teológica ainda dependem de uma pessoa.
@@ -289,25 +289,32 @@ fechou. A fase se conclui e o progresso é salvo.
 
 ## Revisão bíblica
 
-O estado do episódio fica só em
-[src/content/noe-review.ts](src/content/noe-review.ts). Enquanto ele não for
-`approved` ou `published`, o app mostra "Rascunho – aguardando revisão bíblica"
-nas telas do episódio e "Rascunho" na tela inicial. **Só um revisor humano muda
-esse arquivo.**
+Há um documento e um registro por história:
 
-1. O revisor recebe [docs/revisao-noe.md](docs/revisao-noe.md), que traz textos,
-   falas, perguntas, respostas, referências, um **código do texto** e os passos
-   do registro. O documento também se lê direto no GitHub.
+| História         | Documento para o revisor                         | Registro                                                     |
+| ---------------- | ------------------------------------------------ | ------------------------------------------------------------ |
+| Noé e a arca     | [docs/revisao-noe.md](docs/revisao-noe.md)       | [src/content/noe-review.ts](src/content/noe-review.ts)       |
+| Moisés e o êxodo | [docs/revisao-moises.md](docs/revisao-moises.md) | [src/content/moises-review.ts](src/content/moises-review.ts) |
+
+O estado de cada episódio fica só no registro dele. Enquanto não for `approved`
+ou `published`, o app mostra "Rascunho – aguardando revisão bíblica" nas telas
+do episódio e, no caso de Noé, "Rascunho" na tela inicial. **Só um revisor humano
+muda esses arquivos.**
+
+1. O revisor recebe o documento da história, que traz textos, falas, perguntas,
+   respostas, referências, um **código do texto** e os passos do registro. O de
+   Moisés tem ainda os pontos que só ele decide. Os dois se leem direto no
+   GitHub.
 2. Se aprovar, registra no arquivo o estado, o nome que pode ser público, a data
    (AAAA-MM-DD) e o código do documento que leu.
 3. O `npm run check` recusa uma aprovação sem nome, sem data, com data futura ou
    com código de outro texto, e também um campo do §4.4 vazio
    ([storySchema.ts](src/content/storySchema.ts)).
 
-Mudou algum texto, referência ou resposta? Rode `npm run review-doc` e grave o
-documento novo junto. O teste acusa um documento desatualizado. Se o episódio já
-estava aprovado, o código deixa de valer: volte o estado para `theological_review`
-e peça nova revisão.
+Mudou algum texto, referência ou resposta? Rode `npm run review-doc` e grave os
+documentos novos junto. O teste acusa um documento desatualizado. Se o episódio
+já estava aprovado, o código deixa de valer: volte o estado para
+`theological_review` e peça nova revisão.
 
 ## Perfis
 
@@ -355,7 +362,7 @@ npm ci
 | `npm run test:e2e`      | Testes no Chromium, em retrato e paisagem, sobre o build |
 | `npm run test:browsers` | Fluxo principal no Firefox e no WebKit, sobre o build    |
 | `npm run icons`         | Gera os ícones em `public/icons` a partir do favicon     |
-| `npm run review-doc`    | Gera `docs/revisao-noe.md`, o documento do revisor       |
+| `npm run review-doc`    | Gera os documentos do revisor, um por história           |
 | `npm run narration`     | Gera os áudios que faltam das duas histórias             |
 
 O `narration` usa o [Piper](https://github.com/OHF-Voice/piper1-gpl) com a voz

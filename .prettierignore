@@ -6,5 +6,6 @@ PROJECT.md
 .gsd
 # Gerado por npm run review-doc.
 docs/revisao-noe.md
+docs/revisao-moises.md
 # Arquivo baixado pelo app, guardado sem mudar nada.
 tests/fixtures/copia-formato-1.json

@@ -282,7 +282,7 @@ describe('documento do revisor de Moisés', () => {
     expect(doc).toContain('src/content/moises-review.ts');
     expect(doc).toContain('#moises');
     expect(doc).not.toMatch(
-      /noe-review|Buscar a família|Sem com Jesus|seis fases|para o Noé|arca/,
+      /noe-review|Buscar a família|Sem com Jesus|seis fases|para o Noé|\barca\b/,
     );
   });
 
