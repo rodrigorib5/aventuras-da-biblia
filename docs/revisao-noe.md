@@ -8,7 +8,7 @@ Os desenhos e a voz só aparecem no app: <https://rodrigorib5.github.io/aventura
 
 ## 1. Estado e código do texto
 
-- **Código deste texto:** `4e56dcac9e6e`
+- **Código deste texto:** `1ccfe587d8fe`
 - **Estado:** fica registrado no arquivo `src/content/noe-review.ts`. Enquanto não for `approved` (aprovado) ou `published` (publicado), o app mostra "Rascunho – aguardando revisão bíblica".
 
 ## 2. O que conferir
@@ -272,6 +272,7 @@ O que está marcado como **Encenação** foi criado para a brincadeira e não é
 - No mapa: Toque em um número para jogar. Cada fase concluída abre o próximo lugar.
 - Ao tocar em uma fase fechada: Este lugar ainda está fechado. Jogue a fase anterior primeiro.
 - Ao tocar em um presente fechado: Este presente ainda está fechado.
+- Junto do botão que segue em frente, quando a narração termina (só falado): Agora toque no botão com a mãozinha.
 - Depois da fase 5: Um presente: a folha de oliveira, como a que a pomba trouxe no bico.
 - Depois da fase 6: Um presente: o arco nas nuvens, sinal da aliança de Deus.
 
@@ -301,7 +302,7 @@ Para registrar a aprovação:
    editorialStatus: 'approved',
    reviewer: 'nome do revisor',
    approvedAt: 'AAAA-MM-DD',
-   textCode: '4e56dcac9e6e',
+   textCode: '1ccfe587d8fe',
    ```
 
 3. Grave com o botão "Commit changes", direto na `main`.

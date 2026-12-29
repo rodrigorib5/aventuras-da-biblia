@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   celebrationLine,
   celebrations,
+  cueLine,
   gifts,
   levelMap,
   noeStory,
@@ -14,7 +15,8 @@ import { IconButton } from '../../ui/TopBar';
 import { SoundToggle } from './SoundToggle';
 import { Sprite } from './mapArt';
 import { Art } from '../../ui/Art';
-import { EpisodeBar, Lines, SilentHint } from './parts';
+import { ContinueButton, EpisodeBar, Lines, SilentHint } from './parts';
+import { handDue } from './handDue';
 import { useNarration } from './useNarration';
 import { AdultGate } from '../parents/AdultGate';
 import { ConfirmAction } from '../../ui/ConfirmAction';
@@ -87,7 +89,8 @@ export function LevelMap({
   const [adult, setAdult] = useState(false);
   const narration = useNarration();
   const { play, stop, unavailable } = narration;
-  const first = useRef(lines);
+  // O cartão termina dizendo onde tocar para sair dele.
+  const first = useRef(finished === undefined ? lines : [...lines, cueLine]);
 
   function walk(target: number, done?: () => void) {
     cancelAnimationFrame(frame.current);
@@ -118,9 +121,9 @@ export function LevelMap({
     };
   }, [play]);
 
-  function say(next: NarrationLine[]) {
+  function say(next: NarrationLine[], card = false) {
     setLines(next);
-    play(next);
+    play(card ? [...next, cueLine] : next);
   }
 
   const dialog = party !== undefined || shownGift !== undefined;
@@ -285,7 +288,7 @@ export function LevelMap({
                 }
                 onClick={() => {
                   setShownGift(open ? gift : undefined);
-                  say([open ? gift.line : levelMap.giftLocked]);
+                  say([open ? gift.line : levelMap.giftLocked], open);
                 }}
               >
                 <Art name="presente" />
@@ -383,15 +386,16 @@ export function LevelMap({
             <div aria-live="polite">
               <Lines lines={lines} />
             </div>
-            <SoundToggle text {...narration} onRepeat={() => play(lines)} />
-            <button
-              type="button"
-              className="button-primary"
+            <SoundToggle
+              text
+              {...narration}
+              onRepeat={() => say(lines, true)}
+            />
+            <ContinueButton
+              hand={handDue(narration.current)}
               autoFocus
               onClick={proceed}
-            >
-              Continuar
-            </button>
+            />
           </div>
         </div>
       )}

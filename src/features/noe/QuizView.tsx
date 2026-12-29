@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { cueLine } from '../../content/noe';
 import {
   almostLine,
   optionLine,
@@ -10,7 +11,8 @@ import {
 import { Art } from '../../ui/Art';
 import { BackIcon, CheckIcon } from '../../ui/icons';
 import { IconButton } from '../../ui/TopBar';
-import { EpisodeBar, SilentHint } from './parts';
+import { ContinueButton, EpisodeBar, SilentHint } from './parts';
+import { handDue } from './handDue';
 import { answer, revealed, solved, START } from './quizLogic';
 import { SoundToggle } from './SoundToggle';
 import { useNarration } from './useNarration';
@@ -42,7 +44,7 @@ export function QuizView({
   }, [q, play]);
 
   const replay = () =>
-    play(done ? [rightLine(q)] : show ? [showLine] : said(q));
+    play(done ? [rightLine(q), cueLine] : show ? [showLine] : said(q));
 
   function tap(id: string) {
     const outcome = answer(q, state, id);
@@ -51,7 +53,7 @@ export function QuizView({
     const option = q.options.find((item) => item.id === id)!;
     if (outcome.result === 'right') {
       setFeedback('right');
-      play([rightLine(q)]);
+      play([rightLine(q), cueLine]);
     } else if (outcome.result === 'next') {
       setFeedback(undefined);
       play([optionLine(option)]);
@@ -142,9 +144,7 @@ export function QuizView({
         {/* Com a resposta à mostra, dá para seguir sem acertar. */}
         <div className="quiz-footer">
           {(done || show) && (
-            <button type="button" className="button-primary" onClick={proceed}>
-              Continuar
-            </button>
+            <ContinueButton hand={done && handDue(current)} onClick={proceed} />
           )}
         </div>
         {done && !sober && (

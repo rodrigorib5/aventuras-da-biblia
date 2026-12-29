@@ -10,6 +10,7 @@ import {
   callLines,
   celebrationLine,
   celebrations,
+  cueLine,
   doorLine,
   gifts,
   introLines,
@@ -205,6 +206,7 @@ export function reviewDocument(): string {
       `No mapa: ${levelMap.instruction.text}`,
       `Ao tocar em uma fase fechada: ${levelMap.locked.text}`,
       `Ao tocar em um presente fechado: ${levelMap.giftLocked.text}`,
+      `Junto do botão que segue em frente, quando a narração termina (só falado): ${cueLine.text}`,
       ...gifts.map(
         (gift) => `Depois da fase ${gift.afterPhase}: ${gift.line.text}`,
       ),

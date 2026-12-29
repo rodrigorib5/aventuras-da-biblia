@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   celebrations,
+  cueLine,
   introLines,
   noeStory,
   tapLines,
@@ -30,6 +31,7 @@ import {
   SilentHint,
   type SceneViewProps,
 } from './parts';
+import { handDue } from './handDue';
 import { IconButton } from '../../ui/TopBar';
 import { BackIcon } from '../../ui/icons';
 
@@ -149,10 +151,16 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
     [scene, latest, complete],
   );
   const panelRef = useFitText<HTMLElement>(`${lines.map((l) => l.id)}${ready}`);
+  // Com o botão liberado, a fala termina dizendo onde tocar.
+  const aloud = useCallback(
+    (next: typeof lines, free: boolean) =>
+      play(free ? [...next, cueLine] : next),
+    [play],
+  );
   // Ao trocar de cena este componente sai, e useNarration para o áudio.
   useEffect(() => {
-    play(introLines(scene));
-  }, [scene, play]);
+    aloud(introLines(scene), !scene.activity);
+  }, [scene, aloud]);
 
   const tap = useCallback(
     (id: string) => {
@@ -161,9 +169,9 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
       foundRef.current = [...foundRef.current, id];
       setFound(foundRef.current);
       const finished = foundRef.current.length === activity!.hotspots.length;
-      play(tapLines(scene, spot, finished));
+      aloud(tapLines(scene, spot, finished), finished);
     },
-    [scene, activity, play],
+    [scene, activity, aloud],
   );
 
   function help() {
@@ -180,7 +188,7 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
         title={scene.title}
         onMap={onMap}
         {...narration}
-        onRepeat={() => play(lines)}
+        onRepeat={() => aloud(lines, complete)}
       />
       <div className="noe-body">
         <NoeStage
@@ -211,7 +219,11 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
               </button>
             </div>
           )}
-          <Nav complete={complete} onFinish={onFinish} />
+          <Nav
+            complete={complete}
+            hand={handDue(narration.current)}
+            onFinish={onFinish}
+          />
         </div>
       </div>
     </>

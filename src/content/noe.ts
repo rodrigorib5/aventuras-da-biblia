@@ -382,6 +382,15 @@ export const callLines = (call: NoeCall): NarrationLine[] => [
 
 export const doorLine = (map: NoeMap) => narration('entrada-porta', map.door);
 
+/**
+ * Fecha a narração que antecede um botão de seguir em frente. Só é tocada, não
+ * escrita: o desenho da mão a acompanha.
+ */
+export const cueLine = narration(
+  'toque-mao',
+  'Agora toque no botão com a mãozinha.',
+);
+
 /** Textos do mapa de fases. */
 export const levelMap = {
   instruction: narration(
@@ -449,6 +458,7 @@ export const gifts = [
 /** Todos os trechos, para o gerador de áudio e para os testes. */
 export function allLines(): NarrationLine[] {
   const map = [
+    cueLine,
     levelMap.instruction,
     levelMap.locked,
     levelMap.giftLocked,

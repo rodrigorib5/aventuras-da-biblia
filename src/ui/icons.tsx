@@ -24,6 +24,12 @@ export const BackIcon = () => (
   </Icon>
 );
 
+export const NextIcon = () => (
+  <Icon>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </Icon>
+);
+
 export const SoundIcon = () => (
   <Icon>
     <path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" />

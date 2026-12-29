@@ -1,7 +1,8 @@
 import type { ComponentProps } from 'react';
 import type { NarrationLine, NoeScene } from '../../content/noe';
 import { isApproved, noeReview } from '../../content/noe-review';
-import { BackIcon, CheckIcon } from '../../ui/icons';
+import { Art } from '../../ui/Art';
+import { BackIcon, CheckIcon, NextIcon } from '../../ui/icons';
 import { IconButton, TopBar } from '../../ui/TopBar';
 import { SoundToggle, type SoundProps } from './SoundToggle';
 
@@ -65,10 +66,37 @@ export function SilentHint({ show }: { show: boolean }) {
   ) : null;
 }
 
+/** O nome de um botão, com a mãozinha que aponta para ele. */
+function Pointed({ hand, children }: { hand: boolean; children: string }) {
+  return (
+    <span className="tap-label">
+      {children}
+      {hand && (
+        <span className="tap-hand" aria-hidden="true">
+          <Art name="mao" />
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function ContinueButton({
+  hand,
+  ...props
+}: { hand: boolean } & ComponentProps<'button'>) {
+  return (
+    <button type="button" className="button-primary" {...props}>
+      <NextIcon />
+      <Pointed hand={hand}>Continuar</Pointed>
+    </button>
+  );
+}
+
 export function Nav({
   complete,
+  hand,
   onFinish,
-}: { complete: boolean } & Pick<SceneViewProps, 'onFinish'>) {
+}: { complete: boolean; hand: boolean } & Pick<SceneViewProps, 'onFinish'>) {
   return (
     <nav className="noe-nav">
       <button
@@ -79,7 +107,7 @@ export function Nav({
         onClick={complete ? onFinish : undefined}
       >
         <CheckIcon />
-        Concluir fase
+        <Pointed hand={complete && hand}>Concluir fase</Pointed>
       </button>
     </nav>
   );

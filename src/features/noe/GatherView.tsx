@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   animalsLines,
   callLines,
+  cueLine,
   doorLine,
   introLines,
   memberLine,
@@ -18,6 +19,7 @@ import {
   SilentHint,
   type SceneViewProps,
 } from './parts';
+import { handDue } from './handDue';
 import { useFitText } from './useFitText';
 import { useNarration } from './useNarration';
 
@@ -33,6 +35,8 @@ export function GatherView({
   const [joined, setJoined] = useState<string[]>([]);
   const [called, setCalled] = useState<string[]>([]);
   const [closed, setClosed] = useState(false);
+  // O som do bicho toca antes da voz: a mão espera também por ele.
+  const [calling, setCalling] = useState(false);
   const joinedRef = useRef<string[]>([]);
   const calledRef = useRef<string[]>([]);
   const sendRef = useRef<((command: GameCommand) => void) | null>(null);
@@ -47,11 +51,13 @@ export function GatherView({
   const gathered = joined.length === map.family.length;
   const panelRef = useFitText<HTMLElement>(`${lines.map((l) => l.id)}${ready}`);
 
+  /** `last`: depois desta fala, o botão de concluir é o que resta. */
   const say = useCallback(
-    (next: typeof lines) => {
+    (next: typeof lines, last = false) => {
       clearTimeout(timer.current);
+      setCalling(false);
       setLines(next);
-      play(next);
+      play(last ? [...next, cueLine] : next);
     },
     [play],
   );
@@ -75,7 +81,7 @@ export function GatherView({
 
   const close = useCallback(() => {
     setClosed(true);
-    say([doorLine(map)]);
+    say([doorLine(map)], true);
   }, [map, say]);
 
   function gather() {
@@ -99,10 +105,16 @@ export function GatherView({
     if (last) setClosed(true);
     setLines(next);
     clearTimeout(timer.current);
+    const spoken = last ? [...next, cueLine] : next;
     // Primeiro o som do bicho, depois a voz; sem o som, a voz vem na hora.
-    if (playAnimalSound(animal.id)) {
-      timer.current = setTimeout(() => play(next), 900);
-    } else play(next);
+    const sounded = playAnimalSound(animal.id);
+    setCalling(sounded);
+    if (sounded) {
+      timer.current = setTimeout(() => {
+        setCalling(false);
+        play(spoken);
+      }, 900);
+    } else play(spoken);
   }
 
   return (
@@ -111,7 +123,7 @@ export function GatherView({
         title={scene.title}
         onMap={onMap}
         {...narration}
-        onRepeat={() => say(lines)}
+        onRepeat={() => say(lines, closed)}
       />
       <div className="noe-body">
         <NoeStage
@@ -160,7 +172,13 @@ export function GatherView({
               </button>
             </div>
           )}
-          {closed && <Nav complete onFinish={onFinish} />}
+          {closed && (
+            <Nav
+              complete
+              hand={!calling && handDue(narration.current)}
+              onFinish={onFinish}
+            />
+          )}
         </div>
       </div>
     </>
