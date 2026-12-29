@@ -19,8 +19,24 @@ menores, cada um com o seu desenho: "Histórias", "Pessoas" e "Presentes". A
 antiga cena de teste do motor saiu do menu e só abre pelo endereço, com
 `#teste-motor` no fim.
 
+**Estado:** publicado como rascunho. Os testes automáticos passam; aparelhos
+reais, uso com crianças e revisão bíblico-teológica ainda dependem de uma pessoa.
+
+O app não envia nada do que a criança faz: não tem conta, anúncio, compra,
+ranking nem conversa, e os dados ficam no aparelho.
+
 O [PROJECT.md](PROJECT.md) é o documento mestre: produto, requisitos, diretrizes
 teológicas, identidade visual e arquitetura.
+
+## Documentos
+
+| Documento                                  | Para quê                                       |
+| ------------------------------------------ | ---------------------------------------------- |
+| [docs/lancamento.md](docs/lancamento.md)   | O que já foi conferido e o que falta           |
+| [docs/aparelhos.md](docs/aparelhos.md)     | Roteiro de teste em aparelhos reais            |
+| [docs/privacidade.md](docs/privacidade.md) | Revisão de privacidade e proteção infantil     |
+| [docs/navegadores.md](docs/navegadores.md) | O que muda de um navegador ou aparelho a outro |
+| [docs/manutencao.md](docs/manutencao.md)   | Publicar, voltar atrás, mudar formatos         |
 
 ## Instalação e uso sem internet
 
@@ -33,6 +49,13 @@ teológicas, identidade visual e arquitetura.
 Depois de instalar, abra o app uma vez com internet e espere aparecer "Pronto
 para usar sem internet". O aparelho guarda o app inteiro (páginas, código e
 imagens), e nada é buscado na rede para jogar.
+
+## Velocidade
+
+Em um aparelho e uma rede fracos (processador 4 vezes mais lento, 1,6 Mb/s com
+150 ms), a meta é mostrar a tela inicial em até 3 s e reabrir o app em menos de
+1,5 s. [speed.spec.ts](tests/e2e/pwa/speed.spec.ts) mede e escreve os tempos; os
+valores medidos estão em [docs/lancamento.md](docs/lancamento.md#tempos-de-abertura).
 
 ## Atualização
 
@@ -158,6 +181,10 @@ o app. Começam ligadas, e "Apagar todos os dados" as liga de novo.
   terceiros. Toca no mapa e nas fases alegres, mais baixa enquanto a voz fala, e
   cala nas partes sobre o juízo (fases 1 e 4: cena, desafio e cartão).
 - **Efeitos:** os sons dos bichos.
+
+Se um arquivo de narração falhar, a voz de reserva só fala com uma voz em
+português **instalada no aparelho**: uma voz remota mandaria o texto ao
+fabricante do navegador.
 
 Durante a narração, a criança pode **pausar** e **tocar** do mesmo ponto, ou
 **ouvir de novo** do primeiro trecho. Na voz do aparelho (o plano B quando um
@@ -372,7 +399,7 @@ git push origin main
 ## Pastas
 
 ```text
-docs/            revisão bíblica (gerado) e limitações por navegador
+docs/            lançamento, aparelhos, privacidade, navegadores, manutenção e revisão
 public/          arquivos copiados como estão
 scripts/         orçamento de tamanho, ícones, narração e documento de revisão
 src/app/         raiz do app React
