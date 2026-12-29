@@ -4,10 +4,15 @@ Aventuras bíblicas em 2D para crianças de 4 a 6 anos, usadas com um adulto.
 
 Endereço público: <https://rodrigorib5.github.io/aventuras-da-biblia/>
 
-Hoje o app pode ser instalado e abre sem internet, tem perfis locais (apelido e
-avatar), uma área dos responsáveis provisória e uma cena de teste: toque na
-estrela e a contagem aparece na interface. Ainda não há conteúdo bíblico nem
-progresso salvo.
+Hoje o app pode ser instalado e abre sem internet. Tem perfis locais (apelido e
+avatar), uma área dos responsáveis protegida e um rascunho do episódio "Noé e a
+arca", em seis fases, com o progresso guardado por perfil.
+
+**O episódio ainda não passou por revisão bíblica** e não está aprovado; as telas
+dele dizem isso. Os desenhos e a voz são provisórios.
+
+A tela inicial tem um botão "Jogar", que leva ao mapa das fases. A antiga cena de
+teste do motor saiu do menu e só abre pelo endereço, com `#teste-motor` no fim.
 
 O [PROJECT.md](PROJECT.md) é o documento mestre: produto, requisitos, diretrizes
 teológicas, identidade visual e arquitetura.
@@ -46,7 +51,8 @@ A Área dos responsáveis mostra:
 - **Uso sem internet:** se o app está pronto, quantos arquivos estão guardados e
   o nome dos que faltam;
 - **Dados neste aparelho:** se os perfis estão sendo guardados, o espaço usado e
-  se há proteção contra a limpeza automática do navegador;
+  se há proteção contra a limpeza automática do navegador, além do botão para
+  apagar todos os dados;
 - **Versão:** a versão aberta.
 
 Se faltar algum arquivo, o app deixa de dizer "Pronto" e oferece **Preparar de
@@ -58,11 +64,32 @@ O app não repõe só o arquivo que falta: depois de uma publicação, o servido
 tem outra versão, e um arquivo novo dentro da cópia antiga misturaria as duas.
 No protótipo, isso deixou o app sem abrir quando estava sem internet.
 
+## Área dos responsáveis
+
+Para entrar é preciso segurar um botão por 3 segundos e responder a uma soma
+escrita por extenso. O mesmo vale para o botão "Para o adulto", no mapa, onde
+fica "Recomeçar o mapa". Nada é lembrado: ao sair, a proteção volta.
+
+É uma proteção simples, para a criança não entrar nem apagar nada sem querer.
+**Não é uma senha** e não impede quem sabe ler e somar.
+
 ## Perfis
 
 Cada criança pode ter um perfil, criado na própria tela inicial: um apelido de
 até 20 caracteres e um entre seis avatares. O app não pede nome completo, idade,
 foto, e-mail nem cadastro, e o último perfil escolhido é lembrado.
+
+Na tela "Quem vai jogar?" só se escolhe e se cria. Na área dos responsáveis o
+adulto pode:
+
+- **editar** o apelido e o avatar, sem mudar o progresso nem o perfil escolhido;
+- **remover** um perfil, o que apaga também o progresso dele;
+- **apagar todos os dados:** todos os perfis e todo o progresso. O app continua
+  instalado e abrindo sem internet.
+
+Remover e apagar perguntam antes e não podem ser desfeitos. A tela só muda
+depois de o aparelho confirmar; sem confirmação em 5 segundos, ela avisa e pede
+para abrir o app de novo e conferir.
 
 Os perfis ficam só no aparelho, no IndexedDB do navegador (banco
 `aventuras-da-biblia`); nada é enviado a lugar nenhum. **Limpar os dados do
@@ -70,7 +97,9 @@ navegador ou do app apaga os perfis**, e não há cópia em outro lugar. No iPho
 e no iPad, o app instalado não enxerga os perfis criados no Safari.
 
 Se o aparelho não guardar dados (armazenamento bloqueado ou cheio), o app abre e
-o jogo funciona, com um aviso de que os perfis não serão salvos.
+o jogo funciona, com um aviso de que os perfis não serão salvos. O mesmo
+acontece se o armazenamento não responder em 5 segundos. Se a resposta chegar
+depois, os perfis e o progresso aparecem, e o aviso sai se nada tiver falhado.
 
 ## Requisitos
 
@@ -135,13 +164,16 @@ git push origin main
 public/          arquivos copiados como estão
 scripts/         orçamento de tamanho e ícones
 src/app/         raiz do app React
+src/art/         desenhos do jogo
+src/content/     textos, narração e desafios do episódio
 src/database/    banco Dexie (só os serviços o usam)
-src/features/    telas (home, game, profiles, parents, install, offline)
+src/features/    telas (home, noe, profiles, parents, install, offline, game)
 src/game/        Phaser: adapter, eventos e módulos de jogo
 src/offline/     Service Worker e registro
-src/services/    regras e persistência de perfis
+src/services/    regras e persistência de perfis e progresso
 src/stores/      estado compartilhado (Zustand)
 src/styles/      CSS global
+src/ui/          peças de tela compartilhadas (barra, ícones, confirmação)
 tests/unit/      Vitest
 tests/e2e/       Playwright
 tests/e2e/pwa/   instalação, uso sem internet, diagnóstico e atualização
