@@ -92,14 +92,24 @@ describe('episódio de Moisés', () => {
       expect(scene.meeting).toBeUndefined();
       expect(scene.picture).not.toMatch(/mort|morr|sangue|corpo/i);
     }
-    expect(pragas.activity).toBeUndefined();
-    // As únicas coisas que se tocam nas duas.
+    // A lista fechada do que se toca nas pragas: só a luz do povo de Israel.
+    expect(pragas.activity!.hotspots.map((spot) => spot.id)).toEqual([
+      'luz-1',
+      'luz-2',
+      'luz-3',
+    ]);
     expect(pascoa.activity!.hotspots.map((spot) => spot.id)).toEqual([
       'pascoa-pao',
       'pascoa-sandalias',
       'pascoa-cajado',
     ]);
     expect(celebrations.slice(3, 5).every((item) => item.sober)).toBe(true);
+  });
+
+  it('toda cena tem o que a criança fazer', () => {
+    for (const scene of moisesStory.scenes) {
+      expect(scene.activity ?? gatherOf(scene), scene.id).toBeDefined();
+    }
   });
 
   it('a Páscoa aponta para Cristo', () => {

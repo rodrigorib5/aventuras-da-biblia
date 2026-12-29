@@ -466,17 +466,74 @@ async function expectSoberCard(page: Page, phase: number): Promise<void> {
   await expect(node(page, phase + 1)).toHaveAccessibleName(/concluída/);
 }
 
-test('nas pragas não há o que tocar, nem festa, nem música', async ({
+/** As janelas das três casas do povo de Israel, e um ponto fora de tudo. */
+const HOMES = [
+  [600, 514],
+  [765, 444],
+  [915, 524],
+] as const;
+/** O rio, o céu e as duas casas apagadas do Egito. */
+const UNTOUCHABLE = [
+  [500, 640],
+  [400, 150],
+  [110, 410],
+  [290, 480],
+] as const;
+
+/** O pedaço do desenho em volta da janela de uma casa, sem o anel. */
+async function house(page: Page, [x, y]: readonly [number, number]) {
+  const box = (await canvas(page).boundingBox())!;
+  const scale = box.width / 1024;
+  return page.screenshot({
+    clip: {
+      x: box.x + (x - 45) * scale,
+      y: box.y + (y - 30) * scale,
+      width: 90 * scale,
+      height: 90 * scale,
+    },
+  });
+}
+
+test('nas pragas, só se acende a luz nas casas do povo de Israel', async ({
   page,
 }) => {
   test.setTimeout(120_000);
+  // Sem movimento, a luz acende de uma vez e o desenho fica parado.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openAfter(page, 3);
   await node(page, 4).click();
   await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
   await expect(page.getByText(pragas.narratorText)).toBeVisible();
   await expect(main(page)).toHaveAttribute('data-music', 'off');
-  await expect(canvas(page)).not.toHaveAttribute('data-hand', /./);
-  await expect(button(page, 'Ajudar')).toHaveCount(0);
+
+  const count = page.getByText('0 de 3', { exact: true });
+  await expect(count).toBeVisible();
+  await page.waitForTimeout(500);
+  const before = await canvas(page).screenshot();
+  for (const [x, y] of UNTOUCHABLE) await tapScene(page, x, y);
+  await page.waitForTimeout(500);
+  expect((await canvas(page).screenshot()).equals(before)).toBe(true);
+  await expect(count).toBeVisible();
+  await expect(canvas(page)).not.toHaveAttribute('data-reply', /./);
+
+  // Em outra ordem que a do desenho: acende a tocada, e a fala segue a história.
+  const spots = pragas.activity!.hotspots;
+  for (const [i, place] of [2, 0, 1].entries()) {
+    await expect(finishButton(page)).toHaveAttribute('aria-disabled', 'true');
+    const windows = [];
+    for (const home of HOMES) windows.push(await house(page, home));
+    await tapScene(page, ...HOMES[place]);
+    await expect(page.getByText(spots[i].say)).toBeVisible();
+    await page.waitForTimeout(300);
+    for (const [other, home] of HOMES.entries()) {
+      const same = (await house(page, home)).equals(windows[other]);
+      expect(same, `toque ${i + 1}, casa ${other + 1}`).toBe(other !== place);
+    }
+  }
+  await expect(page.getByText(pragas.activity!.done)).toBeVisible();
+  await expect(finishButton(page)).toHaveAttribute('aria-disabled', 'false');
+  await expect(main(page)).toHaveAttribute('data-music', 'off');
+  await expect(confetti(page)).toHaveCount(0);
   await finishButton(page).click();
   await answerSoberly(page, 3);
   await expectSoberCard(page, 3);
@@ -565,6 +622,23 @@ test.describe('sem o Phaser', () => {
     await answerQuiz(page, 0, 'moises');
     await button(page, 'Continuar').click();
     await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
+  });
+
+  test('a fase 4 se conclui pelos botões', async ({ page }) => {
+    await page.route('**/phaser-*.js', (route) => route.abort());
+    await openAfter(page, 3);
+    await node(page, 4).click();
+    await expect(page.getByRole('alert')).toContainText(
+      'Não foi possível abrir o desenho.',
+    );
+    for (const spot of pragas.activity!.hotspots) {
+      await button(page, 'Ajudar').click();
+      await expect(page.getByText(spot.say)).toBeVisible();
+    }
+    await finishButton(page).click();
+    await answerQuiz(page, 3, 'moises');
+    await button(page, 'Continuar').click();
+    await expect(node(page, 4)).toHaveAccessibleName(/concluída/);
   });
 
   test('a fase 3 se conclui pelos botões', async ({ page }) => {
@@ -707,6 +781,11 @@ for (const [width, height] of [
     await node(page, 4).click();
     await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
     await fits(page, 'pragas');
+    for (const [i, spot] of pragas.activity!.hotspots.entries()) {
+      await button(page, 'Ajudar').click();
+      await expect(page.getByText(spot.say)).toBeVisible();
+      await fits(page, `pragas, toque ${i + 1}`);
+    }
     await finishButton(page).click();
     await quizFits(3);
 
