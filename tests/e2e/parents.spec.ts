@@ -21,7 +21,7 @@ const PARENTS = 'Área dos responsáveis';
 const WRONG = 'Resposta errada. Tente esta outra conta.';
 const SIMPLE =
   'É uma proteção simples, para a criança não entrar sem querer. Não é uma senha.';
-const PANELS = ['Uso sem internet', 'Dados neste aparelho', 'Versão'];
+const PANELS = ['Sons', 'Uso sem internet', 'Dados neste aparelho', 'Versão'];
 
 const arrive = async (page: Page) => {
   await page.goto('./');
@@ -388,6 +388,11 @@ test('remover um perfil que não é o ativo não troca o ativo', async ({
 test('apagar tudo deixa o aparelho vazio e o app abrindo', async ({ page }) => {
   await twoWithProgress(page);
   await openParents(page);
+  const narration = page.getByRole('switch', { name: /^Narração/ });
+  await narration.click();
+  await expect
+    .poll(async () => (await everything(page)).settings)
+    .toContain('sound');
 
   await button(page, 'Apagar todos os dados').click();
   await expect(page.getByText(ASK_ERASE)).toBeVisible();
@@ -402,6 +407,7 @@ test('apagar tudo deixa o aparelho vazio e o app abrindo', async ({ page }) => {
   await expect(page.getByText('Nenhum perfil neste aparelho.')).toBeVisible();
   await expect(button(page, 'Apagar todos os dados')).toBeVisible();
   expect(await everything(page)).toEqual({ profiles: [], settings: [] });
+  await expect(narration).toBeChecked();
 
   await page.reload();
   await expect(button(page, 'Criar perfil')).toBeVisible();
