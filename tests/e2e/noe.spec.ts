@@ -7,7 +7,7 @@ import {
 } from './adult';
 import { noeStory } from '../../src/content/noe';
 import { isApproved, noeReview } from '../../src/content/noe-review';
-import { passQuiz } from './engine';
+import { gatherFamily, passQuiz } from './engine';
 import {
   createProfile,
   openProfiles,
@@ -457,4 +457,122 @@ test.describe('com o desenho quebrado', () => {
     await expect(node(page, 3)).toHaveAccessibleName(/aberta/);
     expect(replaced).toBe(true);
   });
+});
+
+/** Um perfil com todas as fases abertas, já no mapa. */
+async function openAllPhases(page: Page): Promise<void> {
+  await page.goto('./');
+  await createProfile(page, 'Ana', 'Leão');
+  await waitForStored(page, 'Ana');
+  await writeRecord(page, 'settings', {
+    key: `noeProgress:${await activeId(page)}`,
+    value: '6',
+  });
+  await page.reload();
+  await openNoe(page);
+}
+
+const canvas = (page: Page) => page.locator('.noe-stage canvas');
+
+/** Toca no ponto do canvas dado em unidades da cena (1024 x 768). */
+async function tapScene(page: Page, x: number, y: number): Promise<void> {
+  const { width, height } = (await canvas(page).boundingBox())!;
+  await canvas(page).click({
+    position: { x: (x / 1024) * width, y: (y / 768) * height },
+  });
+}
+
+/** Onde está a mão, depois que a cena abriu. */
+async function handPosition(page: Page): Promise<[number, number]> {
+  await expect(canvas(page)).toHaveAttribute('data-hand', /^\[/, {
+    timeout: 30_000,
+  });
+  return JSON.parse((await canvas(page).getAttribute('data-hand'))!);
+}
+
+const noHand = (page: Page) =>
+  expect(canvas(page)).not.toHaveAttribute('data-hand', /./);
+
+test.describe('mão que mostra onde tocar', () => {
+  // Fase, o botão que diz que a cena está pronta e o que o toque certo muda.
+  for (const [phase, ready, counted] of [
+    [2, 'Ajudar', '1 de 3'],
+    [3, 'Buscar a família', 'Família: 2 de 8'],
+    [5, 'Ajudar', '1 de 3'],
+    [6, 'Ajudar', undefined],
+  ] as const) {
+    test(`fase ${phase}: tocar na mão vale, e ela some`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await openAllPhases(page);
+      await node(page, phase).click();
+      await expect(page.getByRole('button', { name: ready })).toBeVisible();
+      const [x, y] = await handPosition(page);
+
+      // Um toque no chão não é o toque certo: a mão continua.
+      if (phase === 3) {
+        await tapScene(page, 475, 620);
+        await page.waitForTimeout(300);
+        await handPosition(page);
+      }
+      await tapScene(page, x, y);
+      await noHand(page);
+      if (counted) {
+        await expect(page.getByText(counted)).toBeVisible({ timeout: 30_000 });
+      } else {
+        await expect(
+          page.getByRole('button', { name: 'Concluir fase' }),
+        ).toHaveAttribute('aria-disabled', 'false');
+      }
+    });
+  }
+
+  test('"Ajudar" também tira a mão', async ({ page }) => {
+    await openAllPhases(page);
+    await node(page, 2).click();
+    await handPosition(page);
+    await page.getByRole('button', { name: 'Ajudar' }).click();
+    await noHand(page);
+  });
+
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test.describe(`com movimento ${reducedMotion}`, () => {
+      test.use({ reducedMotion });
+      const moves = reducedMotion === 'no-preference';
+
+      test(moves ? 'a mão se mexe' : 'a mão fica parada', async ({ page }) => {
+        await openAllPhases(page);
+        await node(page, 2).click();
+        await handPosition(page);
+        // Na fase 2, fora dos anéis e da mão, nada se mexe.
+        await page.waitForTimeout(500);
+        const first = await canvas(page).screenshot();
+        await page.waitForTimeout(350);
+        const second = await canvas(page).screenshot();
+        expect(first.equals(second)).toBe(!moves);
+      });
+
+      test('o primeiro animal ganha destaque até a primeira chamada', async ({
+        page,
+      }) => {
+        test.setTimeout(150_000);
+        await openAllPhases(page);
+        await node(page, 3).click();
+        await gatherFamily(page);
+        const buttons = page
+          .getByRole('group', { name: /^Chamar os animais/ })
+          .getByRole('button');
+        const hinted = page.locator('.noe-calls button[data-hint]');
+        await expect(hinted).toHaveCount(1);
+        await expect(buttons.first()).toHaveAttribute('data-hint', 'true');
+        const animation = await hinted.evaluate(
+          (element) => getComputedStyle(element).animationName,
+        );
+        expect(animation === 'none').toBe(!moves);
+
+        // Destacado, o botão não pode sair do lugar: o toque tem de acertar.
+        await buttons.first().click({ timeout: 5_000 });
+        await expect(hinted).toHaveCount(0);
+      });
+    });
+  }
 });
