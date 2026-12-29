@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { activeProfile, createProfile, waitForStored } from '../profiles';
 import { startStaticServer, type StaticServer } from './staticServer';
+import { reload } from '../reload';
 
 const DIST = fileURLToPath(new URL('../../../dist', import.meta.url));
 const READY = 'Pronto para usar sem internet';
@@ -112,7 +113,7 @@ test.describe('cache incompleto', () => {
   test('não diz "Pronto" e cita o arquivo que falta', async ({ page }) => {
     await openApp(page, server.url);
     await removePhaser(page);
-    await page.reload();
+    await reload(page);
 
     await expect(page.getByRole('status')).toHaveText(INCOMPLETE);
     await openParents(page);
@@ -147,7 +148,7 @@ test.describe('cache incompleto', () => {
       return names;
     });
     await removePhaser(page);
-    await page.reload();
+    await reload(page);
     await openParents(page);
 
     await prepareAgain(page).click();
@@ -165,7 +166,7 @@ test.describe('cache incompleto', () => {
 
     // Sem servidor nenhum, o app abre e o jogo funciona.
     await server.close();
-    await page.reload();
+    await reload(page);
     await expect(activeProfile(page)).toContainText('Ana');
     await openEngine(page);
     await expect(page.getByText('Carregando')).toHaveCount(0);
@@ -186,7 +187,7 @@ test.describe('cache incompleto', () => {
   }) => {
     await openApp(page, server.url);
     await removePhaser(page);
-    await page.reload();
+    await reload(page);
     await openParents(page);
     await expect(prepareAgain(page)).toBeVisible();
     const before = await cacheEntries(page);
@@ -217,7 +218,7 @@ test.describe('cache incompleto', () => {
     const other = await context.newPage();
     await openApp(other, server.url);
     await removePhaser(page);
-    await page.reload();
+    await reload(page);
     await openParents(page);
     const before = await cacheEntries(page);
 

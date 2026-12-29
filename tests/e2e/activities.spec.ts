@@ -18,6 +18,7 @@ import {
   waitForStored,
   writeRecord,
 } from './profiles';
+import { reload } from './reload';
 
 const game = noeStory.scenes[1].game!;
 const present = gifts.find((gift) => gift.id === 'arca')!.line.text;
@@ -75,7 +76,7 @@ async function start(page: Page, nickname = 'Ana'): Promise<string> {
     key: 'sound',
     value: '{"narration":false}',
   });
-  await page.reload();
+  await reload(page);
   await button(page, 'Jogar').click();
   return id;
 }
@@ -113,7 +114,7 @@ test('montar a arca dá o presente e fica só no perfil', async ({ page }) => {
     key: 'sound',
     value: '{"narration":false}',
   });
-  await page.reload();
+  await reload(page);
   await button(page, 'Jogar').click();
 
   await openPuzzle(page);
@@ -210,7 +211,7 @@ test('"Mapa" no meio mantém a fase concluída, sem registrar', async ({
   await expect(node(page, 2)).toHaveAccessibleName(/concluída/);
   await expect(node(page, 3)).toHaveAccessibleName(/aberta/);
 
-  await page.reload();
+  await reload(page);
   await button(page, 'Jogar').click();
   await expect(node(page, 2)).toHaveAccessibleName(/concluída/);
   expect(await stored(page, id)).toBeUndefined();
@@ -334,7 +335,7 @@ async function openMemory(
     value: '4',
   });
   await writeRecord(page, 'settings', { key: 'sound', value: sound });
-  await page.reload();
+  await reload(page);
   await button(page, 'Jogar').click();
   await node(page, 5).click();
   await clickUntilGone(page, 'Ajudar');

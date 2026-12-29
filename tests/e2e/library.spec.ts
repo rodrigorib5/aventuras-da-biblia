@@ -13,6 +13,7 @@ import {
   waitForStored,
   writeRecord,
 } from './profiles';
+import { reload } from './reload';
 
 // Sem o Service Worker, os testes veem os pedidos de áudio.
 test.use({ serviceWorkers: 'block' });
@@ -54,7 +55,7 @@ for (const { value, words, done, play } of STATES) {
     const id = (await readRecord(page, 'settings', 'activeProfileId'))!.value;
     const key = `noeProgress:${id}`;
     if (value) await writeRecord(page, 'settings', { key, value });
-    await page.reload();
+    await reload(page);
     await expect(button(page, 'Jogar')).toBeVisible();
     const keys = await storedKeys(page, 'settings');
 

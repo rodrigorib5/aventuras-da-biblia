@@ -13,6 +13,7 @@ import {
   waitForStored,
   writeRecord,
 } from './profiles';
+import { reload } from './reload';
 
 // Sem o Service Worker, os testes veem os pedidos e podem bloquear arquivos.
 test.use({ serviceWorkers: 'block' });
@@ -72,7 +73,7 @@ test('quem já tinha terminado encontra a folha e o arco, sem gravar nada', asyn
     key: `noeProgress:${id}`,
     value: '6',
   });
-  await page.reload();
+  await reload(page);
   await expect(button(page, 'Jogar')).toBeVisible();
   const keys = await storedKeys(page, 'settings');
 
@@ -111,7 +112,7 @@ test('tocar em um presente aberto mostra o nome e toca a fala dele', async ({
     key: `noeProgress:${await activeId(page)}`,
     value: '5',
   });
-  await page.reload();
+  await reload(page);
   await openCollection(page);
   await expect.poll(() => asked(collectionLine.id)).toBe(true);
 
@@ -136,7 +137,7 @@ test('cada perfil vê a sua coleção; sem perfil, o que foi jogado sem ele', as
     key: 'noeActivities:sem-perfil',
     value: '["monte-arca"]',
   });
-  await page.reload();
+  await reload(page);
   await openCollection(page);
   await expect(opened(page, 'arca')).toBeVisible();
   await expect(closed(page)).toHaveCount(gifts.length - 1);
@@ -154,7 +155,7 @@ test('cada perfil vê a sua coleção; sem perfil, o que foi jogado sem ele', as
     key: `noeProgress:${bia}`,
     value: '6',
   });
-  await page.reload();
+  await reload(page);
 
   await openCollection(page);
   await expect(closed(page)).toHaveCount(gifts.length);

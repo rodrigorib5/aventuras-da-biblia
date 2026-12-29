@@ -10,6 +10,7 @@ import {
   waitForStored,
   writeRecord,
 } from './profiles';
+import { reload } from './reload';
 
 // Não depende da orientação.
 test.skip(
@@ -67,7 +68,7 @@ async function quiet(page: Page, completed = 0): Promise<void> {
     key: 'sound',
     value: '{"narration":false}',
   });
-  await page.reload();
+  await reload(page);
   await home(page);
   await mark(page);
 }
@@ -201,7 +202,7 @@ test('recarregar dentro de uma fase abre o início, e voltar sai', async ({
   await button(page, 'Jogar').click();
   await node(page, 1).click();
   await deep(page, 2);
-  await page.reload();
+  await reload(page);
   await home(page);
   await deep(page, 0);
   await expectLeaves(page);

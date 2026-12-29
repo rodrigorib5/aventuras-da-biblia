@@ -10,6 +10,7 @@ import {
   waitForStored,
   writeRecord,
 } from './profiles';
+import { reload } from './reload';
 
 // O arquivo define os próprios tamanhos: uma orientação basta.
 test.beforeEach(() => {
@@ -179,7 +180,7 @@ test('guardar, apagar tudo e restaurar devolve o que havia', async ({
   await showsAll();
   await expect(page.getByText('Dados apagados.')).toHaveCount(0);
 
-  await page.reload();
+  await reload(page);
   await expect(activeProfile(page)).toContainText('Bia');
   expect(await dump(page)).toEqual(before);
   await openParents(page);
@@ -372,7 +373,7 @@ test('falha no meio da troca: os dados de antes continuam', async ({
   await expect(button(page, 'Editar Lia')).toHaveCount(0);
   await expect(music).toBeChecked();
 
-  await page.reload();
+  await reload(page);
   await expect(activeProfile(page)).toContainText('Duda');
   expect(await dump(page)).toEqual(before);
 });

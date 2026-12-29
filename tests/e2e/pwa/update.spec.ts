@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { activeProfile, createProfile, waitForStored } from '../profiles';
 import { openApp } from './launch';
 import { startStaticServer, type StaticServer } from './staticServer';
+import { reload } from '../reload';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const DIST = join(ROOT, 'dist');
@@ -81,7 +82,7 @@ const updateButton = (page: Page) =>
 /** Sem servidor, o app abre na versão nova, com o perfil, e joga. */
 async function expectNewVersionOffline(page: Page): Promise<void> {
   await server.close();
-  await page.reload();
+  await reload(page);
   await expect(version(page)).toHaveAttribute('content', NEW_VERSION);
   await expect(activeProfile(page)).toContainText('Ana');
   await openEngine(page);

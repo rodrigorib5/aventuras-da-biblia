@@ -3,6 +3,7 @@ import { promptLine, questionsOf, rightLine } from '../../src/content/noe-quiz';
 import { openParents } from './adult';
 import { passGame, passQuiz } from './engine';
 import { readRecord, writeRecord } from './profiles';
+import { reload } from './reload';
 
 // Sem o Service Worker, os testes veem e trocam os pedidos de áudio.
 test.use({ serviceWorkers: 'block' });
@@ -75,7 +76,7 @@ test('narração desligada: joga a fase 1 em silêncio, e a escolha fica', async
   await expect(page.getByText('Não foi possível tocar')).toHaveCount(0);
   expect(requests).toEqual([]);
 
-  await page.reload();
+  await reload(page);
   await openParents(page);
   await expect(narration).not.toBeChecked();
   await narration.click();
@@ -110,7 +111,7 @@ test('gravação que falha: a escolha vale até fechar e o painel avisa', async 
   await expect(page.locator('.noe-text')).toContainText('Há muito tempo');
   expect(requests).toEqual([]);
 
-  await page.reload();
+  await reload(page);
   await openParents(page);
   await expect(toggle(page, 'Narração')).toBeChecked();
 });
@@ -198,7 +199,7 @@ async function seed(
     key: 'sound',
     value: JSON.stringify(off),
   });
-  await page.reload();
+  await reload(page);
 }
 
 test('a música toca nas partes alegres e cala nas do juízo', async ({

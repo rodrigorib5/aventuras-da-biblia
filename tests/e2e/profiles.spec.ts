@@ -9,6 +9,7 @@ import {
   waitForStored,
   writeRecord,
 } from './profiles';
+import { reload } from './reload';
 
 test('cria um perfil e o encontra ao recarregar', async ({ page, baseURL }) => {
   const problems = collectProblems(page, baseURL!);
@@ -19,7 +20,7 @@ test('cria um perfil e o encontra ao recarregar', async ({ page, baseURL }) => {
   const active = activeProfile(page);
   await expect(active).toContainText('Ana');
   await waitForStored(page, 'Ana');
-  await page.reload();
+  await reload(page);
 
   await expect(active).toContainText('Ana');
   await expect(active.getByRole('img', { name: 'Ovelha' })).toBeVisible();
@@ -47,7 +48,7 @@ test('troca entre perfis e lembra o último escolhido', async ({
   await ana.click();
   await expect(active).toContainText('Ana');
   await waitForStored(page, 'Ana');
-  await page.reload();
+  await reload(page);
 
   await expect(active).toContainText('Ana');
   await openProfiles(page);
@@ -99,7 +100,7 @@ test('perfil escolhido que não existe mais vale como nenhum', async ({
         };
       }),
   );
-  await page.reload();
+  await reload(page);
 
   // Há perfis, só nenhum escolhido: o botão não manda criar outro.
   await expect(
@@ -177,7 +178,7 @@ for (const { name, breakStorage } of FAILURES) {
 
     await page.getByRole('button', { name: 'Início' }).click();
     await expect(activeProfile(page)).toContainText('Ana');
-    await page.reload();
+    await reload(page);
     await expect(
       page.getByRole('button', { name: 'Criar perfil' }),
     ).toBeVisible();
@@ -259,7 +260,7 @@ test('armazenamento que responde tarde: perfil e progresso voltam', async ({
   const key = `noeProgress:${active!.value}`;
   await writeRecord(page, 'settings', { key, value: '3' });
   await page.addInitScript(holdStorage);
-  await page.reload();
+  await reload(page);
 
   const warning = page.getByRole('alert');
   await expect(warning).toHaveText(WARNING, { timeout: 10_000 });
@@ -283,7 +284,7 @@ test('jogar com o banco preso não diminui o progresso guardado', async ({
   ).toBeVisible();
   await writeRecord(page, 'settings', { key, value: '3' });
   await page.addInitScript(holdStorage);
-  await page.reload();
+  await reload(page);
 
   await play(page);
   await phase(page, 1, 'aberta').click({ timeout: 15_000 });
@@ -297,7 +298,7 @@ test('jogar com o banco preso não diminui o progresso guardado', async ({
   await expect(phase(page, 4, 'aberta')).toBeVisible();
   expect(await readRecord(page, 'settings', key)).toEqual({ key, value: '3' });
 
-  await page.reload();
+  await reload(page);
   await play(page);
   await expect(phase(page, 4, 'aberta')).toBeVisible();
 });
@@ -312,7 +313,7 @@ test('gravação que falha durante a espera mantém o aviso', async ({ page }) =
       throw new DOMException('cheio', 'QuotaExceededError');
     };
   });
-  await page.reload();
+  await reload(page);
   await createProfile(page, 'Bia', 'Peixe');
 
   await releaseStorage(page);
@@ -335,7 +336,7 @@ for (const avatar of ['camelo', 'constructor']) {
     const id = String(active!.value);
     const stored = await readRecord(page, 'profiles', id);
     await writeRecord(page, 'profiles', { ...stored, avatar });
-    await page.reload();
+    await reload(page);
 
     const chip = activeProfile(page);
     await expect(chip).toContainText('Ana');

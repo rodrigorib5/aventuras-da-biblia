@@ -17,6 +17,7 @@ import {
   waitForStored,
   writeRecord,
 } from './profiles';
+import { reload } from './reload';
 
 const node = (page: Page, n: number) =>
   page.getByRole('button', { name: new RegExp(`^Fase ${n}:`) });
@@ -41,7 +42,7 @@ test('concluir a fase abre a próxima, fica por perfil e pode recomeçar', async
   await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
   await expect(node(page, 2)).toHaveAccessibleName(/aberta/);
 
-  await page.reload();
+  await reload(page);
   await openNoe(page);
   await expect(node(page, 2)).toHaveAccessibleName(/aberta/);
 
@@ -398,7 +399,7 @@ test.describe('registro de início', () => {
       key: `noeProgress:${ana}`,
       value: '3',
     });
-    await page.reload();
+    await reload(page);
     await openNoe(page);
     await node(page, 1).click();
     await expect(heading(page, 0)).toBeVisible();
@@ -419,7 +420,7 @@ test.describe('registro de início', () => {
     await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
     await expect(node(page, 2)).toHaveAccessibleName(/aberta/);
 
-    await page.reload();
+    await reload(page);
     await openNoe(page);
     await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
     await expect(node(page, 2)).toHaveAccessibleName(/aberta/);
@@ -530,7 +531,7 @@ async function openAllPhases(page: Page): Promise<void> {
     key: `noeProgress:${await activeId(page)}`,
     value: '6',
   });
-  await page.reload();
+  await reload(page);
   await openNoe(page);
 }
 
@@ -648,7 +649,7 @@ async function openSilent(page: Page): Promise<void> {
     key: 'sound',
     value: '{"narration":false}',
   });
-  await page.reload();
+  await reload(page);
   await openNoe(page);
 }
 
@@ -748,7 +749,7 @@ test.describe('jogar de novo', () => {
       key: 'sound',
       value: '{"narration":false}',
     });
-    await page.reload();
+    await reload(page);
     await openNoe(page);
     return id;
   }

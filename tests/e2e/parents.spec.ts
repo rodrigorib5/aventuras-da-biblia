@@ -19,6 +19,7 @@ import {
   waitForStored,
   writeRecord,
 } from './profiles';
+import { reload } from './reload';
 
 const PARENTS = 'Área dos responsáveis';
 const WRONG = 'Resposta errada. Tente esta outra conta.';
@@ -217,7 +218,7 @@ test('editar um perfil mantém o progresso e o perfil ativo', async ({
     .poll(() => readRecord(page, 'profiles', ana))
     .toEqual({ ...before, nickname: 'Aninha', avatar: 'lion' });
 
-  await page.reload();
+  await reload(page);
   const chip = activeProfile(page);
   await expect(chip).toContainText('Davi');
   expect(await activeId(page)).toBe(davi);
@@ -274,7 +275,7 @@ test('gravação que falha: a edição vale até fechar e o painel avisa', async
     'Este aparelho não está guardando dados.',
   );
 
-  await page.reload();
+  await reload(page);
   await expect(activeProfile(page)).toContainText('Davi');
   expect((await readRecord(page, 'profiles', ana))!.nickname).toBe('Ana');
 });
@@ -347,7 +348,7 @@ test('o primeiro toque em "Remover" só pergunta', async ({ page }) => {
   await button(page, 'Cancelar').click();
   await expect(remove).toBeFocused();
   await expect(page.getByText(askRemove('Ana'))).toHaveCount(0);
-  await page.reload();
+  await reload(page);
   expect(await everything(page)).toEqual(before);
   expect((await readRecord(page, 'profiles', ana))!.nickname).toBe('Ana');
 });
@@ -389,7 +390,7 @@ test('remover o perfil ativo apaga só ele e o progresso dele', async ({
   await button(page, 'Voltar').click();
   await expect(button(page, 'Escolher perfil')).toBeVisible();
   await expect(activeProfile(page)).toHaveCount(0);
-  await page.reload();
+  await reload(page);
   await expect(button(page, 'Escolher perfil')).toBeVisible();
 });
 
@@ -431,7 +432,7 @@ test('apagar tudo deixa o aparelho vazio e o app abrindo', async ({ page }) => {
   expect(await everything(page)).toEqual({ profiles: [], settings: [] });
   await expect(narration).toBeChecked();
 
-  await page.reload();
+  await reload(page);
   await expect(button(page, 'Criar perfil')).toBeVisible();
   await expect(page.getByRole('status')).toHaveText(
     'Pronto para usar sem internet',
@@ -564,7 +565,7 @@ async function threeProfiles(page: Page) {
   ]) {
     await writeRecord(page, 'settings', { key, value });
   }
-  await page.reload();
+  await reload(page);
   await expect(activeProfile(page)).toContainText('Caio');
   return ids;
 }
