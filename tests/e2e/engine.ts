@@ -91,7 +91,7 @@ export async function answerQuiz(page: Page, phase: number): Promise<void> {
 }
 
 /** Toca no botão até ele sair da tela; repetir durante o andar não atrapalha. */
-async function clickUntilGone(page: Page, name: string): Promise<void> {
+export async function clickUntilGone(page: Page, name: string): Promise<void> {
   const button = page.getByRole('button', { name });
   await expect(button).toBeVisible({ timeout: 60_000 });
   // Com muitos navegadores juntos, o desenho anda em câmera lenta.

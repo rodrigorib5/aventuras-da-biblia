@@ -26,6 +26,7 @@ const GIFT_ART: Record<Gift['id'], ArtName> = {
   arca: 'arca',
   folha: 'folha',
   arco: 'arcoiris',
+  animais: 'animais',
 };
 
 /** Na ordem da história: por fase, e a atividade antes do fim da fase. */

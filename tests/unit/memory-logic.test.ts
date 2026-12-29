@@ -23,10 +23,13 @@ const after = (...taps: number[]) =>
 /** Números de 0 a 1 sempre iguais para a mesma semente. */
 function seeded(seed: number): () => number {
   let value = seed;
-  return () => {
+  const next = () => {
     value = (value * 48271) % 2147483647;
     return value / 2147483647;
   };
+  // Os primeiros números de sementes pequenas são todos perto de zero.
+  for (let i = 0; i < 5; i++) next();
+  return next;
 }
 
 describe('deal', () => {

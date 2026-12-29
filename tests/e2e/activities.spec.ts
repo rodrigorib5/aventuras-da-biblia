@@ -2,7 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 import { passAdultGate } from './adult';
 import { gifts, noeStory } from '../../src/content/noe';
 import { PIECES } from '../../src/features/noe/puzzleLogic';
-import { answerQuiz, card, passQuiz, slot, solveMemory } from './engine';
+import {
+  answerQuiz,
+  card,
+  clickUntilGone,
+  passQuiz,
+  slot,
+  solveMemory,
+} from './engine';
 import { expectLayout, expectNoScroll } from './layout';
 import {
   createProfile,
@@ -272,7 +279,7 @@ async function openMemory(
   await page.reload();
   await button(page, 'Jogar').click();
   await node(page, 5).click();
-  for (let i = 0; i < 3; i++) await button(page, 'Ajudar').click();
+  await clickUntilGone(page, 'Ajudar');
   await button(page, 'Concluir fase').click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
     pairs.instruction,

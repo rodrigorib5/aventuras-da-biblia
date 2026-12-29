@@ -1080,7 +1080,8 @@
   background: #fff3bf;
 }
 
-.puzzle-gift .puzzle-ribbon {
+.puzzle-gift .puzzle-ribbon,
+.memory-gift .puzzle-ribbon {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -1090,11 +1091,11 @@
 
 /* A instrução é comprida: as letras são menores que as dos desafios, para o
    quadro crescer. */
-.quiz-card:has(.puzzle) h2 {
+.quiz-card:has(.puzzle, .memory) h2 {
   font-size: 1.125rem;
 }
 
-.quiz-card:has(.puzzle) .quiz-feedback {
+.quiz-card:has(.puzzle, .memory) .quiz-feedback {
   font-size: var(--text-sm);
 }
 
@@ -1112,7 +1113,7 @@
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .quiz-card:has(.puzzle) h2 {
+  .quiz-card:has(.puzzle, .memory) h2 {
     font-size: var(--text-sm);
   }
 
@@ -1233,4 +1234,142 @@
 
 .lazy-screen p {
   margin: 0;
+}
+
+/* Memória: seis cartas de 3 x 2, no tamanho que couber. */
+.memory {
+  flex: 1;
+  align-self: stretch;
+  min-height: 7rem;
+  container-type: size;
+}
+
+.memory-board {
+  --card: min(
+    (100cqw - 2 * var(--space-2)) / 3,
+    (100cqh - var(--space-2)) / 2,
+    11rem
+  );
+  display: grid;
+  grid-template-columns: repeat(3, var(--card));
+  grid-auto-rows: var(--card);
+  align-content: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 100%;
+}
+
+.memory-card {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-1);
+  border: 4px solid var(--white);
+  border-radius: var(--radius-md);
+  background: var(--blue);
+  color: var(--white);
+  box-shadow: 0 5px 0 var(--blue-edge);
+}
+
+.memory-card[data-open='true'] {
+  border-color: var(--line);
+  background: var(--white);
+  box-shadow: 0 5px 0 var(--line);
+}
+
+/* Par achado: traço grosso e marca, não só a cor. */
+.memory-card[data-found='true'] {
+  border: 6px solid var(--green);
+  background: var(--green-light);
+}
+
+/* A marca fica no canto, sem tapar o bicho. */
+.memory-card .puzzle-mark {
+  top: -0.5rem;
+  right: -0.5rem;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Destaque por contorno grosso e tamanho. */
+.memory-card[data-show='true'] {
+  z-index: 1;
+  border: 5px solid var(--sun-edge);
+  box-shadow: 0 0 0 5px var(--sun);
+  scale: 1.08;
+}
+
+.memory-face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  font-size: calc(var(--text-xl) * 1.4);
+}
+
+/* Só o desenho gira; o botão fica no lugar, para o dedo acertar. */
+@media (prefers-reduced-motion: no-preference) {
+  .memory-face {
+    animation: memory-turn 0.25s ease-out;
+  }
+
+  @keyframes memory-turn {
+    from {
+      scale: 0 1;
+    }
+  }
+}
+
+/* O presente vem ao lado de "Continuar": as cartas não saem do lugar. */
+.memory-gift {
+  position: relative;
+  box-sizing: border-box;
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  padding: var(--space-1);
+  border: 3px solid var(--sun-edge);
+  border-radius: var(--radius-md);
+  background: #fff3bf;
+}
+
+.quiz-footer:has(.memory-gift) {
+  align-items: center;
+  gap: var(--space-3);
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .quiz-footer:has(.memory-gift) {
+    flex-direction: column;
+    justify-content: center;
+  }
+}
+
+/* A instrução da memória é a mais comprida: em 568x320, letras menores deixam
+   as cartas grandes, sem rolar. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .quiz-card:has(.memory) h2 {
+    font-size: var(--text-xs);
+    line-height: 1.2;
+  }
+
+  .memory {
+    min-height: 6.5rem;
+  }
+
+  .quiz-card:has(.memory) .quiz-feedback {
+    min-height: 1.4em;
+    font-size: var(--text-xs);
+    line-height: 1.25;
+  }
+
+  .memory-card {
+    padding: 0;
+    border-width: 3px;
+  }
+
+  .memory-card[data-found='true'] {
+    border-width: 5px;
+  }
 }

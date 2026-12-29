@@ -8,6 +8,7 @@ import {
   allLines,
   animalsLines,
   callLines,
+  cardNames,
   celebrationLine,
   celebrations,
   closedGiftLine,
@@ -96,13 +97,22 @@ function play(scene: NoeScene): string[] {
     );
   }
   if (game) {
+    const memory = game.type === 'memory';
+    const title = memory
+      ? `**Achar os pares de animais** (depois da cena; seis cartas, três pares; referência ${game.reference}):`
+      : `**Montar o desenho da arca** (depois da cena; um toque no lugar de cada uma das seis peças; referência ${game.reference}):`;
     out.push(
-      `**Montar o desenho da arca** (depois da cena; um toque no lugar de cada uma das seis peças; referência ${game.reference}):`,
+      title,
       '',
       ...bullets([
         `Instrução: ${gameIntro(game).text}`,
-        `Ao encaixar: ${gameRight(game).text}`,
-        `Ao montar tudo: ${gameDone(game).text}`,
+        ...(memory
+          ? [
+              `Cartas, com o nome falado (três dos cinco, por sorteio): ${Object.values(cardNames).join(' · ')}`,
+            ]
+          : []),
+        `${memory ? 'Ao achar um par' : 'Ao encaixar'}: ${gameRight(game).text}`,
+        `${memory ? 'Ao achar todos' : 'Ao montar tudo'}: ${gameDone(game).text}`,
         `Ao errar: ${almostLine.text} Depois de dois erros: ${showLine.text}`,
       ]),
       '',
@@ -229,7 +239,7 @@ export function reviewDocument(): string {
         const when =
           gift.afterGame === undefined
             ? `Depois da fase ${gift.phase}`
-            : `Ao montar a arca, na fase ${gift.phase} (uma vez só)`;
+            : `Ao ${gift.afterGame === 'pares' ? 'achar os pares' : 'montar a arca'}, na fase ${gift.phase} (uma vez só)`;
         return `${when}: ${gift.line.text}`;
       }),
       `Ao abrir a coleção ("Meus presentes"): ${collectionLine.text}`,

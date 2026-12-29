@@ -42,6 +42,7 @@ export interface Story {
     activity?: Activity;
     game?: {
       id: string;
+      type: string;
       reference: string;
       instruction: string;
       right: string;
@@ -162,6 +163,7 @@ export function storyProblems(value: unknown, textCode: string): string[] {
       activities += 1;
       texts(item(scene.game), `${path}.game.`, [
         'id',
+        'type',
         'reference',
         'instruction',
         'right',

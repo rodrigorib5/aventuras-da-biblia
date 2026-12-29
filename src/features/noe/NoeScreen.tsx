@@ -7,6 +7,7 @@ import {
   tapLines,
 } from '../../content/noe';
 import { questionsOf } from '../../content/noe-quiz';
+import { MemoryView } from './MemoryView';
 import { PuzzleView } from './PuzzleView';
 import { QuizView } from './QuizView';
 import { useFitText } from './useFitText';
@@ -44,7 +45,7 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
   const profileId = useProfileStore((state) => state.activeProfileId);
   const [completed, setCompleted] = useState<number>();
   const [activities, setActivities] = useState<string[]>([]);
-  // A fase cuja atividade de montar está na tela, entre a cena e o desafio.
+  // A fase cuja atividade está na tela, entre a cena e o desafio.
   const [building, setBuilding] = useState<number>();
   const [phase, setPhase] = useState<number>();
   // A fase que acabou de ser concluída: o mapa comemora e Noé anda dali.
@@ -84,6 +85,7 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
   const game =
     building === undefined ? undefined : noeStory.scenes[building].game;
   const View = scene?.map ? GatherView : SceneView;
+  const Game = game?.type === 'memory' ? MemoryView : PuzzleView;
 
   return (
     <main className="noe-screen" data-music={music ? 'on' : 'off'}>
@@ -100,7 +102,8 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
           <p className="loading">Carregando…</p>
         </>
       ) : game ? (
-        <PuzzleView
+        <Game
+          key={building}
           game={game}
           gift={
             newGifts(

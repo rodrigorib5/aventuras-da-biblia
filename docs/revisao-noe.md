@@ -8,7 +8,7 @@ Os desenhos e a voz só aparecem no app: <https://rodrigorib5.github.io/aventura
 
 ## 1. Estado e código do texto
 
-- **Código deste texto:** `ec8f99e95b34`
+- **Código deste texto:** `c3fe726cc64b`
 - **Estado:** fica registrado no arquivo `src/content/noe-review.ts`. Enquanto não for `approved` (aprovado) ou `published` (publicado), o app mostra "Rascunho – aguardando revisão bíblica".
 
 ## 2. O que conferir
@@ -219,6 +219,14 @@ O que está marcado como **Encenação** foi criado para a brincadeira e não é
 
 **Ao terminar:** Quando a terra secou, Deus mandou Noé sair da arca com sua família e os animais.
 
+**Achar os pares de animais** (depois da cena; seis cartas, três pares; referência Gênesis 8.15–19):
+
+- Instrução: Deus mandou Noé sair da arca com sua família e os animais. Toque nas cartas e ache os animais iguais.
+- Cartas, com o nome falado (três dos cinco, por sorteio): Leão · Elefante · Girafa · Ovelha · Pomba
+- Ao achar um par: Isso! Você achou o par.
+- Ao achar todos: Muito bem! Você achou todos os pares. Deus guardou os animais na arca, e eles saíram para viver na terra.
+- Ao errar: Quase! Tente de novo. Depois de dois erros: Olhe! É este aqui. Toque nele.
+
 **Cartão ao concluir** (com festa): Muito bem! A terra secou.
 
 #### Pergunta: Qual pássaro Noé soltou primeiro? Toque nele.
@@ -283,6 +291,7 @@ O que está marcado como **Encenação** foi criado para a brincadeira e não é
 - Depois da fase 5: Um presente: a folha de oliveira, como a que a pomba trouxe no bico.
 - Depois da fase 6: Um presente: o arco nas nuvens, sinal da aliança de Deus.
 - Ao montar a arca, na fase 2 (uma vez só): Um presente: a arca que Deus mandou Noé fazer.
+- Ao achar os pares, na fase 5 (uma vez só): Um presente: os animais que Deus guardou na arca.
 - Ao abrir a coleção ("Meus presentes"): Estes são os seus presentes da história. Toque em um deles.
 - Na coleção, ao tocar em um presente fechado: Este presente ainda está fechado. Ele abre na fase 5.
 - Na coleção, ao tocar em um presente fechado: Este presente ainda está fechado. Ele abre na fase 6.
@@ -298,7 +307,7 @@ O que está marcado como **Encenação** foi criado para a brincadeira e não é
 ## 7. Notas de sensibilidade
 
 - A morte no dilúvio é dita sem imagem nem detalhe (Gênesis 7.21–23). Ela não deve virar ameaça para a criança.
-- Chamar os animais é uma brincadeira: o texto diz que foi Deus quem os trouxe até Noé (Gênesis 6.20; 7.9).
+- Chamar os animais e achar os pares são brincadeiras: o texto diz que foi Deus quem trouxe os animais até Noé (Gênesis 6.20; 7.9).
 - Gênesis 6.1–4 e 9.18–29 ficaram de fora do episódio. O adulto pode encontrar esses trechos ao ler com a criança.
 
 ## 8. Como registrar a revisão
@@ -314,7 +323,7 @@ Para registrar a aprovação:
    editorialStatus: 'approved',
    reviewer: 'nome do revisor',
    approvedAt: 'AAAA-MM-DD',
-   textCode: 'ec8f99e95b34',
+   textCode: 'c3fe726cc64b',
    ```
 
 3. Grave com o botão "Commit changes", direto na `main`.

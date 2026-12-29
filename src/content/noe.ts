@@ -38,15 +38,24 @@ export interface NoeMap {
   door: string;
 }
 
-/** Montar um desenho peça por peça, depois da cena. */
-export interface NoeGame {
-  id: 'monte-arca';
-  type: 'puzzle';
+/** Uma brincadeira depois da cena: montar um desenho ou achar os pares. */
+export type NoeGame = {
   reference: string;
   instruction: string;
   right: string;
   done: string;
-}
+} & ({ id: 'monte-arca'; type: 'puzzle' } | { id: 'pares'; type: 'memory' });
+
+/** Os animais das cartas de memória, com o nome falado e escrito. */
+export const cardNames = {
+  leao: 'Leão',
+  elefante: 'Elefante',
+  girafa: 'Girafa',
+  ovelha: 'Ovelha',
+  pomba: 'Pomba',
+};
+
+export type CardId = keyof typeof cardNames;
 
 export interface NoeScene {
   id: NoeSceneId;
@@ -138,7 +147,7 @@ export const noeStory = {
   ],
   sensitivityNotes: [
     'A morte no dilúvio é dita sem imagem nem detalhe (Gênesis 7.21–23). Ela não deve virar ameaça para a criança.',
-    'Chamar os animais é uma brincadeira: o texto diz que foi Deus quem os trouxe até Noé (Gênesis 6.20; 7.9).',
+    'Chamar os animais e achar os pares são brincadeiras: o texto diz que foi Deus quem trouxe os animais até Noé (Gênesis 6.20; 7.9).',
     'Gênesis 6.1–4 e 9.18–29 ficaram de fora do episódio. O adulto pode encontrar esses trechos ao ler com a criança.',
   ],
   parentNotes: [
@@ -316,6 +325,15 @@ export const noeStory = {
         ],
         done: 'Quando a terra secou, Deus mandou Noé sair da arca com sua família e os animais.',
       },
+      game: {
+        id: 'pares',
+        type: 'memory',
+        reference: 'Gênesis 8.15–19',
+        instruction:
+          'Deus mandou Noé sair da arca com sua família e os animais. Toque nas cartas e ache os animais iguais.',
+        right: 'Isso! Você achou o par.',
+        done: 'Muito bem! Você achou todos os pares. Deus guardou os animais na arca, e eles saíram para viver na terra.',
+      },
     },
     {
       id: 'alianca',
@@ -417,6 +435,7 @@ export const gameRight = (game: NoeGame) =>
   narration(`${game.id}-certo`, game.right);
 export const gameDone = (game: NoeGame) =>
   narration(`${game.id}-fim`, game.done);
+export const cardLine = (id: CardId) => narration(`carta-${id}`, cardNames[id]);
 
 /** Textos do mapa de fases. */
 export const levelMap = {
@@ -495,6 +514,16 @@ export const gifts = [
       'Um presente: a arca que Deus mandou Noé fazer.',
     ),
   },
+  {
+    id: 'animais' as const,
+    afterGame: 'pares' as const,
+    phase: 5,
+    name: 'Os animais',
+    line: narration(
+      'presente-animais',
+      'Um presente: os animais que Deus guardou na arca.',
+    ),
+  },
 ];
 
 export type Gift = (typeof gifts)[number];
@@ -520,6 +549,7 @@ export function allLines(): NarrationLine[] {
     levelMap.giftLocked,
     ...noeStory.scenes.flatMap((_, i) => [phaseLine(i), celebrationLine(i)]),
     ...gifts.map((gift) => gift.line),
+    ...(Object.keys(cardNames) as CardId[]).map(cardLine),
     collectionLine,
     // Dois presentes da mesma fase dizem a mesma frase, em um só arquivo.
     ...new Map(
