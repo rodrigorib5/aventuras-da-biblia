@@ -1,0 +1,48 @@
+/** Sons curtos e originais, sintetizados na hora: nada a baixar. */
+import type { NoeCall } from '../../content/noe';
+
+/** Um tom: começo, duração (s), frequências ao longo dele, forma e tremor. */
+type Tone = [number, number, number[], OscillatorType, number?];
+
+const SOUNDS: Record<NoeCall['id'], Tone[]> = {
+  leao: [[0, 0.8, [90, 150, 110, 70], 'sawtooth', 28]],
+  elefante: [[0, 0.75, [300, 620, 560, 340], 'sawtooth', 9]],
+  girafa: [[0, 0.7, [150, 190, 160], 'sine', 5]],
+  ovelha: [[0, 0.7, [420, 400, 370], 'triangle', 14]],
+  passaro: [0, 0.18, 0.36, 0.6].map((start): Tone => [
+    start,
+    0.14,
+    [2200, 3200, 2600],
+    'sine',
+  ]),
+};
+
+let context: AudioContext | undefined;
+
+export function playAnimalSound(id: NoeCall['id']): void {
+  if (typeof AudioContext === 'undefined') return;
+  context ??= new AudioContext();
+  void context.resume();
+  for (const [start, length, pitches, type, tremble] of SOUNDS[id]) {
+    const from = context.currentTime + start;
+    const oscillator = context.createOscillator();
+    const volume = context.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueCurveAtTime(pitches, from, length);
+    volume.gain.setValueAtTime(0, from);
+    volume.gain.linearRampToValueAtTime(0.18, from + 0.05);
+    volume.gain.linearRampToValueAtTime(0, from + length);
+    oscillator.connect(volume).connect(context.destination);
+    if (tremble) {
+      const wobble = context.createOscillator();
+      const depth = context.createGain();
+      wobble.frequency.value = tremble;
+      depth.gain.value = pitches[0] * 0.08;
+      wobble.connect(depth).connect(oscillator.frequency);
+      wobble.start(from);
+      wobble.stop(from + length);
+    }
+    oscillator.start(from);
+    oscillator.stop(from + length);
+  }
+}

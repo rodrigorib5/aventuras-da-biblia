@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { passQuiz } from './engine';
 import { collectProblems } from './problems';
 import {
   activeProfile,
@@ -157,13 +158,21 @@ for (const { name, breakStorage } of FAILURES) {
     await expect(warning).toContainText(HOW_TO_FIX);
     await page.getByRole('button', { name: 'Ana' }).click();
 
+    // Joga a primeira fase inteira, sem o aviso aparecer no caminho.
     await page.getByRole('button', { name: 'Jogar' }).click();
-    await expect(page.getByText('Carregando')).toHaveCount(0);
+    await page.getByRole('button', { name: /^Fase 1:/ }).click();
+    await expect(
+      page.locator('.noe-stage[data-state=ready] canvas'),
+    ).toHaveCount(1);
     await expect(warning).toHaveCount(0);
-    await page.locator('canvas').click();
-    await expect(page.getByRole('status')).toHaveText('Estrelas: 1');
+    await page.getByRole('button', { name: 'Concluir fase' }).click();
+    await passQuiz(page, 0);
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(
+      page.getByRole('button', { name: /^Fase 2:.*aberta/ }),
+    ).toBeVisible();
 
-    await page.getByRole('button', { name: 'Voltar' }).click();
+    await page.getByRole('button', { name: 'Início' }).click();
     await expect(activeProfile(page)).toContainText('Ana');
     await page.reload();
     await expect(

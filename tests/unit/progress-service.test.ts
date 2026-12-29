@@ -1,0 +1,26 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  loadNoeProgress,
+  parseProgress,
+  saveNoeProgress,
+} from '../../src/services/progressService.ts';
+
+describe('parseProgress', () => {
+  it.each([undefined, '', 'abc', '-1', '2.5'])('%j vale zero', (value) => {
+    expect(parseProgress(value)).toBe(0);
+  });
+
+  it('aceita o que foi gravado e não passa de seis', () => {
+    expect(parseProgress('3')).toBe(3);
+    expect(parseProgress('99')).toBe(6);
+  });
+});
+
+// No Node não há IndexedDB: é o caso do aparelho sem armazenamento.
+it('sem armazenamento, guarda na memória, separado por perfil', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  await saveNoeProgress('ana', 2);
+  expect(await loadNoeProgress('ana')).toBe(2);
+  expect(await loadNoeProgress('bia')).toBe(0);
+  expect(await loadNoeProgress(null)).toBe(0);
+});

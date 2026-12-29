@@ -1,3 +1,5 @@
+import { BackIcon } from '../../ui/icons';
+import { IconButton, TopBar } from '../../ui/TopBar';
 import { useEffect } from 'react';
 import { checkForUpdate } from '../../offline/serviceWorker';
 import { useInstallStore } from '../../stores/installStore';
@@ -16,23 +18,29 @@ export function ParentsScreen({ onExit }: { onExit: () => void }) {
 
   return (
     <main className="parents-screen">
-      <button type="button" className="small-button" onClick={onExit}>
-        Voltar
-      </button>
-      <h1>Área dos responsáveis</h1>
-      <UpdateNotice />
-      {!installed && (
+      <TopBar
+        title="Área dos responsáveis"
+        start={
+          <IconButton label="Voltar" onClick={onExit}>
+            <BackIcon />
+          </IconButton>
+        }
+      />
+      <div className="page">
+        <UpdateNotice />
+        {!installed && (
+          <section>
+            <h2>Instalar no aparelho</h2>
+            <InstallHelp />
+          </section>
+        )}
+        <OfflinePanel />
+        <StoragePanel />
         <section>
-          <h2>Instalar no aparelho</h2>
-          <InstallHelp />
+          <h2>Versão</h2>
+          <p>{import.meta.env.VITE_APP_VERSION}</p>
         </section>
-      )}
-      <OfflinePanel />
-      <StoragePanel />
-      <section>
-        <h2>Versão</h2>
-        <p>{import.meta.env.VITE_APP_VERSION}</p>
-      </section>
+      </div>
     </main>
   );
 }

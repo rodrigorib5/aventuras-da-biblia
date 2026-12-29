@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import type { EmitGameEvent } from '../gameEvents';
+import type { EmitGameEvent, GameCommand } from '../gameEvents';
 
 export interface GameModule {
   id: string;
@@ -8,6 +8,8 @@ export interface GameModule {
 
 export interface GameHandle {
   destroy: () => void;
+  /** A cena ouve em this.game.events, no evento 'command'. */
+  send: (command: GameCommand) => void;
 }
 
 type SceneHooks = Partial<
@@ -70,6 +72,7 @@ export function startGame(
   observer.observe(parent);
 
   return {
+    send: (command) => void game.events.emit('command', command),
     destroy: () => {
       observer.disconnect();
       game.destroy(true);

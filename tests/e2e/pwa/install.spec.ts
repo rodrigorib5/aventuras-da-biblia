@@ -1,3 +1,4 @@
+import { openEngine } from '../engine';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -56,7 +57,7 @@ test('é instalável e, com o navegador fechado e sem rede, abre e joga', async 
     ).toBeVisible();
     await expect(page.getByRole('status')).toHaveText(READY);
 
-    await page.getByRole('button', { name: 'Jogar' }).click();
+    await openEngine(page);
     await expect(page.getByText('Carregando')).toHaveCount(0);
     await page.locator('canvas').click();
     await expect(page.getByRole('status')).toHaveText('Estrelas: 1');

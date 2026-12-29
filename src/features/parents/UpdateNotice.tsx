@@ -14,6 +14,7 @@ export function UpdateNotice() {
       <p>Há uma versão nova do app.</p>
       <button
         type="button"
+        className="button-primary"
         disabled={updating}
         onClick={() => {
           setUpdating(true);

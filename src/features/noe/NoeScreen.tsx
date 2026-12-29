@@ -1,0 +1,197 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  celebrations,
+  introLines,
+  noeStory,
+  tapLines,
+} from '../../content/noe';
+import { questionsOf } from '../../content/noe-quiz';
+import { QuizView } from './QuizView';
+import { useFitText } from './useFitText';
+import { NoeStage } from './NoeStage';
+import { useNarration } from './useNarration';
+import { GatherView } from './GatherView';
+import { LevelMap } from './LevelMap';
+import type { GameCommand } from '../../game/gameEvents';
+import {
+  loadNoeProgress,
+  saveNoeProgress,
+} from '../../services/progressService';
+import { useProfileStore } from '../../stores/profileStore';
+import {
+  DRAFT_NOTE,
+  Lines,
+  Nav,
+  SceneHeader,
+  SilentHint,
+  type SceneViewProps,
+} from './parts';
+import { TopBar, IconButton } from '../../ui/TopBar';
+import { BackIcon } from '../../ui/icons';
+
+export function NoeScreen({ onExit }: { onExit: () => void }) {
+  const storage = useProfileStore((state) => state.storage);
+  const profileId = useProfileStore((state) => state.activeProfileId);
+  const [completed, setCompleted] = useState<number>();
+  const [phase, setPhase] = useState<number>();
+  // A fase que acabou de ser concluída: o mapa comemora e Noé anda dali.
+  const [finished, setFinished] = useState<number>();
+  // A fase cujos desafios estão na tela, entre a cena e o mapa.
+  const [asking, setAsking] = useState<number>();
+
+  useEffect(() => {
+    if (storage === 'loading') return;
+    let cancelled = false;
+    void loadNoeProgress(profileId).then((value) => {
+      if (!cancelled) setCompleted(value);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [storage, profileId]);
+
+  function save(value: number) {
+    setCompleted(value);
+    void saveNoeProgress(profileId, value);
+  }
+
+  const scene = phase === undefined ? undefined : noeStory.scenes[phase];
+  const View = scene?.map ? GatherView : SceneView;
+
+  return (
+    <main className="noe-screen">
+      {completed === undefined ? (
+        <>
+          <TopBar
+            title="Noé e a arca"
+            note={DRAFT_NOTE}
+            start={
+              <IconButton label="Início" onClick={onExit}>
+                <BackIcon />
+              </IconButton>
+            }
+          />
+          <p className="loading">Carregando…</p>
+        </>
+      ) : asking !== undefined ? (
+        <QuizView
+          key={asking}
+          questions={questionsOf(asking)}
+          sober={celebrations[asking].sober}
+          onDone={() => {
+            setFinished(asking);
+            setAsking(undefined);
+          }}
+        />
+      ) : scene ? (
+        // A key zera o progresso e o desenho a cada fase.
+        <View
+          key={scene.id}
+          scene={scene}
+          position={`${phase! + 1} de ${noeStory.scenes.length}`}
+          onMap={() => setPhase(undefined)}
+          onFinish={() => {
+            if (phase! + 1 > completed) save(phase! + 1);
+            setAsking(phase);
+            setPhase(undefined);
+          }}
+        />
+      ) : (
+        <LevelMap
+          completed={completed}
+          finished={finished}
+          onExit={onExit}
+          onPlay={(index) => {
+            setFinished(undefined);
+            setPhase(index);
+          }}
+          onRestart={() => {
+            setFinished(undefined);
+            save(0);
+          }}
+        />
+      )}
+    </main>
+  );
+}
+
+function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
+  const [found, setFound] = useState<string[]>([]);
+  const foundRef = useRef<string[]>([]);
+  const { play, stop, playing, unavailable } = useNarration();
+  const { activity } = scene;
+  const sendRef = useRef<((command: GameCommand) => void) | null>(null);
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
+
+  const complete = !activity || found.length === activity.hotspots.length;
+  const latest = activity?.hotspots.find((spot) => spot.id === found.at(-1));
+  const lines = useMemo(
+    () => (latest ? tapLines(scene, latest, complete) : introLines(scene)),
+    [scene, latest, complete],
+  );
+  const panelRef = useFitText<HTMLElement>(`${lines.map((l) => l.id)}${ready}`);
+  // Ao trocar de cena este componente sai, e useNarration para o áudio.
+  useEffect(() => {
+    play(introLines(scene));
+  }, [scene, play]);
+
+  const tap = useCallback(
+    (id: string) => {
+      const spot = activity?.hotspots.find((item) => item.id === id);
+      if (!spot || foundRef.current.includes(id)) return;
+      foundRef.current = [...foundRef.current, id];
+      setFound(foundRef.current);
+      const finished = foundRef.current.length === activity!.hotspots.length;
+      play(tapLines(scene, spot, finished));
+    },
+    [scene, activity, play],
+  );
+
+  return (
+    <>
+      <SceneHeader
+        title={scene.title}
+        onMap={onMap}
+        playing={playing}
+        onRepeat={() => play(lines)}
+        onStop={stop}
+      />
+      <div className="noe-body">
+        <NoeStage
+          scene={scene}
+          onTap={tap}
+          onReady={onReady}
+          sendRef={sendRef}
+        />
+        <section className="noe-panel" ref={panelRef}>
+          <p className="noe-reference">
+            {scene.reference} · cena {position}
+          </p>
+          <Lines lines={lines} />
+          {activity && found.length > 0 && !complete && (
+            <p className="noe-hint">{activity.instruction}</p>
+          )}
+          <SilentHint show={unavailable} />
+        </section>
+        <div className="noe-footer">
+          {ready && activity && !complete && (
+            <div className="noe-actions">
+              <p>
+                {found.length} de {activity.hotspots.length}
+              </p>
+              <button
+                type="button"
+                className="button-primary"
+                onClick={() => sendRef.current?.({ type: 'TAP_NEXT' })}
+              >
+                Ajudar
+              </button>
+            </div>
+          )}
+          <Nav complete={complete} onFinish={onFinish} />
+        </div>
+      </div>
+    </>
+  );
+}

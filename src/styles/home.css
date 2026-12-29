@@ -1,0 +1,269 @@
+/* Tela de abertura: capa de jogo, com cenário até as bordas. */
+.home-screen {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'top' 'logo' 'warn' 'art' 'play' 'adults';
+  justify-items: center;
+  row-gap: var(--space-2);
+  height: 100dvh;
+  min-height: 30rem;
+  padding: var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left);
+  overflow: hidden;
+  text-align: center;
+}
+
+.home-top {
+  grid-area: top;
+  justify-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.badge {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--white);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.profile-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 56px;
+  margin-left: auto;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  border: 3px solid var(--white);
+  border-radius: var(--radius-full);
+  background: var(--cream);
+  box-shadow: var(--lift);
+}
+
+.profile-chip .avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--cream);
+}
+
+.nickname {
+  max-width: 9rem;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip-action {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.chip-action::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-full);
+}
+
+.chip-action:active,
+.chip-action:hover {
+  translate: none;
+  box-shadow: none;
+  filter: none;
+}
+
+.logo {
+  grid-area: logo;
+  display: flex;
+  flex-direction: column;
+  margin: var(--space-2) 0 0;
+  font-size: clamp(2.5rem, min(14vw, 8.5vh), 5rem);
+  line-height: 0.98;
+  /* Contorno branco: o título se destaca de qualquer céu. */
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.14em var(--white);
+  filter: drop-shadow(0 0.08em 0 var(--shadow));
+}
+
+.home-screen .storage-warning {
+  grid-area: warn;
+  margin: 0;
+}
+
+.title-art {
+  overflow: visible;
+  grid-area: art;
+  align-self: stretch;
+  width: 100%;
+  max-width: 48rem;
+  height: 100%;
+  min-height: 0;
+}
+
+.play-button {
+  grid-area: play;
+  min-width: min(17rem, 100%);
+  min-height: 84px;
+  border: 5px solid var(--white);
+  border-radius: var(--radius-lg);
+  background: var(--sun);
+  box-shadow: 0 8px 0 var(--sun-edge);
+  font-size: 2.25rem;
+}
+
+.play-button .icon {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.home-adults {
+  grid-area: adults;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+
+.home-adults > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.home-adults .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.home-adults .offline-status {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: rgb(255 255 255 / 85%);
+  font-size: var(--text-xs);
+}
+
+.title-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(var(--sky-deep), var(--sky-light));
+}
+
+.title-sun {
+  position: absolute;
+  top: 16%;
+  left: 4%;
+  width: 5rem;
+  height: 5rem;
+}
+
+.cloud {
+  position: absolute;
+  width: 8rem;
+  opacity: 0.9;
+}
+
+.cloud-1 {
+  top: 25%;
+  left: -2%;
+}
+
+.cloud-2 {
+  top: 24%;
+  right: 3%;
+  width: 6rem;
+}
+
+.cloud-3 {
+  top: 8%;
+  left: 68%;
+  width: 4.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cloud {
+    animation: drift 9s ease-in-out infinite alternate;
+  }
+
+  .cloud-2 {
+    animation-duration: 13s;
+    animation-direction: alternate-reverse;
+  }
+
+  .title-sun {
+    animation: spin 60s linear infinite;
+  }
+
+  .title-hop {
+    animation: level-hop 2.4s ease-in-out infinite;
+  }
+
+  .title-float {
+    animation: float 3s ease-in-out infinite alternate;
+  }
+
+  @keyframes drift {
+    to {
+      translate: 1.5rem 0;
+    }
+  }
+
+  @keyframes float {
+    to {
+      translate: -6px 10px;
+    }
+  }
+}
+
+/* Deitado: título e botão à esquerda, cenário à direita. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .home-screen {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      'top top'
+      'logo art'
+      'warn art'
+      'play art'
+      'adults adults';
+    column-gap: var(--space-4);
+    min-height: 20rem;
+  }
+
+  .logo {
+    align-self: end;
+    margin: 0;
+    font-size: clamp(2rem, 13vh, 3.5rem);
+  }
+
+  .play-button {
+    min-height: 68px;
+    font-size: 1.75rem;
+  }
+
+  .home-adults {
+    justify-self: stretch;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-top: 0;
+  }
+}

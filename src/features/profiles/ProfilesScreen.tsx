@@ -1,3 +1,5 @@
+import { BackIcon } from '../../ui/icons';
+import { IconButton, TopBar } from '../../ui/TopBar';
 import { useState, type FormEvent } from 'react';
 import {
   AVATAR_IDS,
@@ -39,82 +41,92 @@ export function ProfilesScreen({ onDone }: { onDone: () => void }) {
 
   return (
     <main className="profiles-screen">
-      <button type="button" className="small-button" onClick={onDone}>
-        Voltar
-      </button>
-      <h1>Quem vai jogar?</h1>
-      <StorageWarning>
-        <p>Saia da navegação anônima ou libere espaço e abra o app de novo.</p>
-      </StorageWarning>
-
-      {profiles.length > 0 && (
-        <ul className="profile-list">
-          {profiles.map((profile) => (
-            <li key={profile.id}>
-              <button
-                type="button"
-                className="profile-button"
-                aria-pressed={profile.id === activeId}
-                onClick={() => choose(profile.id)}
-              >
-                <img
-                  className="avatar"
-                  src={AVATARS[profile.avatar].src}
-                  alt=""
-                />
-                <span>{profile.nickname}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <form onSubmit={submit} noValidate>
-        <h2>Novo perfil</h2>
-        <label htmlFor="nickname">Apelido</label>
-        <input
-          id="nickname"
-          type="text"
-          autoComplete="off"
-          maxLength={NICKNAME_MAX}
-          value={nickname}
-          aria-invalid={invalid}
-          aria-describedby={
-            invalid ? 'nickname-help nickname-error' : 'nickname-help'
-          }
-          onChange={(event) => {
-            setNickname(event.target.value);
-            setInvalid(false);
-          }}
-        />
-        <p id="nickname-help">Não use o nome completo</p>
-        {invalid && (
-          <p id="nickname-error" className="field-error">
-            Digite um apelido de até {NICKNAME_MAX} letras.
+      <TopBar
+        title="Quem vai jogar?"
+        start={
+          <IconButton label="Voltar" onClick={onDone}>
+            <BackIcon />
+          </IconButton>
+        }
+      />
+      <div className="page">
+        <StorageWarning>
+          <p>
+            Saia da navegação anônima ou libere espaço e abra o app de novo.
           </p>
+        </StorageWarning>
+
+        {profiles.length > 0 && (
+          <ul className="profile-list">
+            {profiles.map((profile) => (
+              <li key={profile.id}>
+                <button
+                  type="button"
+                  className="profile-button"
+                  aria-pressed={profile.id === activeId}
+                  onClick={() => choose(profile.id)}
+                >
+                  <img
+                    className="avatar"
+                    src={AVATARS[profile.avatar].src}
+                    alt=""
+                  />
+                  <span>{profile.nickname}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
 
-        <fieldset>
-          <legend>Avatar</legend>
-          <div className="avatar-options">
-            {AVATAR_IDS.map((id) => (
-              <label key={id} className="avatar-option">
-                <img className="avatar" src={AVATARS[id].src} alt="" />
-                <span>{AVATARS[id].name}</span>
-                <input
-                  type="radio"
-                  name="avatar"
-                  value={id}
-                  checked={avatar === id}
-                  onChange={() => setAvatar(id)}
-                />
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <form onSubmit={submit} noValidate>
+          <h2>Novo perfil</h2>
+          <label htmlFor="nickname">Apelido</label>
+          <input
+            id="nickname"
+            type="text"
+            autoComplete="off"
+            maxLength={NICKNAME_MAX}
+            value={nickname}
+            aria-invalid={invalid}
+            aria-describedby={
+              invalid ? 'nickname-help nickname-error' : 'nickname-help'
+            }
+            onChange={(event) => {
+              setNickname(event.target.value);
+              setInvalid(false);
+            }}
+          />
+          <p id="nickname-help">Não use o nome completo</p>
+          {invalid && (
+            <p id="nickname-error" className="field-error">
+              Digite um apelido de até {NICKNAME_MAX} letras.
+            </p>
+          )}
 
-        <button type="submit">Salvar</button>
-      </form>
+          <fieldset>
+            <legend>Avatar</legend>
+            <div className="avatar-options">
+              {AVATAR_IDS.map((id) => (
+                <label key={id} className="avatar-option">
+                  <img className="avatar" src={AVATARS[id].src} alt="" />
+                  <span>{AVATARS[id].name}</span>
+                  <input
+                    type="radio"
+                    name="avatar"
+                    value={id}
+                    checked={avatar === id}
+                    onChange={() => setAvatar(id)}
+                  />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <button type="submit" className="button-primary">
+            Salvar
+          </button>
+        </form>
+      </div>
     </main>
   );
 }
