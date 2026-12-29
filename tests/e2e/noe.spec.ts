@@ -106,6 +106,66 @@ test('o painel do adulto no mapa pede a mesma proteção', async ({ page }) => {
   await expect(restart).toHaveCount(0);
 });
 
+test('"Fechar", dentro do painel, fecha e devolve o foco', async ({ page }) => {
+  await page.goto('./');
+  await openNoe(page);
+  const toggle = adult(page);
+  const panel = page.locator('.level-adult');
+  const close = panel.getByRole('button', { name: 'Fechar' });
+  const caption = page.locator('.level-caption');
+
+  // Antes da proteção.
+  await expect(caption).toBeVisible();
+  await toggle.click();
+  await expect(caption).toBeHidden();
+  await close.click();
+  await expect(panel).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+  await expect(caption).toBeVisible();
+
+  // Depois dela, também pelo teclado.
+  await toggle.click();
+  await passAdultGate(page);
+  await expect(panel.getByText(noeStory.parentNotes[0])).toBeVisible();
+  await close.press('Enter');
+  await expect(panel).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+
+  // Abrir de novo pede a proteção outra vez.
+  await toggle.click();
+  await expect(holdButton(page)).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Recomeçar o mapa' }),
+  ).toHaveCount(0);
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [568, 320],
+]) {
+  test(`a nota da proteção aparece inteira em ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    await openNoe(page);
+    await adult(page).click();
+    const panel = page.locator('.level-adult');
+    await expect(holdButton(page)).toBeVisible();
+    await page.waitForTimeout(500);
+    await expectNoScroll(page, `painel do adulto em ${width}x${height}`);
+    for (const part of [
+      page.locator('.adult-note'),
+      holdButton(page),
+      panel.getByRole('button', { name: 'Fechar' }),
+    ]) {
+      // 0,99: com a posição em frações de pixel, o navegador não informa 1.
+      await expect(part).toBeInViewport({ ratio: 0.99 });
+    }
+    await expectLayout(page, 'painel do adulto');
+  });
+}
+
 test('com o painel aberto, o Tab não chega ao mapa coberto', async ({
   page,
 }) => {

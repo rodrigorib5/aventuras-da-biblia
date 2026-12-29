@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { allLines, gifts, noeStory } from '../../../src/content/noe';
 import { quizLines } from '../../../src/content/noe-quiz';
+import { openParents } from '../adult';
 import { playPhase } from '../engine';
 import { collectProblems } from '../problems';
 import { createProfile, openProfiles, waitForStored } from '../profiles';
@@ -25,7 +26,41 @@ async function expectGifts(page: Page, open: number): Promise<void> {
   await page.getByRole('button', { name: 'Início' }).click();
 }
 
-test('o episódio, as atividades e a coleção rodam sem internet', async ({
+/** Uma tela que fala: a voz começa e não aparece o aviso de falha. */
+async function expectVoice(page: Page): Promise<void> {
+  await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
+  await expect(page.getByText('Não foi possível tocar')).toHaveCount(0);
+}
+
+/** "Histórias", "Pessoas" e a área dos responsáveis, e volta ao início. */
+async function expectLibrary(page: Page): Promise<void> {
+  const home = () => page.getByRole('button', { name: 'Início' }).click();
+  await page.getByRole('button', { name: 'Histórias' }).click();
+  await expect(page.locator('.story-card')).toContainText(
+    'Concluiu a história',
+  );
+  await expectVoice(page);
+  await home();
+
+  await page.getByRole('button', { name: 'Pessoas' }).click();
+  const sem = noeStory.characters.find((person) => person.id === 'sem')!;
+  await page.getByRole('button', { name: sem.name, exact: true }).click();
+  await expect(page.locator('.person-card')).toContainText(sem.say);
+  await expectVoice(page);
+  await home();
+
+  await openParents(page);
+  await expect(page.locator('.progress-list li')).toHaveCount(2);
+  await expect(page.locator('.progress-list')).toContainText(
+    'Concluiu a história',
+  );
+  await expect(page.locator('.story-panel')).toContainText(
+    noeStory.talk[0].question,
+  );
+  await page.getByRole('button', { name: 'Voltar' }).click();
+}
+
+test('o episódio, as atividades, a coleção e as telas novas rodam sem internet', async ({
   baseURL,
 }) => {
   // Com o navegador de teste lento, o desenho anda em câmera lenta.
@@ -78,6 +113,7 @@ test('o episódio, as atividades e a coleção rodam sem internet', async ({
 
       await page.getByRole('button', { name: 'Início' }).click();
       await expectGifts(page, gifts.length);
+      await expectLibrary(page);
       expect(problems).toEqual([]);
     });
 
