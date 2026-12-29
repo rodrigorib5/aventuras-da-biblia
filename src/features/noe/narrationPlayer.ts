@@ -3,6 +3,7 @@
  * (speechSynthesis) é só o plano B, quando um arquivo falha.
  */
 import type { NarrationLine } from '../../content/noe';
+import { useSoundStore } from '../../stores/soundStore';
 
 // Um elemento só: no iPhone, o que já tocou num toque pode tocar de novo.
 const audio = typeof Audio === 'undefined' ? undefined : new Audio();
@@ -59,6 +60,8 @@ export async function playNarration(
   onSilent: () => void,
 ): Promise<void> {
   stopNarration();
+  // Desligada pelo adulto: nem arquivo, nem a voz do aparelho, nem aviso.
+  if (!useSoundStore.getState().narration) return;
   const mine = generation;
 
   for (const [index, line] of lines.entries()) {

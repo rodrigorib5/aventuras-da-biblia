@@ -7,6 +7,7 @@ import { InstallHelp } from '../install/InstallHelp';
 import { AdultGate } from './AdultGate';
 import { OfflinePanel } from './OfflinePanel';
 import { ProfilesPanel } from './ProfilesPanel';
+import { SoundPanel } from './SoundPanel';
 import { StoragePanel } from './StoragePanel';
 import { UpdateNotice } from './UpdateNotice';
 
@@ -38,6 +39,7 @@ export function ParentsScreen({ onExit }: { onExit: () => void }) {
             </section>
           )}
           <ProfilesPanel />
+          <SoundPanel />
           <OfflinePanel />
           <StoragePanel />
           <section>

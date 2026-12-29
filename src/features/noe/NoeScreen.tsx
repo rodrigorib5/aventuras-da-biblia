@@ -19,6 +19,7 @@ import {
   saveNoeProgress,
 } from '../../services/progressService';
 import { useProfileStore } from '../../stores/profileStore';
+import { initSound } from '../../stores/soundStore';
 import {
   DRAFT_NOTE,
   Lines,
@@ -43,9 +44,12 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     if (storage === 'loading') return;
     let cancelled = false;
-    void loadNoeProgress(profileId).then((value) => {
-      if (!cancelled) setCompleted(value);
-    });
+    // O som também: com a narração desligada, o mapa não começa a falar.
+    void Promise.all([loadNoeProgress(profileId), initSound()]).then(
+      ([value]) => {
+        if (!cancelled) setCompleted(value);
+      },
+    );
     return () => {
       cancelled = true;
     };

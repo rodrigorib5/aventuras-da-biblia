@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { NarrationLine } from '../../content/noe';
+import { useSoundStore } from '../../stores/soundStore';
 import {
   narratingId,
   onNarrationChange,
@@ -19,6 +20,14 @@ export function useNarration() {
   }, []);
 
   const playing = current !== null;
+  const enabled = useSoundStore((state) => state.narration);
 
-  return { play, stop: stopNarration, playing, current, unavailable };
+  return {
+    play,
+    stop: stopNarration,
+    playing,
+    current,
+    enabled,
+    unavailable: enabled && unavailable,
+  };
 }

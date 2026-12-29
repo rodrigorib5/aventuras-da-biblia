@@ -89,7 +89,7 @@ export function LevelMap({
       : [celebrationLine(finished), ...(newGift ? [newGift.line] : [])],
   );
   const [adult, setAdult] = useState(false);
-  const { play, stop, playing, unavailable } = useNarration();
+  const { play, stop, playing, enabled, unavailable } = useNarration();
   const first = useRef(lines);
 
   function walk(target: number, done?: () => void) {
@@ -390,10 +390,15 @@ export function LevelMap({
             <div aria-live="polite">
               <Lines lines={lines} />
             </div>
-            <button type="button" onClick={playing ? stop : () => play(lines)}>
-              {playing ? <StopIcon /> : <SoundIcon />}
-              {playing ? 'Parar' : 'Ouvir de novo'}
-            </button>
+            {enabled && (
+              <button
+                type="button"
+                onClick={playing ? stop : () => play(lines)}
+              >
+                {playing ? <StopIcon /> : <SoundIcon />}
+                {playing ? 'Parar' : 'Ouvir de novo'}
+              </button>
+            )}
             <button
               type="button"
               className="button-primary"

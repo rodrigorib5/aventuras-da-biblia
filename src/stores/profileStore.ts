@@ -11,6 +11,7 @@ import {
 } from '../services/profileService';
 import { forgetProgress } from '../services/progressService';
 import { STORAGE_TIMEOUT, withTimeout } from '../services/storageTimeout';
+import { forgetSound } from './soundStore';
 
 interface ProfileState {
   storage: 'loading' | 'available' | 'unavailable';
@@ -121,6 +122,7 @@ export async function removeProfile(id: string): Promise<boolean> {
 export async function eraseAllData(): Promise<boolean> {
   if (!(await confirmed(deleteAllData()))) return false;
   forgetProgress();
+  forgetSound();
   useProfileStore.setState({ profiles: [], activeProfileId: null });
   return true;
 }
