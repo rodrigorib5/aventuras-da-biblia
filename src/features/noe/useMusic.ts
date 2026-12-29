@@ -7,7 +7,11 @@ import {
   startMusic,
   stopMusic,
 } from './music';
-import { narratingId, onNarrationChange } from './narrationPlayer';
+import {
+  narratingId,
+  narrationPaused,
+  onNarrationChange,
+} from './narrationPlayer';
 
 function onVisibility(notify: () => void): () => void {
   document.addEventListener('visibilitychange', notify);
@@ -21,12 +25,15 @@ function onVisibility(notify: () => void): () => void {
 export function useMusic(wanted: boolean): boolean {
   const enabled = useSoundStore((state) => state.music);
   const visible = useSyncExternalStore(onVisibility, () => !document.hidden);
-  const narrating = useSyncExternalStore(onNarrationChange, narratingId);
+  const speaking = useSyncExternalStore(
+    onNarrationChange,
+    () => narratingId() !== null && !narrationPaused(),
+  );
   const on = wanted && enabled && visible;
 
   useEffect(() => {
-    duckMusic(narrating !== null);
-  }, [narrating]);
+    duckMusic(speaking);
+  }, [speaking]);
 
   useEffect(() => {
     if (!on) return;

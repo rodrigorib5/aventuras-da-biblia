@@ -31,9 +31,9 @@ export const SoundIcon = () => (
   </Icon>
 );
 
-export const StopIcon = () => (
+export const PauseIcon = () => (
   <Icon>
-    <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+    <path d="M9 6v12M15 6v12" strokeWidth="4" />
   </Icon>
 );
 

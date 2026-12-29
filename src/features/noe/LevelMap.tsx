@@ -9,14 +9,7 @@ import {
   type NarrationLine,
 } from '../../content/noe';
 import { fitLayout, LANDSCAPE, PORTRAIT, pathData, pointAt } from './levelPath';
-import {
-  AdultIcon,
-  BackIcon,
-  CheckIcon,
-  LockIcon,
-  SoundIcon,
-  StopIcon,
-} from '../../ui/icons';
+import { AdultIcon, BackIcon, CheckIcon, LockIcon } from '../../ui/icons';
 import { IconButton, TopBar } from '../../ui/TopBar';
 import { SoundToggle } from './SoundToggle';
 import { Sprite } from './mapArt';
@@ -92,7 +85,8 @@ export function LevelMap({
       : [celebrationLine(finished), ...(newGift ? [newGift.line] : [])],
   );
   const [adult, setAdult] = useState(false);
-  const { play, stop, playing, enabled, unavailable } = useNarration();
+  const narration = useNarration();
+  const { play, stop, unavailable } = narration;
   const first = useRef(lines);
 
   function walk(target: number, done?: () => void) {
@@ -175,11 +169,7 @@ export function LevelMap({
         }
         end={
           <>
-            <SoundToggle
-              playing={playing}
-              onRepeat={() => play(lines)}
-              onStop={stop}
-            />
+            <SoundToggle {...narration} onRepeat={() => play(lines)} />
             <IconButton
               label="Para o adulto"
               aria-expanded={adult}
@@ -394,15 +384,7 @@ export function LevelMap({
             <div aria-live="polite">
               <Lines lines={lines} />
             </div>
-            {enabled && (
-              <button
-                type="button"
-                onClick={playing ? stop : () => play(lines)}
-              >
-                {playing ? <StopIcon /> : <SoundIcon />}
-                {playing ? 'Parar' : 'Ouvir de novo'}
-              </button>
-            )}
+            <SoundToggle text {...narration} onRepeat={() => play(lines)} />
             <button
               type="button"
               className="button-primary"

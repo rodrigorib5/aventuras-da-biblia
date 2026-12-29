@@ -39,7 +39,8 @@ export function GatherView({
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const { play, stop, playing, unavailable } = useNarration();
+  const narration = useNarration();
+  const { play, stop, unavailable } = narration;
   const gathered = joined.length === map.family.length;
   const panelRef = useFitText<HTMLElement>(`${lines.map((l) => l.id)}${ready}`);
 
@@ -94,12 +95,8 @@ export function GatherView({
       <SceneHeader
         title={scene.title}
         onMap={onMap}
-        playing={playing}
+        {...narration}
         onRepeat={() => say(lines)}
-        onStop={() => {
-          clearTimeout(timer.current);
-          stop();
-        }}
       />
       <div className="noe-body">
         <NoeStage

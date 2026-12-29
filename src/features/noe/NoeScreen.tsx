@@ -131,7 +131,8 @@ export function NoeScreen({ onExit }: { onExit: () => void }) {
 function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
   const [found, setFound] = useState<string[]>([]);
   const foundRef = useRef<string[]>([]);
-  const { play, stop, playing, unavailable } = useNarration();
+  const narration = useNarration();
+  const { play, unavailable } = narration;
   const { activity } = scene;
   const sendRef = useRef<((command: GameCommand) => void) | null>(null);
   const [ready, setReady] = useState(false);
@@ -166,9 +167,8 @@ function SceneView({ scene, position, onMap, onFinish }: SceneViewProps) {
       <SceneHeader
         title={scene.title}
         onMap={onMap}
-        playing={playing}
+        {...narration}
         onRepeat={() => play(lines)}
-        onStop={stop}
       />
       <div className="noe-body">
         <NoeStage

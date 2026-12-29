@@ -3,8 +3,11 @@ import type { NarrationLine } from '../../content/noe';
 import { useSoundStore } from '../../stores/soundStore';
 import {
   narratingId,
+  narrationPaused,
   onNarrationChange,
+  pauseNarration,
   playNarration,
+  resumeNarration,
   stopNarration,
 } from './narrationPlayer';
 
@@ -14,20 +17,25 @@ export function useNarration() {
 
   useEffect(() => stopNarration, []);
   const current = useSyncExternalStore(onNarrationChange, narratingId);
+  const paused = useSyncExternalStore(onNarrationChange, narrationPaused);
+  const enabled = useSoundStore((state) => state.narration);
 
   const play = useCallback((lines: NarrationLine[]) => {
     void playNarration(lines, () => setUnavailable(true));
   }, []);
 
-  const playing = current !== null;
-  const enabled = useSoundStore((state) => state.narration);
-
   return {
     play,
     stop: stopNarration,
-    playing,
-    current,
+    pause: pauseNarration,
+    resume: resumeNarration,
+    /** Há uma fala em andamento, tocando ou pausada. */
+    playing: current !== null,
+    paused,
     enabled,
+    current,
     unavailable: enabled && unavailable,
   };
 }
+
+export type Narration = ReturnType<typeof useNarration>;

@@ -31,7 +31,8 @@ export function QuizView({
   const [state, setState] = useState(START);
   const [feedback, setFeedback] = useState<'again' | 'reveal' | 'right'>();
   const [wrong, setWrong] = useState<{ id: string; time: number }>();
-  const { play, stop, playing, current, unavailable } = useNarration();
+  const narration = useNarration();
+  const { play, stop, current, unavailable } = narration;
   const q = questions[index];
   const done = solved(q, state);
   const show = revealed(q, state);
@@ -86,7 +87,7 @@ export function QuizView({
             <BackIcon />
           </IconButton>
         }
-        end={<SoundToggle playing={playing} onRepeat={replay} onStop={stop} />}
+        end={<SoundToggle pair {...narration} onRepeat={replay} />}
       />
       <div className="quiz">
         <div

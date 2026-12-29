@@ -30,7 +30,7 @@ export function Lines({ lines }: { lines: NarrationLine[] }) {
 
 export const DRAFT_NOTE = 'Rascunho – aguardando revisão bíblica';
 
-/** A barra de uma cena: volta ao mapa e liga ou para a narração. */
+/** A barra de uma cena: volta ao mapa, pausa e repete a narração. */
 export function SceneHeader({
   title,
   onMap,
@@ -45,7 +45,7 @@ export function SceneHeader({
           <BackIcon />
         </IconButton>
       }
-      end={<SoundToggle {...sound} />}
+      end={<SoundToggle pair {...sound} />}
     />
   );
 }

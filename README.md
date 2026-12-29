@@ -73,6 +73,30 @@ fica "Recomeçar o mapa". Nada é lembrado: ao sair, a proteção volta.
 É uma proteção simples, para a criança não entrar nem apagar nada sem querer.
 **Não é uma senha** e não impede quem sabe ler e somar.
 
+## Sons
+
+Na Área dos responsáveis, em **Sons**, há três chaves independentes. Elas valem
+para o aparelho (não para cada perfil) e continuam como ficaram depois de fechar
+o app. Começam ligadas, e "Apagar todos os dados" as liga de novo.
+
+- **Narração:** a voz que conta a história. Desligada, nada é lido, os botões de
+  ouvir somem e o texto continua na tela para o adulto ler.
+- **Música:** uma melodia original, calculada no próprio aparelho
+  ([music.ts](src/features/noe/music.ts)); não há arquivo nem música de
+  terceiros. Toca no mapa e nas fases alegres, mais baixa enquanto a voz fala, e
+  cala nas partes sobre o juízo (fases 1 e 4: cena, desafio e cartão).
+- **Efeitos:** os sons dos bichos.
+
+Durante a narração, a criança pode **pausar** e **tocar** do mesmo ponto, ou
+**ouvir de novo** do primeiro trecho. Na voz do aparelho (o plano B quando um
+arquivo falha), "Tocar" relê o trecho que foi interrompido. Tocar no desenho ou
+em "Concluir fase" avança sem esperar a voz acabar.
+
+Com o app escondido ou a tela bloqueada, música e narração param; a narração só
+volta com "Tocar". Se o áudio falhar, a brincadeira continua: o texto fica na
+tela e, quando não há arquivo nem voz do aparelho, um aviso pede a um adulto
+para ler.
+
 ## Perfis
 
 Cada criança pode ter um perfil, criado na própria tela inicial: um apelido de
