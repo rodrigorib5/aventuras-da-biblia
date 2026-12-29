@@ -6,6 +6,7 @@ import {
   questionField,
 } from './adult';
 import { noeStory } from '../../src/content/noe';
+import { isApproved, noeReview } from '../../src/content/noe-review';
 import { passQuiz } from './engine';
 import {
   createProfile,
@@ -262,7 +263,29 @@ test.describe('mapa da arca', () => {
   });
 });
 
-/** O progresso gravado de um perfil, pelo apelido. */
+test('o aviso de rascunho acompanha o registro da revisão', async ({
+  page,
+}) => {
+  // Aprovado por um humano, o aviso some; até lá, está em todas as telas.
+  const shown = isApproved(noeReview) ? 0 : 1;
+  const note = page.getByText('Rascunho – aguardando revisão bíblica');
+  await page.goto('./');
+  await expect(page.getByRole('button', { name: 'Jogar' })).toBeVisible();
+  await expect(page.getByText('Rascunho', { exact: true })).toHaveCount(shown);
+
+  await openNoe(page);
+  await expect(node(page, 1)).toBeVisible();
+  await expect(note).toHaveCount(shown);
+  await node(page, 1).click();
+  const finish = page.getByRole('button', { name: 'Concluir fase' });
+  await expect(finish).toBeVisible();
+  await expect(note).toHaveCount(shown);
+  await finish.click();
+  await expect(page.getByRole('heading', { name: 'Desafio' })).toBeVisible();
+  await expect(note).toHaveCount(shown);
+});
+
+/** O progresso gravado de um perfil, pelo id. */
 async function storedProgress(page: Page, id: string) {
   return (await readRecord(page, 'settings', `noeProgress:${id}`))?.value;
 }

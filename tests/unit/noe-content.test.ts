@@ -1,0 +1,172 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { reviewDocument, textCode } from '../../scripts/review-doc';
+import { allLines, noeStory } from '../../src/content/noe';
+import { quiz, quizLines } from '../../src/content/noe-quiz';
+import {
+  isApproved,
+  noeReview,
+  type Review,
+} from '../../src/content/noe-review';
+import { storyProblems } from '../../src/content/storySchema';
+
+// Nada aqui exige que o registro real esteja em rascunho: quando um revisor
+// humano aprovar, estes testes continuam valendo.
+
+/** Uma aprovação de mentira, só para os testes das regras. */
+const approval = (change: Partial<Review> = {}): Review => ({
+  editorialStatus: 'approved',
+  reviewer: 'Pessoa de Teste',
+  approvedAt: '2026-01-15',
+  textCode: textCode(),
+  ...change,
+});
+
+const problemsOf = (change: object) =>
+  storyProblems({ ...noeStory, ...change }, textCode());
+
+const FIELDS = [
+  'id',
+  'title',
+  'period',
+  'characters',
+  'biblicalReferences',
+  'summary',
+  'learningGoal',
+  'theologicalTheme',
+  'scenes',
+  'vocabulary',
+  'parentNotes',
+  'sensitivityNotes',
+  'review',
+] as const;
+
+describe('campos do §4.4', () => {
+  it('o episódio atual não tem problema', () => {
+    expect(storyProblems(noeStory, textCode())).toEqual([]);
+  });
+
+  it.each(FIELDS)('sem %s, ou com ele vazio, reprova', (field) => {
+    const without: Record<string, unknown> = { ...noeStory };
+    delete without[field];
+    const value = noeStory[field];
+    const empty =
+      typeof value === 'string' ? ' ' : Array.isArray(value) ? [] : {};
+    for (const story of [without, { ...noeStory, [field]: empty }]) {
+      expect(storyProblems(story, textCode()).join('\n')).toContain(field);
+    }
+  });
+
+  it('reprova um campo vazio dentro de uma lista', () => {
+    const [first, ...rest] = noeStory.scenes;
+    expect(
+      problemsOf({ scenes: [{ ...first, narratorText: '' }, ...rest] }),
+    ).toEqual(['scenes[0].narratorText: falta preencher']);
+    expect(
+      problemsOf({ characters: [{ name: 'Noé', references: [] }] }),
+    ).toEqual(['characters[0].references: falta preencher']);
+    expect(problemsOf({ vocabulary: [{ word: 'arca' }] })).toEqual([
+      'vocabulary[0].meaning: falta preencher',
+    ]);
+  });
+
+  it('fala adaptada das Escrituras precisa de referência', () => {
+    const scenes = structuredClone(noeStory.scenes);
+    const line = scenes.find((scene) => scene.map)!.map!.noah as {
+      kind: string;
+      reference?: string;
+    };
+    line.kind = 'adapted-scripture';
+    expect(problemsOf({ scenes }).join('\n')).toContain('noah.reference');
+    line.reference = 'Gênesis 7.1';
+    expect(problemsOf({ scenes })).toEqual([]);
+    line.kind = 'citacao';
+    expect(problemsOf({ scenes }).join('\n')).toContain('noah.kind');
+  });
+});
+
+describe('aprovação editorial', () => {
+  const tomorrow = new Date(Date.now() + 2 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
+  describe.each(['approved', 'published'] as const)('%s', (editorialStatus) => {
+    const review = (change: Partial<Review>) =>
+      problemsOf({ review: approval({ editorialStatus, ...change }) });
+
+    it('completa, passa', () => {
+      expect(review({})).toEqual([]);
+    });
+
+    it.each([
+      ['reviewer', ''],
+      ['reviewer', '  '],
+      ['approvedAt', ''],
+      ['approvedAt', '15/01/2026'],
+      ['approvedAt', '2026-02-30'],
+      ['approvedAt', tomorrow],
+      ['textCode', ''],
+      ['textCode', '000000000000'],
+    ])('com %s = "%s", reprova', (field, value) => {
+      expect(review({ [field]: value }).join('\n')).toContain(
+        `review.${field}`,
+      );
+    });
+  });
+
+  it('só approved e published contam como aprovado', () => {
+    expect(isApproved(approval())).toBe(true);
+    expect(isApproved(approval({ editorialStatus: 'published' }))).toBe(true);
+    expect(isApproved(approval({ editorialStatus: 'draft' }))).toBe(false);
+    expect(
+      isApproved(approval({ editorialStatus: 'theological_review' })),
+    ).toBe(false);
+  });
+});
+
+describe('documento de revisão', () => {
+  const doc = reviewDocument();
+
+  it('está em dia (rode npm run review-doc)', () => {
+    expect(readFileSync('docs/revisao-noe.md', 'utf8')).toBe(doc);
+  });
+
+  it('traz cada texto, cada referência e o código', () => {
+    for (const { text } of [...allLines(), ...quizLines()]) {
+      expect(doc).toContain(text);
+    }
+    for (const reference of [
+      ...noeStory.biblicalReferences,
+      ...noeStory.scenes.map((scene) => scene.reference),
+      ...noeStory.characters.flatMap((person) => person.references),
+      ...quiz.map((question) => question.reference),
+    ]) {
+      expect(doc).toContain(reference);
+    }
+    expect(doc).toContain(textCode());
+  });
+
+  it.each(quiz)('$id: a resposta certa vem marcada', (question) => {
+    const says = question.answer.map(
+      (id) => question.options.find((option) => option.id === id)!.say,
+    );
+    const answer = /Resposta certa[^:]*:\*\* (.*)/.exec(
+      doc.slice(doc.indexOf(`Pergunta: ${question.prompt}`)),
+    )![1];
+    expect(answer).toBe(says.join(' → '));
+  });
+
+  it('o código muda com o texto e não com o registro', () => {
+    const before = textCode();
+    const text = noeStory.scenes[0].narratorText;
+    noeStory.scenes[0].narratorText = `${text} Outra frase.`;
+    expect(textCode()).not.toBe(before);
+    noeStory.scenes[0].narratorText = text;
+
+    const reviewer = noeReview.reviewer;
+    noeReview.reviewer = 'Outra pessoa';
+    expect(textCode()).toBe(before);
+    expect(reviewDocument()).toBe(doc);
+    noeReview.reviewer = reviewer;
+  });
+});

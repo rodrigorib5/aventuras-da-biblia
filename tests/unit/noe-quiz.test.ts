@@ -17,8 +17,7 @@ describe('dados dos desafios', () => {
     }
   });
 
-  it.each(quiz)('$id: rascunho, referência em Gênesis 6–9 e figuras', (q) => {
-    expect(q.editorialStatus).toBe('draft');
+  it.each(quiz)('$id: referência em Gênesis 6–9 e figuras', (q) => {
     expect(q.reference).toMatch(/^Gênesis [6-9]\./);
     for (const chapter of q.reference.matchAll(/(?:^Gênesis |; )(\d+)\./g)) {
       expect(Number(chapter[1])).toBeGreaterThanOrEqual(6);
