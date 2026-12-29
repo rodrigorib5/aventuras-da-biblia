@@ -425,6 +425,8 @@ test('remover um perfil que não é o ativo não troca o ativo', async ({
 });
 
 test('apagar tudo deixa o aparelho vazio e o app abrindo', async ({ page }) => {
+  // No endereço público, guardar o app inteiro passa de um minuto.
+  test.setTimeout(180_000);
   await twoWithProgress(page);
   await openParents(page);
   const narration = page.getByRole('switch', { name: /^Narração/ });
@@ -452,7 +454,7 @@ test('apagar tudo deixa o aparelho vazio e o app abrindo', async ({ page }) => {
   await expect(button(page, 'Criar perfil')).toBeVisible();
   await expect(page.getByRole('status')).toHaveText(
     'Pronto para usar sem internet',
-    { timeout: 60_000 },
+    { timeout: 120_000 },
   );
   await button(page, 'Jogar').click();
   await expect(
