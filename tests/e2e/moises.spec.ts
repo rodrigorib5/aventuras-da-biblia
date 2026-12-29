@@ -7,6 +7,7 @@ import {
   answerQuiz,
   clickUntilGone,
   openMoises,
+  painted,
   playPhase,
   slot,
 } from './engine';
@@ -473,51 +474,6 @@ const UNTOUCHABLE = [
   [110, 410],
   [290, 480],
 ] as const;
-
-const PAINT = {
-  /** A luz numa janela. */
-  yellow: [230, 256, 190, 256, 0, 110],
-  /** Os traços escuros no batente. */
-  mark: [70, 110, 15, 45, 10, 40],
-} as const;
-
-/** A parte de um pedaço do desenho (em unidades da cena) pintada com a cor. */
-async function painted(
-  page: Page,
-  color: keyof typeof PAINT,
-  [x, y, w, h]: readonly number[],
-): Promise<number> {
-  const box = (await canvas(page).boundingBox())!;
-  // O canvas muda de tamanho conforme o texto ao lado.
-  const scale = box.width / 1024;
-  const shot = await page.screenshot({
-    clip: {
-      x: box.x + x * scale,
-      y: box.y + y * scale,
-      width: w * scale,
-      height: h * scale,
-    },
-  });
-  return page.evaluate(
-    async ([data, [r0, r1, g0, g1, b0, b1]]) => {
-      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
-      const image = await createImageBitmap(new Blob([bytes]));
-      const context = new OffscreenCanvas(image.width, image.height).getContext(
-        '2d',
-      )!;
-      context.drawImage(image, 0, 0);
-      const pixels = context.getImageData(0, 0, image.width, image.height).data;
-      let found = 0;
-      for (let i = 0; i < pixels.length; i += 4) {
-        const [r, g, b] = pixels.slice(i, i + 3);
-        if (r >= r0 && r <= r1 && g >= g0 && g <= g1 && b >= b0 && b <= b1)
-          found += 1;
-      }
-      return found / (image.width * image.height);
-    },
-    [shot.toString('base64'), PAINT[color]] as const,
-  );
-}
 
 /** Há amarelo de luz na janela da casa? */
 const isLit = async (page: Page, [x, y]: readonly [number, number]) =>

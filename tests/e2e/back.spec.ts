@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { noeStory } from '../../src/content/noe';
 import { openParents, passAdultGate } from './adult';
-import { openEngine, slot } from './engine';
+import { finishScene, openEngine, slot } from './engine';
 import {
   createProfile,
   openProfiles,
@@ -122,7 +122,7 @@ test('cena, atividade e desafio voltam ao mapa, com o cartão da fase', async ({
   // Desafio.
   await button(page, 'Jogar').click();
   await node(page, 1).click();
-  await button(page, 'Concluir fase').click();
+  await finishScene(page);
   await expect(page.getByRole('heading', { name: 'Desafio' })).toBeVisible();
   await deep(page, 2);
   await back(page, 1);
@@ -136,7 +136,7 @@ test('cena, atividade e desafio voltam ao mapa, com o cartão da fase', async ({
   for (let i = 0; i < noeStory.scenes[1].activity!.hotspots.length; i++) {
     await button(page, 'Ajudar').click();
   }
-  await button(page, 'Concluir fase').click();
+  await finishScene(page);
   await slot(page, 0).click();
   await deep(page, 2);
   await back(page, 1);
@@ -277,7 +277,7 @@ test('cada entrada vem depois de um clique dado desde a última volta', async ({
   await quiet(page);
   await button(page, 'Jogar').click();
   await node(page, 1).click();
-  await button(page, 'Concluir fase').click();
+  await finishScene(page);
   await deep(page, 2);
   // O cartão aparece sem toque: a entrada dele espera o próximo.
   await back(page, 1);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { passQuiz } from './engine';
+import { finishScene, passQuiz } from './engine';
 import { collectProblems } from './problems';
 import {
   activeProfile,
@@ -169,7 +169,7 @@ for (const { name, breakStorage } of FAILURES) {
       page.locator('.noe-stage[data-state=ready] canvas'),
     ).toHaveCount(1);
     await expect(warning).toHaveCount(0);
-    await page.getByRole('button', { name: 'Concluir fase' }).click();
+    await finishScene(page);
     await passQuiz(page, 0);
     await page.getByRole('button', { name: 'Continuar' }).click();
     await expect(
@@ -288,7 +288,7 @@ test('jogar com o banco preso não diminui o progresso guardado', async ({
 
   await play(page);
   await phase(page, 1, 'aberta').click({ timeout: 15_000 });
-  await page.getByRole('button', { name: 'Concluir fase' }).click();
+  await finishScene(page);
   await passQuiz(page, 0);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(phase(page, 2, 'aberta')).toBeVisible();

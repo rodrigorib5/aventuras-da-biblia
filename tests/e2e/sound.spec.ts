@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { promptLine, questionsOf, rightLine } from '../../src/content/noe-quiz';
 import { openParents } from './adult';
-import { passGame, passQuiz } from './engine';
+import { clickUntilGone, finishScene, passGame, passQuiz } from './engine';
 import { readRecord, writeRecord } from './profiles';
 import { reload } from './reload';
 
@@ -65,7 +65,7 @@ test('narração desligada: joga a fase 1 em silêncio, e a escolha fica', async
   await node(page, 1).click();
   await expect(page.locator('.noe-text')).toContainText('Há muito tempo');
   await expect(listen(page)).toHaveCount(0);
-  await button(page, 'Concluir fase').click();
+  await finishScene(page);
   await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
   await expect(listen(page)).toHaveCount(0);
   await passQuiz(page, 0);
@@ -224,7 +224,7 @@ test('a música toca nas partes alegres e cala nas do juízo', async ({
       timeout: 15_000,
     });
     await expectMusic(page, false);
-    await button(page, 'Concluir fase').click();
+    await finishScene(page);
     await expect(
       page.getByRole('group', { name: 'Figuras para tocar' }),
     ).toBeVisible();
@@ -484,7 +484,7 @@ for (const screen of ['cena', 'desafio'] as const) {
     if (screen === 'desafio') {
       const help = button(page, 'Ajudar');
       for (let i = 0; i < 3; i++) await help.click();
-      await button(page, 'Concluir fase').click();
+      await finishScene(page);
       await passGame(page, 1);
       first = `${promptLine(questionsOf(1)[0]).id}.mp3`;
     }
@@ -704,7 +704,7 @@ test('sem os mp3 e sem a voz do aparelho, avisa e a fase se conclui', async ({
   await expect(noSound(page)).toBeVisible();
   await expect(page.locator('.noe-text')).toContainText('Há muito tempo');
   await expect(button(page, 'Ouvir de novo')).toBeVisible();
-  await button(page, 'Concluir fase').click();
+  await finishScene(page);
   await passQuiz(page, 0);
   await button(page, 'Continuar').click();
   await expect(node(page, 2)).toHaveAccessibleName(/aberta/);
@@ -740,29 +740,64 @@ async function skipFile(page: Page, file: string): Promise<void> {
 
 const CUE = 'toque-mao.mp3';
 
+const ASK = 'toque-desenho.mp3';
+
 for (const [phase, intro] of [
   [1, 'deus-viu-narracao.mp3'],
   [4, 'diluvio-narracao.mp3'],
 ] as const) {
-  test(`fase ${phase}: a mão vem com a fala, no fim da história`, async ({
-    page,
-  }) => {
+  const finish = (page: Page) => button(page, 'Concluir fase');
+
+  /** A fase aberta, com a história tocando e os três toques por fazer. */
+  async function openTelling(page: Page): Promise<string[]> {
     await watchNarration(page);
+    const requests = narrationRequests(page);
     await seed(page, phase - 1);
     await button(page, 'Jogar').click();
     await node(page, phase).click();
     await playingFile(page, intro);
-    // Liberado desde o começo, mas sem mão enquanto a história toca.
-    await expect(button(page, 'Concluir fase')).toHaveAttribute(
-      'aria-disabled',
-      'false',
-    );
+    await expect(finish(page)).toHaveAttribute('aria-disabled', 'true');
+    await expect(hand(page)).toHaveCount(0);
+    return requests;
+  }
+
+  test(`fase ${phase}: tocando durante a história, a mão vem no fim dela`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const requests = await openTelling(page);
+    const before = await media(page);
+    await clickUntilGone(page, 'Ajudar');
+    // A história segue: o mesmo arquivo, sem cortar nem recomeçar.
+    const after = await media(page);
+    expect(after).toMatchObject({
+      file: intro,
+      plays: before.plays,
+      paused: false,
+    });
+    expect(after.time).toBeGreaterThan(before.time);
+    await expect(finish(page)).toHaveAttribute('aria-disabled', 'false');
     await expect(hand(page)).toHaveCount(0);
     await skipToEnd(page);
     await playingFile(page, CUE);
     await expect(hand(page, 'Concluir fase')).toBeVisible();
     // Só tocada, não escrita.
     await expect(page.locator('.noe-text')).not.toContainText('mãozinha');
+    expect(asked(requests, ASK)).toBe(false);
+  });
+
+  test(`fase ${phase}: se a história acaba antes, a voz pede o toque`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await openTelling(page);
+    await skipToEnd(page);
+    await playingFile(page, ASK);
+    await expect(hand(page)).toHaveCount(0);
+    await expect(page.locator('.noe-text')).not.toContainText('Agora toque');
+    await clickUntilGone(page, 'Ajudar');
+    await playingFile(page, CUE);
+    await expect(hand(page, 'Concluir fase')).toBeVisible();
   });
 }
 
@@ -795,7 +830,7 @@ test('no desafio certo e no cartão, a mesma fala e a mão em "Continuar"', asyn
   await seed(page, 0);
   await button(page, 'Jogar').click();
   await node(page, 1).click();
-  await button(page, 'Concluir fase').click();
+  await finishScene(page);
 
   const [first, ...others] = questionsOf(0);
   const figure = (id: string) =>
@@ -835,20 +870,26 @@ test('no desafio certo e no cartão, a mesma fala e a mão em "Continuar"', asyn
   await expect(page.getByRole('dialog')).not.toContainText('mãozinha');
 });
 
-for (const silent of ['narração desligada', 'sem mp3 e sem voz'] as const) {
-  test(`${silent}: a mão aparece logo`, async ({ page }) => {
+for (const [silent, phase] of [
+  ['narração desligada', 1],
+  ['narração desligada', 4],
+  ['sem mp3 e sem voz', 1],
+  ['sem mp3 e sem voz', 4],
+] as const) {
+  test(`${silent}: a mão aparece logo na fase ${phase}`, async ({ page }) => {
     if (silent === 'narração desligada') {
-      await seed(page, 0, { narration: false });
+      await seed(page, phase - 1, { narration: false });
     } else {
       await fakeVoice(page, { fails: true });
       await page.route('**/*.mp3', (route) => route.abort());
-      await seed(page, 0);
+      await seed(page, phase - 1);
     }
     await button(page, 'Jogar').click();
-    await node(page, 1).click();
+    await node(page, phase).click();
+    await clickUntilGone(page, 'Ajudar');
     await expect(hand(page, 'Concluir fase')).toBeVisible();
-    await button(page, 'Concluir fase').click();
-    for (const question of questionsOf(0)) {
+    await finishScene(page);
+    for (const question of questionsOf(phase - 1)) {
       await expect(hand(page)).toHaveCount(0);
       for (const id of question.answer) {
         const { say } = question.options.find((option) => option.id === id)!;

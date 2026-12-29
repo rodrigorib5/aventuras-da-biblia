@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { noeStory } from '../../src/content/noe';
 import { openParents } from './adult';
-import { passGame, playPhase, slot } from './engine';
+import { finishScene, passGame, playPhase, slot } from './engine';
 import { createProfile, openProfiles, waitForStored } from './profiles';
 
 // O que sai do aparelho não muda com a orientação.
@@ -123,7 +123,7 @@ test('um passeio por todas as telas só busca os arquivos do app e não envia na
   // A fase 2, passo a passo, para olhar a montagem e o desafio.
   await page.getByRole('button', { name: /^Fase 2:/ }).click();
   for (let i = 0; i < 3; i++) await button(page, 'Ajudar').click();
-  await button(page, 'Concluir fase').click();
+  await finishScene(page);
   await expect(slot(page, 0)).toBeVisible();
   await contained('montagem');
   await passGame(page, 1);

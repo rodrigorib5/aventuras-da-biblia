@@ -131,6 +131,64 @@ export async function clickUntilGone(page: Page, name: string): Promise<void> {
   }).toPass({ intervals: [400], timeout: 240_000 });
 }
 
+/**
+ * Faz os toques que faltarem e conclui a cena. No mapa, o botão só aparece
+ * quando a porta fecha.
+ */
+export async function finishScene(page: Page): Promise<void> {
+  const finish = page.getByRole('button', { name: 'Concluir fase' });
+  await expect(finish).toBeVisible({ timeout: 240_000 });
+  if ((await finish.getAttribute('aria-disabled')) === 'true') {
+    await clickUntilGone(page, 'Ajudar');
+  }
+  await finish.click();
+}
+
+const PAINT = {
+  /** A luz numa janela. */
+  yellow: [230, 256, 190, 256, 0, 110],
+  /** Os traços escuros no batente. */
+  mark: [70, 110, 15, 45, 10, 40],
+} as const;
+
+/** A parte de um pedaço do desenho (em unidades da cena) pintada com a cor. */
+export async function painted(
+  page: Page,
+  color: keyof typeof PAINT,
+  [x, y, w, h]: readonly number[],
+): Promise<number> {
+  const box = (await page.locator('.noe-stage canvas').boundingBox())!;
+  // O canvas muda de tamanho conforme o texto ao lado.
+  const scale = box.width / 1024;
+  const shot = await page.screenshot({
+    clip: {
+      x: box.x + x * scale,
+      y: box.y + y * scale,
+      width: w * scale,
+      height: h * scale,
+    },
+  });
+  return page.evaluate(
+    async ([data, [r0, r1, g0, g1, b0, b1]]) => {
+      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([bytes]));
+      const context = new OffscreenCanvas(image.width, image.height).getContext(
+        '2d',
+      )!;
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, image.width, image.height).data;
+      let found = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const [r, g, b] = pixels.slice(i, i + 3);
+        if (r >= r0 && r <= r1 && g >= g0 && g <= g1 && b >= b0 && b <= b1)
+          found += 1;
+      }
+      return found / (image.width * image.height);
+    },
+    [shot.toString('base64'), PAINT[color]] as const,
+  );
+}
+
 /** Na fase do mapa, busca a família até aparecerem os botões dos animais. */
 export const gatherFamily = (page: Page) =>
   clickUntilGone(page, 'Buscar a família');
@@ -146,7 +204,6 @@ export async function playPhase(
   await page
     .getByRole('button', { name: new RegExp(`^Fase ${phase + 1}:`) })
     .click();
-  const finish = page.getByRole('button', { name: 'Concluir fase' });
   if (gather) {
     await clickUntilGone(page, gather.button);
     const calls = page.getByRole('group', { name: gather.callsLabel });
@@ -154,10 +211,7 @@ export async function playPhase(
       await calls.getByRole('button', { name: call.label }).click();
     }
   }
-  if (scene.activity) await clickUntilGone(page, 'Ajudar');
-  // No mapa, o botão só aparece quando a porta fecha.
-  await expect(finish).toBeVisible({ timeout: 240_000 });
-  await finish.click();
+  await finishScene(page);
   await passQuiz(page, phase, story);
   await page.getByRole('button', { name: 'Continuar' }).click();
 }

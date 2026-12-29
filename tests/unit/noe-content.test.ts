@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { reviewDocument, textCode } from '../../scripts/review-doc';
+import { episodes } from '../../src/content/episodes';
 import {
   allLines,
   characterLine,
@@ -286,5 +287,27 @@ describe('documento de revisão', () => {
     expect(textCode()).toBe(before);
     expect(reviewDocument()).toBe(doc);
     noeReview.reviewer = reviewer;
+  });
+});
+
+describe('a criança sempre faz alguma coisa', () => {
+  it.each(
+    Object.values(episodes).flatMap((episode) =>
+      episode.story.scenes.map((scene) => ({
+        name: `${episode.id}: ${scene.id}`,
+        episode,
+        scene,
+      })),
+    ),
+  )('$name tem o que tocar', ({ episode, scene }) => {
+    const touches = episode.look.touches?.[scene.id] ?? 0;
+    expect(
+      Boolean(scene.activity || episode.gatherOf(scene) || touches > 0),
+    ).toBe(true);
+  });
+
+  // Toques sem fala e desenhos não mudam o texto que o revisor leu.
+  it('o código do texto de Noé continua o mesmo', () => {
+    expect(textCode()).toBe('97ce7a025144');
   });
 });

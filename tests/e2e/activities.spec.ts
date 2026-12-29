@@ -6,6 +6,7 @@ import {
   answerQuiz,
   card,
   clickUntilGone,
+  finishScene,
   passQuiz,
   slot,
   solveMemory,
@@ -85,7 +86,7 @@ async function start(page: Page, nickname = 'Ana'): Promise<string> {
 async function openPuzzle(page: Page): Promise<void> {
   await node(page, 2).click();
   for (let i = 0; i < 3; i++) await button(page, 'Ajudar').click();
-  await button(page, 'Concluir fase').click();
+  await finishScene(page);
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
     game.instruction,
   );
@@ -256,7 +257,7 @@ test('"Recomeçar o mapa" apaga o registro, e o presente volta a ser novo', asyn
   await expect.poll(() => stored(page, id)).toBeUndefined();
 
   await node(page, 1).click();
-  await button(page, 'Concluir fase').click();
+  await finishScene(page);
   await passQuiz(page, 0);
   await button(page, 'Continuar').click();
   await openPuzzle(page);
@@ -339,7 +340,7 @@ async function openMemory(
   await button(page, 'Jogar').click();
   await node(page, 5).click();
   await clickUntilGone(page, 'Ajudar');
-  await button(page, 'Concluir fase').click();
+  await finishScene(page);
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
     pairs.instruction,
   );

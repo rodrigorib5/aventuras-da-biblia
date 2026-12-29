@@ -8,7 +8,7 @@ import {
 } from './adult';
 import { noeStory } from '../../src/content/noe';
 import { isApproved, noeReview } from '../../src/content/noe-review';
-import { passQuiz } from './engine';
+import { finishScene, passQuiz } from './engine';
 import { expectLayout } from './layout';
 import {
   activeProfile,
@@ -469,7 +469,7 @@ test('apagar tudo vale também para o que já estava na memória', async ({
   await page.goto('./');
   await button(page, 'Jogar').click();
   await page.getByRole('button', { name: /^Fase 1:/ }).click();
-  await page.getByRole('button', { name: 'Concluir fase' }).click();
+  await finishScene(page);
   await passQuiz(page, 0);
   await button(page, 'Continuar').click();
   await expect(

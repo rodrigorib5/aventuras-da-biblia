@@ -8,7 +8,14 @@ import {
 import { celebrationLine, gifts, noeStory } from '../../src/content/noe';
 import { questionsOf } from '../../src/content/noe-quiz';
 import { isApproved, noeReview } from '../../src/content/noe-review';
-import { clickUntilGone, gatherFamily, passQuiz, playPhase } from './engine';
+import {
+  clickUntilGone,
+  finishScene,
+  gatherFamily,
+  painted,
+  passQuiz,
+  playPhase,
+} from './engine';
 import { expectLayout, expectNoScroll } from './layout';
 import {
   createProfile,
@@ -36,7 +43,7 @@ test('concluir a fase abre a próxima, fica por perfil e pode recomeçar', async
   await openNoe(page);
   await expect(node(page, 2)).toHaveAccessibleName(/fechada/);
   await node(page, 1).press('Enter');
-  await page.getByRole('button', { name: 'Concluir fase' }).click();
+  await finishScene(page);
   await passQuiz(page, 0);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
@@ -236,7 +243,7 @@ test('o desafio não trava: dois erros mostram a resposta', async ({ page }) => 
   await page.goto('./');
   await openNoe(page);
   await node(page, 1).click();
-  await page.getByRole('button', { name: 'Concluir fase' }).click();
+  await finishScene(page);
   const figure = (name: string) =>
     page.getByRole('button', { name, exact: true });
   const next = page.getByRole('button', { name: 'Continuar' });
@@ -269,7 +276,7 @@ test.describe('mapa da arca', () => {
       await node(page, phase + 1).click();
       const help = page.getByRole('button', { name: 'Ajudar' });
       if (phase === 1) for (let i = 0; i < 3; i++) await help.click();
-      await page.getByRole('button', { name: 'Concluir fase' }).click();
+      await finishScene(page);
       await passQuiz(page, phase);
       await page.getByRole('button', { name: 'Continuar' }).click();
     }
@@ -411,7 +418,7 @@ test.describe('registro de início', () => {
     const { ana } = await twoProfiles(page);
     await openNoe(page);
     await node(page, 1).click();
-    await page.getByRole('button', { name: 'Concluir fase' }).click();
+    await finishScene(page);
     await passQuiz(page, 0);
     await page.getByRole('button', { name: 'Continuar' }).click();
     await node(page, 2).click();
@@ -474,7 +481,7 @@ test.describe('com o desenho quebrado', () => {
       await told(page, scene.map.door);
     }
 
-    await finish.click();
+    await finishScene(page);
     await passQuiz(page, phase);
     await page.getByRole('button', { name: 'Continuar' }).click();
   }
@@ -514,7 +521,7 @@ test.describe('com o desenho quebrado', () => {
     await page.goto('./');
     await openNoe(page);
     await node(page, 1).click();
-    await page.getByRole('button', { name: 'Concluir fase' }).click();
+    await finishScene(page);
     await passQuiz(page, 0);
     await page.getByRole('button', { name: 'Continuar' }).click();
     await playByButtons(page, 1);
@@ -665,6 +672,7 @@ test.describe('mão nos botões que seguem em frente', () => {
       }) => {
         await openSilent(page);
         await node(page, 1).click();
+        await clickUntilGone(page, 'Ajudar');
         const finish = page.getByRole('button', { name: 'Concluir fase' });
         const hand = finish.locator('.tap-hand');
         await expect(hand).toBeVisible();
@@ -720,8 +728,15 @@ test.describe('mão nos botões que seguem em frente', () => {
         );
         expect(covered, screen).toEqual([]);
       };
+      await expect(page.getByRole('button', { name: 'Ajudar' })).toBeVisible();
+      await page.waitForTimeout(500);
+      await expectNoScroll(
+        page,
+        `fase 1 antes dos toques em ${width}x${height}`,
+      );
+      await clickUntilGone(page, 'Ajudar');
       await check('fase 1');
-      await page.getByRole('button', { name: 'Concluir fase' }).click();
+      await finishScene(page);
       const next = page.getByRole('button', { name: 'Continuar' });
       for (const question of questionsOf(0)) {
         for (const id of question.answer) {
@@ -759,7 +774,7 @@ test.describe('jogar de novo', () => {
   async function finishPhase5(page: Page): Promise<void> {
     await node(page, 5).click();
     await clickUntilGone(page, 'Ajudar');
-    await page.getByRole('button', { name: 'Concluir fase' }).click();
+    await finishScene(page);
     await passQuiz(page, 4);
     await expect(page.getByRole('dialog')).toContainText(
       celebrationLine(4).text,
@@ -928,6 +943,121 @@ test.describe('o desenho que responde ao toque', () => {
       await page.waitForTimeout(300);
       await expect(canvas(page)).not.toHaveAttribute('data-reply', /./);
       await page.getByRole('button', { name: 'Mapa' }).click();
+    }
+  });
+});
+
+test.describe('toques sem fala nas fases 1 e 4', () => {
+  /** Três pontos do campo, longe das casas. */
+  const FIELD = [
+    [500, 685],
+    [150, 685],
+    [370, 665],
+  ] as const;
+  /** As duas janelas e a vigia da arca. */
+  const LAMPS = [
+    [455, 281],
+    [569, 281],
+    [512, 416],
+  ] as const;
+  const finish = (page: Page) =>
+    page.getByRole('button', { name: 'Concluir fase' });
+  const count = (page: Page, n: number) =>
+    page.getByText(`${n} de 3`, { exact: true });
+
+  /** A cena pronta, ainda sem nenhum toque, sem música. */
+  async function openScene(page: Page, phase: number): Promise<void> {
+    await openAllPhases(page);
+    await node(page, phase).click();
+    await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(count(page, 0)).toBeVisible();
+    await expect(page.locator('main')).toHaveAttribute('data-music', 'off');
+  }
+
+  /** Depois dos três, o desafio e o cartão, sem festa e sem música. */
+  async function finishSoberly(page: Page, phase: number): Promise<void> {
+    await expect(finish(page)).toHaveAttribute('aria-disabled', 'false');
+    await expect(page.getByRole('button', { name: 'Ajudar' })).toHaveCount(0);
+    await finish(page).click();
+    await passQuiz(page, phase - 1);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.locator('main')).toHaveAttribute('data-music', 'off');
+    await expect(page.locator('.level-party, .level-confetti')).toHaveCount(0);
+  }
+
+  test('na fase 1, três toques levam Noé por três lugares do campo', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openScene(page, 1);
+    for (const [x, y] of FIELD) {
+      await expect(finish(page)).toHaveAttribute('aria-disabled', 'true');
+      await expect(async () => {
+        await tapScene(page, x, y);
+        await expect(canvas(page)).toHaveAttribute(
+          'data-noah',
+          JSON.stringify([x, y]),
+          { timeout: 3_000 },
+        );
+      }).toPass({ timeout: 30_000 });
+    }
+    await finishSoberly(page, 1);
+  });
+
+  test('na fase 4, três toques acendem as luzes da arca', async ({ page }) => {
+    test.setTimeout(120_000);
+    // Sem movimento, o barco fica parado e a luz acende de uma vez.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openScene(page, 4);
+    const lit = async ([x, y]: readonly [number, number]) =>
+      (await painted(page, 'yellow', [x - 20, y - 20, 40, 40])) > 0.5;
+    for (const lamp of LAMPS) expect(await lit(lamp)).toBe(false);
+    for (const [i, lamp] of LAMPS.entries()) {
+      await expect(finish(page)).toHaveAttribute('aria-disabled', 'true');
+      // A chuva e a água não são alvo.
+      await tapScene(page, 150, 250);
+      await tapScene(page, 250, 700);
+      await expect(async () => {
+        await tapScene(page, lamp[0], lamp[1]);
+        await expect.poll(() => lit(lamp), { timeout: 2_000 }).toBe(true);
+      }).toPass({ timeout: 30_000 });
+      for (const other of LAMPS.slice(i + 1)) {
+        expect(await lit(other)).toBe(false);
+      }
+    }
+    await finishSoberly(page, 4);
+  });
+
+  test('"Ajudar" faz os toques pelo teclado', async ({ page }) => {
+    test.setTimeout(120_000);
+    await openScene(page, 1);
+    const help = page.getByRole('button', { name: 'Ajudar' });
+    await expect(async () => {
+      if (await help.isVisible()) await help.press('Enter');
+      await expect(help).toBeHidden({ timeout: 400 });
+    }).toPass({ intervals: [400], timeout: 60_000 });
+    await expect(finish(page)).toHaveAttribute('aria-disabled', 'false');
+  });
+
+  test('com tudo concluído, jogar de novo não fecha fase nem repete presente', async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await openAllPhases(page);
+    const id = await activeId(page);
+    for (const phase of [1, 4]) {
+      await node(page, phase).click();
+      await finishScene(page);
+      await passQuiz(page, phase - 1);
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(page.getByRole('dialog')).not.toContainText('Um presente');
+      await page.getByRole('button', { name: 'Continuar' }).click();
+      for (const n of noeStory.scenes.keys()) {
+        await expect(node(page, n + 1)).toHaveAccessibleName(/concluída/);
+      }
+      expect(await storedProgress(page, id)).toBe('6');
     }
   });
 });
