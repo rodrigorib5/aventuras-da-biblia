@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseBackup, type Backup } from '../../src/services/backupService.ts';
 
@@ -155,4 +156,25 @@ describe('parseBackup', () => {
   it.each(DAMAGED)('foi alterada: %s', (_, change) => {
     expect(changed(change)).toEqual({ problem: 'damaged' });
   });
+});
+
+// Baixado pelo app no ar na versão cbd202b, antes de haver outra história, com
+// perfis de mentira. É o que as famílias têm guardado: tem de continuar valendo.
+it('aceita a cópia baixada da versão cbd202b', () => {
+  const text = readFileSync('tests/fixtures/copia-formato-1.json', 'utf8');
+  const result = parseBackup(text);
+  if (!('backup' in result)) throw new Error(result.problem);
+  expect(result.backup.formatVersion).toBe(1);
+  expect(
+    result.backup.profiles.map(({ nickname, noe }) => [nickname, noe]),
+  ).toEqual([
+    ['Ana', { progress: 6, activities: ['monte-arca', 'pares'] }],
+    ['Bia', { progress: 2, activities: ['monte-arca'] }],
+    ['Leo', { progress: null, activities: [] }],
+  ]);
+  expect(result.backup.withoutProfile).toEqual({
+    progress: 1,
+    activities: [],
+  });
+  expect(result.backup.settings.sound.effects).toBe(false);
 });

@@ -17,7 +17,9 @@ dele dizem isso. Os desenhos e a voz são provisórios. Veja
 A tela inicial tem o botão "Jogar", que leva ao mapa das fases, e três botões
 menores, cada um com o seu desenho: "Histórias", "Pessoas" e "Presentes". A
 antiga cena de teste do motor saiu do menu e só abre pelo endereço, com
-`#teste-motor` no fim.
+`#teste-motor` no fim. Do mesmo jeito, `#moises` abre a história "Moisés e o
+êxodo", ainda em construção e em rascunho, que nenhuma tela oferece; o `#` sai do
+endereço assim que ela abre.
 
 **Estado:** publicado como rascunho. Os testes automáticos passam; aparelhos
 reais, uso com crianças e revisão bíblico-teológica ainda dependem de uma pessoa.
@@ -335,12 +337,14 @@ npm ci
 | `npm run test:browsers` | Fluxo principal no Firefox e no WebKit, sobre o build    |
 | `npm run icons`         | Gera os ícones em `public/icons` a partir do favicon     |
 | `npm run review-doc`    | Gera `docs/revisao-noe.md`, o documento do revisor       |
-| `npm run narration`     | Gera os áudios que faltam em `public/audio/noe`          |
+| `npm run narration`     | Gera os áudios que faltam das duas histórias             |
 
 O `narration` usa o [Piper](https://github.com/OHF-Voice/piper1-gpl) com a voz
 `pt_BR-cadu-medium` e exige duas variáveis: `PIPER_VENV`, um ambiente Python com
 `piper-tts` e `lameenc`, e `PIPER_MODEL`, o arquivo `.onnx` da voz (com o
-`.onnx.json` ao lado). Os dois ficam fora do repositório:
+`.onnx.json` ao lado). Os dois ficam fora do repositório. Cada história tem a
+sua pasta (`public/audio/noe` e `public/audio/moises`) e o seu manifesto em
+`src/content`; as falas comuns ficam com as de Noé:
 
 ```sh
 PIPER_VENV=~/piper/venv PIPER_MODEL=~/.cache/piper-voices/pt_BR-cadu-medium.onnx \
@@ -404,10 +408,10 @@ public/          arquivos copiados como estão
 scripts/         orçamento de tamanho, ícones, narração e documento de revisão
 src/app/         raiz do app React
 src/art/         desenhos do jogo
-src/content/     textos, narração e desafios do episódio
+src/content/     textos, falas e desafios de cada história
 src/database/    banco Dexie (só os serviços o usam)
-src/features/    telas (home, noe, stories, characters, collection, parents, ...)
-src/game/        Phaser: adapter, eventos e módulos de jogo
+src/features/    telas (home, episode, stories, characters, collection, parents, ...)
+src/game/        Phaser: adapter, eventos e cenas (modules/noe e modules/moises)
 src/offline/     Service Worker e registro
 src/services/    regras e persistência de perfis, progresso, presentes e cópia
 src/stores/      estado compartilhado (Zustand)
