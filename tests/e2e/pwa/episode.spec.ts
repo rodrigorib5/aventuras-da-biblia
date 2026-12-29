@@ -2,7 +2,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { allLines, noeStory } from '../../../src/content/noe';
+import { allLines, gifts, noeStory } from '../../../src/content/noe';
 import { quizLines } from '../../../src/content/noe-quiz';
 import { playPhase } from '../engine';
 import { collectProblems } from '../problems';
@@ -17,7 +17,15 @@ const node = (page: Page, n: number) =>
 const openNoe = (page: Page) =>
   page.getByRole('button', { name: 'Jogar' }).click();
 
-test('o episódio inteiro roda sem internet e continua concluído', async ({
+/** Abre "Presentes", confere quantos estão abertos e volta ao início. */
+async function expectGifts(page: Page, open: number): Promise<void> {
+  await page.getByRole('button', { name: 'Presentes' }).click();
+  await expect(page.locator('.gift-card')).toHaveCount(gifts.length);
+  await expect(page.locator('.gift-card[data-open="true"]')).toHaveCount(open);
+  await page.getByRole('button', { name: 'Início' }).click();
+}
+
+test('o episódio, as atividades e a coleção rodam sem internet', async ({
   baseURL,
 }) => {
   // Com o navegador de teste lento, o desenho anda em câmera lenta.
@@ -67,6 +75,9 @@ test('o episódio inteiro roda sem internet e continua concluído', async ({
         return bad;
       }, ids);
       expect(failed).toEqual([]);
+
+      await page.getByRole('button', { name: 'Início' }).click();
+      await expectGifts(page, gifts.length);
       expect(problems).toEqual([]);
     });
 
@@ -76,8 +87,10 @@ test('o episódio inteiro roda sem internet e continua concluído', async ({
         await expect(node(page, n)).toHaveAccessibleName(/concluída/);
       }
       await page.getByRole('button', { name: 'Início' }).click();
+      await expectGifts(page, gifts.length);
       await openProfiles(page);
       await page.getByRole('button', { name: 'Bia' }).click();
+      await expectGifts(page, 0);
       await openNoe(page);
       await expect(node(page, 1)).toHaveAccessibleName(/aberta/);
       await expect(node(page, 2)).toHaveAccessibleName(/fechada/);

@@ -5,10 +5,10 @@ import {
   passAdultGate,
   questionField,
 } from './adult';
-import { noeStory } from '../../src/content/noe';
+import { celebrationLine, gifts, noeStory } from '../../src/content/noe';
 import { questionsOf } from '../../src/content/noe-quiz';
 import { isApproved, noeReview } from '../../src/content/noe-review';
-import { gatherFamily, passQuiz } from './engine';
+import { clickUntilGone, gatherFamily, passQuiz, playPhase } from './engine';
 import { expectLayout, expectNoScroll } from './layout';
 import {
   createProfile,
@@ -672,4 +672,89 @@ test.describe('mão nos botões que seguem em frente', () => {
       await check('cartão');
     });
   }
+});
+
+test.describe('jogar de novo', () => {
+  async function withProgress(page: Page, value: string): Promise<string> {
+    await page.goto('./');
+    await createProfile(page, 'Ana', 'Leão');
+    await waitForStored(page, 'Ana');
+    const id = await activeId(page);
+    await writeRecord(page, 'settings', {
+      key: `noeProgress:${id}`,
+      value,
+    });
+    await writeRecord(page, 'settings', {
+      key: 'sound',
+      value: '{"narration":false}',
+    });
+    await page.reload();
+    await openNoe(page);
+    return id;
+  }
+
+  /** A fase 5 até o cartão, que fica na tela. */
+  async function finishPhase5(page: Page): Promise<void> {
+    await node(page, 5).click();
+    await clickUntilGone(page, 'Ajudar');
+    await page.getByRole('button', { name: 'Concluir fase' }).click();
+    await passQuiz(page, 4);
+    await expect(page.getByRole('dialog')).toContainText(
+      celebrationLine(4).text,
+    );
+  }
+
+  const leaf = gifts.find((gift) => gift.id === 'folha')!;
+  const proceed = (page: Page) =>
+    page.getByRole('button', { name: 'Continuar' }).click();
+
+  /** O que está gravado e o que a coleção mostra. */
+  async function kept(page: Page, id: string) {
+    await page.getByRole('button', { name: 'Início' }).click();
+    await page.getByRole('button', { name: 'Presentes' }).click();
+    await expect(page.locator('.gift-card').first()).toBeVisible();
+    const cards = await page
+      .locator('.gift-card')
+      .evaluateAll((all) => all.map((card) => card.getAttribute('aria-label')));
+    await page.getByRole('button', { name: 'Início' }).click();
+    return {
+      cards,
+      progress: await storedProgress(page, id),
+      activities: (await readRecord(page, 'settings', `noeActivities:${id}`))
+        ?.value,
+    };
+  }
+
+  test('a fase 5 dá a folha na primeira vez, e depois só comemora', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const id = await withProgress(page, '4');
+    await finishPhase5(page);
+    await expect(page.getByRole('dialog')).toContainText(leaf.line.text);
+    await proceed(page);
+    const first = await kept(page, id);
+    expect(first.progress).toBe('5');
+    expect(first.activities).toBe('["pares"]');
+
+    await openNoe(page);
+    await finishPhase5(page);
+    await expect(page.getByRole('dialog')).not.toContainText(leaf.line.text);
+    await expect(page.getByRole('dialog')).toHaveAccessibleName(
+      'Fase concluída',
+    );
+    await proceed(page);
+    expect(await kept(page, id)).toEqual(first);
+  });
+
+  test('com a história concluída, tudo continua aberto', async ({ page }) => {
+    const id = await withProgress(page, '6');
+    for (let n = 1; n <= noeStory.scenes.length; n++) {
+      await expect(node(page, n)).toHaveAccessibleName(/concluída/);
+    }
+    await playPhase(page, 0);
+    await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
+    await expect(node(page, 6)).toHaveAccessibleName(/concluída/);
+    expect(await storedProgress(page, id)).toBe('6');
+  });
 });
