@@ -29,6 +29,7 @@ const PANELS = [
   'A história e a conversa',
   'Sons',
   'Uso sem internet',
+  'Cópia dos dados',
   'Dados neste aparelho',
   'Versão',
 ];
