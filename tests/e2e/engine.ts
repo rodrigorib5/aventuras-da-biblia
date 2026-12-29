@@ -140,7 +140,13 @@ export async function finishScene(page: Page): Promise<void> {
   const help = page.getByRole('button', { name: 'Ajudar' });
   // Na saída, o botão de concluir só aparece depois dos toques.
   await expect(finish.or(help).first()).toBeVisible({ timeout: 240_000 });
-  if (await help.isVisible()) await clickUntilGone(page, 'Ajudar');
+  // Travado, "Ajudar" ainda pode estar por aparecer: clickUntilGone espera.
+  if (
+    !(await finish.isVisible()) ||
+    (await finish.getAttribute('aria-disabled')) === 'true'
+  ) {
+    await clickUntilGone(page, 'Ajudar');
+  }
   await finish.click();
 }
 
