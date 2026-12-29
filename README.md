@@ -9,7 +9,8 @@ avatar), uma área dos responsáveis protegida e um rascunho do episódio "Noé 
 arca", em seis fases, com o progresso guardado por perfil.
 
 **O episódio ainda não passou por revisão bíblica** e não está aprovado; as telas
-dele dizem isso. Os desenhos e a voz são provisórios.
+dele dizem isso. Os desenhos e a voz são provisórios. Veja
+[Revisão bíblica](#revisão-bíblica).
 
 A tela inicial tem um botão "Jogar", que leva ao mapa das fases. A antiga cena de
 teste do motor saiu do menu e só abre pelo endereço, com `#teste-motor` no fim.
@@ -97,6 +98,36 @@ volta com "Tocar". Se o áudio falhar, a brincadeira continua: o texto fica na
 tela e, quando não há arquivo nem voz do aparelho, um aviso pede a um adulto
 para ler.
 
+## Se o desenho não abrir
+
+Se o Phaser não carregar ou a cena falhar ao iniciar, a fase mostra "Não foi
+possível abrir o desenho", com o botão "Recarregar", e continua com texto, voz e
+botões: "Ajudar" conta o próximo alvo, "Buscar a família" junta a próxima
+pessoa, os botões dos animais falam como sempre e o último conta que a porta se
+fechou. A fase se conclui e o progresso é salvo.
+
+## Revisão bíblica
+
+O estado do episódio fica só em
+[src/content/noe-review.ts](src/content/noe-review.ts). Enquanto ele não for
+`approved` ou `published`, o app mostra "Rascunho – aguardando revisão bíblica"
+nas telas do episódio e "Rascunho" na tela inicial. **Só um revisor humano muda
+esse arquivo.**
+
+1. O revisor recebe [docs/revisao-noe.md](docs/revisao-noe.md), que traz textos,
+   falas, perguntas, respostas, referências, um **código do texto** e os passos
+   do registro. O documento também se lê direto no GitHub.
+2. Se aprovar, registra no arquivo o estado, o nome que pode ser público, a data
+   (AAAA-MM-DD) e o código do documento que leu.
+3. O `npm run check` recusa uma aprovação sem nome, sem data, com data futura ou
+   com código de outro texto, e também um campo do §4.4 vazio
+   ([storySchema.ts](src/content/storySchema.ts)).
+
+Mudou algum texto, referência ou resposta? Rode `npm run review-doc` e grave o
+documento novo junto. O teste acusa um documento desatualizado. Se o episódio já
+estava aprovado, o código deixa de valer: volte o estado para `theological_review`
+e peça nova revisão.
+
 ## Perfis
 
 Cada criança pode ter um perfil, criado na própria tela inicial: um apelido de
@@ -135,12 +166,13 @@ npm ci
 
 ## Comandos
 
-| Comando            | O que faz                                                |
-| ------------------ | -------------------------------------------------------- |
-| `npm run dev`      | Servidor de desenvolvimento                              |
-| `npm run check`    | Lint, formatação, tipos, testes, build e orçamento       |
-| `npm run test:e2e` | Testes no Chromium, em retrato e paisagem, sobre o build |
-| `npm run icons`    | Gera os ícones em `public/icons` a partir do favicon     |
+| Comando              | O que faz                                                |
+| -------------------- | -------------------------------------------------------- |
+| `npm run dev`        | Servidor de desenvolvimento                              |
+| `npm run check`      | Lint, formatação, tipos, testes, build e orçamento       |
+| `npm run test:e2e`   | Testes no Chromium, em retrato e paisagem, sobre o build |
+| `npm run icons`      | Gera os ícones em `public/icons` a partir do favicon     |
+| `npm run review-doc` | Gera `docs/revisao-noe.md`, o documento do revisor       |
 
 Antes do primeiro teste E2E, instale o navegador:
 
@@ -185,8 +217,9 @@ git push origin main
 ## Pastas
 
 ```text
+docs/            documento de revisão bíblica (gerado)
 public/          arquivos copiados como estão
-scripts/         orçamento de tamanho e ícones
+scripts/         orçamento de tamanho, ícones, narração e documento de revisão
 src/app/         raiz do app React
 src/art/         desenhos do jogo
 src/content/     textos, narração e desafios do episódio
@@ -212,7 +245,12 @@ O React controla a navegação; o Phaser só cuida do que acontece dentro do can
   `destroy()`.
 - `GameEvent` (`src/game/gameEvents.ts`): união tipada do que a cena pode avisar
   ao React. Hoje, `SCENE_READY`, `SCENE_FAILED` (o adapter avisa quando `init`,
-  `preload` ou `create` lançam erro) e `STAR_TAPPED`.
+  `preload` ou `create` lançam erro), `HOTSPOT_TAPPED` (um alvo ou uma pessoa da
+  família), `DOOR_CLOSED` (todos entraram na arca) e `STAR_TAPPED` (cena de
+  teste).
+- `GameCommand` (mesmo arquivo): o que o React pede à cena, pelos botões que
+  também funcionam no teclado: `TAP_NEXT`, `GATHER_NEXT` e `CALL_ANIMAL`. O
+  `GameHandle` manda o pedido com `send()`.
 
 A cena não acessa dados nem a interface: ela só emite eventos. O lint garante
 isso ([eslint.config.js](eslint.config.js)), barrando em `src/game`:
