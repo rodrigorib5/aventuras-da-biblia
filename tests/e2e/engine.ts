@@ -3,9 +3,17 @@ import type { StoryId } from '../../src/content/episode';
 import { episodes } from '../../src/content/episodes';
 import { PIECES } from '../../src/features/episode/puzzleLogic';
 
+/**
+ * Voltar pelo histórico é assíncrono: um "#" posto antes de ele terminar seria
+ * tirado do endereço.
+ */
+const backDone = (page: Page) =>
+  page.waitForFunction(() => !history.state?.backDepth);
+
 /** A cena de teste do motor não está no menu: abre pelo endereço. */
 export async function openEngine(page: Page): Promise<void> {
   await expect(page.locator('h1, .game-screen').first()).toBeVisible();
+  await backDone(page);
   await page.evaluate(() => {
     location.hash = 'teste-motor';
   });
@@ -14,6 +22,7 @@ export async function openEngine(page: Page): Promise<void> {
 /** A história em construção também só abre pelo endereço. */
 export async function openMoises(page: Page): Promise<void> {
   await expect(page.locator('h1').first()).toBeVisible();
+  await backDone(page);
   await page.evaluate(() => {
     location.hash = 'moises';
   });
