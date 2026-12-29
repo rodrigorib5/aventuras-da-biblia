@@ -3,6 +3,7 @@
  * a ordem do faraó.
  */
 import * as Phaser from 'phaser';
+import type { ArtName } from '../../../art/art';
 import type { MoisesSceneId } from '../../../content/moises';
 import type { StoryId } from '../../../content/episode';
 import type { EmitGameEvent } from '../../gameEvents';
@@ -185,8 +186,8 @@ class BushScene extends SceneBase {
 }
 
 /**
- * As pragas não são mostradas uma a uma: só o céu escuro, o rio e a luz que
- * acende devagar nas casas do povo de Israel. Nada para tocar.
+ * As pragas não são mostradas: só o céu escuro, o rio e as casas. A criança
+ * acende a luz nas três do povo de Israel; nada do que é praga se toca.
  */
 class DarknessScene extends SceneBase {
   draw(): void {
@@ -205,21 +206,32 @@ class DarknessScene extends SceneBase {
     ])
       g.lineBetween(x, y, x + 70, y);
 
-    for (const [x, y, size] of [
-      [110, 500, 210],
-      [290, 560, 190],
-    ])
-      art(this, x, y, 'casaApagada', size, 0.5, 0.92);
-    const lit = [
-      [730, 560, 190],
-      [920, 500, 210],
-    ].map(([x, y, size]) => {
-      art(this, x, y, 'casaApagada', size, 0.5, 0.92);
-      return art(this, x, y, 'casaAcesa', size, 0.5, 0.92);
+    const house = (x: number, y: number, size: number, key: ArtName) =>
+      art(this, x, y, key, size, 0.5, 0.92);
+    house(110, 500, 210, 'casaApagada');
+    house(290, 560, 190, 'casaApagada');
+
+    // A do meio primeiro: as da frente ficam por cima dela.
+    const homes = [
+      [765, 520],
+      [600, 590],
+      [915, 600],
+    ].map(([x, y]) => {
+      house(x, y, 180, 'casaApagada');
+      return { x, y, light: house(x, y, 180, 'casaAcesa').setAlpha(0) };
     });
-    if (this.calm) return;
-    for (const house of lit) house.setAlpha(0);
-    this.tweens.add({ targets: lit, alpha: 1, delay: 800, duration: 3000 });
+    // Qualquer casa vale: o enésimo toque conta a enésima parte.
+    let lit = 0;
+    for (const { x, y, light } of homes) {
+      const spot = this.hotspot(x, y - 76, 82, () => {
+        spot.show(false);
+        lit += 1;
+        this.emit({ type: 'HOTSPOT_TAPPED', id: `luz-${lit}` });
+        // Devagar, sem piscar e sem som.
+        if (this.calm) light.setAlpha(1);
+        else this.tweens.add({ targets: light, alpha: 1, duration: 1500 });
+      });
+    }
   }
 }
 

@@ -101,7 +101,7 @@ export const moisesStory = {
   ],
   sensitivityNotes: [
     'A ordem contra os meninos (Êxodo 1.22), a morte dos filhos mais velhos (12.29–30) e a morte dos egípcios no mar (14.27–28) são ditas em poucas palavras, sem imagem. Elas não devem virar ameaça para a criança.',
-    'As pragas não têm brincadeira, de propósito. O desenho mostra só o céu escuro e a luz nas casas do povo de Israel (Êxodo 10.22–23).',
+    'As pragas não têm jogo, de propósito: a criança só acende a luz nas casas do povo de Israel (Êxodo 10.22–23). Na Páscoa, ela marca a porta e prepara a saída, com calma (Êxodo 12.7, 11).',
     'Buscar as pessoas, chamar os animais, montar o desenho e achar os pares são brincadeiras: o texto não conta que Moisés foi buscar cada um.',
     'Ficaram fora da narração: as parteiras (Êxodo 1.15–21), a morte do egípcio (2.11–14), os sinais da vara (4.1–9; 7.8–13) e a circuncisão no caminho (4.24–26). O adulto encontra esses trechos ao ler com a criança.',
     'Deus não é desenhado. O arbusto em chamas, a nuvem e o fogo aparecem porque o texto fala deles.',
@@ -256,9 +256,20 @@ export const moisesStory = {
       title: 'Deus mostra que é o Senhor',
       reference: 'Êxodo 7.14 – 10.29',
       picture:
-        'O Egito sob um céu escuro. De um lado, casas apagadas; do outro, luz nas janelas das casas do povo de Israel.',
+        'O Egito sob um céu escuro. De um lado, casas apagadas; do outro, as casas do povo de Israel, onde a luz se acende.',
       narratorText:
-        'O faraó continuou dizendo não. Então Deus mandou pragas sobre o Egito, para mostrar que ele é o Senhor. A água do rio virou sangue. Vieram rãs, piolhos, moscas, doenças, chuva de pedras, gafanhotos e escuridão. As pessoas sofreram, e isso é muito sério. Mas Deus guardou a terra onde o seu povo morava. E o faraó não obedeceu.',
+        'O faraó continuou dizendo não. Então Deus mandou pragas sobre o Egito, para mostrar que ele é o Senhor. A água do rio virou sangue. Vieram rãs, piolhos, moscas, doenças, chuva de pedras, gafanhotos e escuridão. As pessoas sofreram, e isso é muito sério.',
+      // Só a luz do povo de Israel se toca: nada do que é praga responde.
+      activity: {
+        instruction: 'Toque em cada casa do povo de Israel para acender a luz.',
+        order: 'sequencia',
+        hotspots: [
+          { id: 'luz-1', say: 'No Egito, a escuridão durou três dias.' },
+          { id: 'luz-2', say: 'Mas nas casas do povo de Israel havia luz.' },
+          { id: 'luz-3', say: 'Deus guardou a terra onde o seu povo morava.' },
+        ],
+        done: 'Mesmo assim, o faraó não obedeceu.',
+      },
     },
     {
       id: 'pascoa',

@@ -480,18 +480,33 @@ const UNTOUCHABLE = [
   [290, 480],
 ] as const;
 
-/** O pedaço do desenho em volta da janela de uma casa, sem o anel. */
-async function house(page: Page, [x, y]: readonly [number, number]) {
+/** Há amarelo de luz na janela da casa? O canvas muda de tamanho com o texto. */
+async function isLit(page: Page, [x, y]: readonly [number, number]) {
   const box = (await canvas(page).boundingBox())!;
   const scale = box.width / 1024;
-  return page.screenshot({
+  const shot = await page.screenshot({
     clip: {
-      x: box.x + (x - 45) * scale,
-      y: box.y + (y - 30) * scale,
-      width: 90 * scale,
-      height: 90 * scale,
+      x: box.x + (x - 57) * scale,
+      y: box.y + (y - 17) * scale,
+      width: 60 * scale,
+      height: 60 * scale,
     },
   });
+  return page.evaluate(async (data) => {
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes]));
+    const context = new OffscreenCanvas(image.width, image.height).getContext(
+      '2d',
+    )!;
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    let yellow = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const [r, g, b] = pixels.slice(i, i + 3);
+      if (r > 230 && g > 190 && b < 110) yellow += 1;
+    }
+    return yellow > (image.width * image.height) / 20;
+  }, shot.toString('base64'));
 }
 
 test('nas pragas, só se acende a luz nas casas do povo de Israel', async ({
@@ -516,18 +531,19 @@ test('nas pragas, só se acende a luz nas casas do povo de Israel', async ({
   await expect(count).toBeVisible();
   await expect(canvas(page)).not.toHaveAttribute('data-reply', /./);
 
+  for (const home of HOMES) expect(await isLit(page, home)).toBe(false);
   // Em outra ordem que a do desenho: acende a tocada, e a fala segue a história.
   const spots = pragas.activity!.hotspots;
-  for (const [i, place] of [2, 0, 1].entries()) {
+  const touched: number[] = [];
+  for (const [i, place] of [1, 2, 0].entries()) {
     await expect(finishButton(page)).toHaveAttribute('aria-disabled', 'true');
-    const windows = [];
-    for (const home of HOMES) windows.push(await house(page, home));
-    await tapScene(page, ...HOMES[place]);
+    await tapScene(page, HOMES[place][0], HOMES[place][1]);
+    touched.push(place);
     await expect(page.getByText(spots[i].say)).toBeVisible();
-    await page.waitForTimeout(300);
     for (const [other, home] of HOMES.entries()) {
-      const same = (await house(page, home)).equals(windows[other]);
-      expect(same, `toque ${i + 1}, casa ${other + 1}`).toBe(other !== place);
+      await expect
+        .poll(() => isLit(page, home), `toque ${i + 1}, casa ${other + 1}`)
+        .toBe(touched.includes(other));
     }
   }
   await expect(page.getByText(pragas.activity!.done)).toBeVisible();
