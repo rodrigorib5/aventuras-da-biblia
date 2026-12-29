@@ -83,6 +83,29 @@ for (const [width, height] of SIZES) {
     await expectLayout(page, 'área com edição e confirmações');
     await button(page, 'Voltar').click();
 
+    // A cópia dos dados: recusa, resumo e confirmação, com o apelido longo.
+    await button(page, 'Área dos responsáveis').click();
+    await passAdultGate(page);
+    const file = page.getByLabel('Restaurar uma cópia');
+    await file.setInputFiles({
+      name: 'foto.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('uma foto'),
+    });
+    await expect(page.locator('.backup-panel [role=alert]')).toBeVisible();
+    await expectLayout(page, 'cópia recusada');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      button(page, 'Guardar uma cópia').click(),
+    ]);
+    await file.setInputFiles(await download.path());
+    await expect(page.locator('.backup-erased li')).toHaveText(['Davi', LONG]);
+    await expectLayout(page, 'resumo da cópia');
+    await button(page, 'Trocar os dados deste aparelho').click();
+    await expect(button(page, 'Sim, trocar tudo')).toBeVisible();
+    await expectLayout(page, 'confirmação da troca');
+    await button(page, 'Voltar').click();
+
     // A confirmação com o apelido longo.
     await button(page, 'Área dos responsáveis').click();
     await passAdultGate(page);

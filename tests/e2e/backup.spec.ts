@@ -236,3 +236,283 @@ test('em um aparelho com outros perfis, o resumo diz o que sai; desistir não mu
   ]);
   await expect(panel(page)).toBeVisible();
 });
+
+const NOT_BACKUP = 'Este arquivo não é uma cópia do Aventuras da Bíblia.';
+const TOO_BIG = 'Este arquivo é grande demais para ser uma cópia deste app.';
+const NEWER =
+  'Esta cópia foi feita por uma versão mais nova do app. Atualize o app e tente de novo.';
+const DAMAGED = 'Esta cópia está incompleta ou foi alterada.';
+const UNREADABLE = 'Não foi possível ler o arquivo.';
+const UNCHANGED = ' Nada foi mudado.';
+const NOT_READ =
+  'Não foi possível ler os dados deste aparelho. Nenhuma cópia foi feita.';
+const UNCONFIRMED =
+  'O aparelho não confirmou. Feche o app, abra de novo e confira.';
+const NO_STORAGE =
+  'Este aparelho não está guardando dados: não há o que copiar nem onde restaurar.';
+
+const swap = (page: Page) => button(page, 'Trocar os dados deste aparelho');
+const problem = (page: Page) => panel(page).getByRole('alert');
+
+/** Um perfil com progresso, já na área dos responsáveis. */
+async function withData(page: Page, nickname = 'Duda') {
+  await page.goto('./');
+  const ids = await createAll(page, [[nickname, 'Ovelha']]);
+  await writeRecord(page, 'settings', {
+    key: `noeProgress:${ids[nickname]}`,
+    value: '4',
+  });
+  await openParents(page);
+}
+
+test('cada arquivo recusado diz o motivo e nada muda', async ({ page }) => {
+  await withData(page);
+  const before = await dump(page);
+  const good = JSON.parse(copy([{ id: 'x1', nickname: 'Lia' }]));
+
+  for (const [text, message] of [
+    ['uma foto', NOT_BACKUP],
+    ['{"app":"outro"}', NOT_BACKUP],
+    [JSON.stringify({ ...good, formatVersion: 2 }), NEWER],
+    [JSON.stringify({ ...good, extra: true }), DAMAGED],
+    [JSON.stringify(good).replace('"dove"', '"dragon"'), DAMAGED],
+  ]) {
+    await chooseFile(page, text);
+    await expect(problem(page)).toHaveText(message + UNCHANGED);
+    await expect(summary(page)).toHaveCount(0);
+    await expect(swap(page)).toHaveCount(0);
+    expect(await dump(page)).toEqual(before);
+  }
+
+  // Um arquivo bom depois de um ruim: o aviso sai.
+  await chooseFile(page, JSON.stringify(good));
+  await expect(swap(page)).toBeVisible();
+  await expect(problem(page)).toHaveCount(0);
+  // Um ruim depois de um bom: o resumo sai.
+  await chooseFile(page, '[]');
+  await expect(problem(page)).toHaveText(NOT_BACKUP + UNCHANGED);
+  await expect(summary(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Editar Duda' })).toBeVisible();
+});
+
+test('arquivo acima do limite é recusado sem ser lido', async ({ page }) => {
+  await withData(page);
+  const before = await dump(page);
+  await page.evaluate(() => {
+    const spy = window as unknown as { reads: number };
+    spy.reads = 0;
+    for (const method of ['text', 'arrayBuffer'] as const) {
+      const original = Blob.prototype[method];
+      Blob.prototype[method] = function (this: Blob) {
+        spy.reads++;
+        return original.call(this) as never;
+      };
+    }
+  });
+  const reads = () =>
+    page.evaluate(() => (window as unknown as { reads: number }).reads);
+  const good = copy([{ id: 'x1', nickname: 'Lia' }]);
+  const size = Buffer.byteLength(good);
+
+  await chooseFile(page, good + ' '.repeat(256 * 1024 - size + 1));
+  await expect(problem(page)).toHaveText(TOO_BIG + UNCHANGED);
+  await expect(swap(page)).toHaveCount(0);
+  expect(await reads()).toBe(0);
+  expect(await dump(page)).toEqual(before);
+
+  // No limite exato, o arquivo é lido.
+  await chooseFile(page, good + ' '.repeat(256 * 1024 - size));
+  await expect(swap(page)).toBeVisible();
+  expect(await reads()).toBe(1);
+});
+
+test('falha no meio da troca: os dados de antes continuam', async ({
+  page,
+}) => {
+  await withData(page);
+  const before = await dump(page);
+  const music = page.getByRole('switch', { name: /^Música/ });
+  await chooseFile(
+    page,
+    copy([{ id: 'x1', nickname: 'Lia' }]).replace(
+      '"music":true',
+      '"music":false',
+    ),
+  );
+  await page.evaluate(() => {
+    const spy = window as unknown as { profileWrites: number };
+    spy.profileWrites = 0;
+    for (const method of ['add', 'put'] as const) {
+      const original = IDBObjectStore.prototype[method];
+      IDBObjectStore.prototype[method] = function (
+        this: IDBObjectStore,
+        ...args: [unknown, IDBValidKey?]
+      ) {
+        if (this.name === 'settings') {
+          throw new DOMException('cheio', 'QuotaExceededError');
+        }
+        spy.profileWrites++;
+        return original.apply(this, args);
+      };
+    }
+  });
+
+  await confirmRestore(page);
+  await expect(problem(page)).toHaveText(UNCONFIRMED);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { profileWrites: number }).profileWrites,
+    ),
+  ).toBeGreaterThan(0);
+  expect(await dump(page)).toEqual(before);
+  await expect(restored(page)).toHaveCount(0);
+  await expect(button(page, 'Editar Duda')).toBeVisible();
+  await expect(button(page, 'Editar Lia')).toHaveCount(0);
+  await expect(music).toBeChecked();
+
+  await page.reload();
+  await expect(activeProfile(page)).toContainText('Duda');
+  expect(await dump(page)).toEqual(before);
+});
+
+test('com a leitura do aparelho falhando, avisa e nada é baixado', async ({
+  page,
+}) => {
+  await withData(page);
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  await page.evaluate(() => {
+    const broken = () => {
+      throw new DOMException('quebrado', 'UnknownError');
+    };
+    IDBObjectStore.prototype.getAll = broken;
+    IDBIndex.prototype.getAll = broken;
+  });
+
+  await button(page, 'Guardar uma cópia').click();
+  await expect(problem(page)).toHaveText(NOT_READ);
+  await expect(page.getByText(CREATED)).toHaveCount(0);
+  expect(downloads).toBe(0);
+});
+
+test('dados que não voltariam nunca viram arquivo', async ({ page }) => {
+  await withData(page);
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  await writeRecord(page, 'profiles', {
+    id: 'sem-perfil',
+    nickname: 'Eco',
+    avatar: 'lion',
+    createdAt: 5,
+  });
+
+  await button(page, 'Guardar uma cópia').click();
+  await expect(problem(page)).toHaveText(NOT_READ);
+  expect(downloads).toBe(0);
+});
+
+test('o que está estranho no aparelho sai arrumado na cópia', async ({
+  page,
+}) => {
+  await withData(page);
+  const id = await activeId(page);
+  await writeRecord(page, 'profiles', {
+    id: 'velho',
+    nickname: '   ',
+    avatar: 'dragon',
+    createdAt: 1,
+  });
+  for (const [key, value] of [
+    ['noeProgress:velho', '99'],
+    ['noeActivities:velho', '["pares","pescaria","pares"]'],
+    ['noeProgress:apagado', '2'],
+    ['sound', 'nada'],
+    ['activeProfileId', 'sumiu'],
+  ]) {
+    await writeRecord(page, 'settings', { key, value });
+  }
+
+  const saved = JSON.parse((await saveCopy(page)).text);
+  expect(saved.activeProfileId).toBeNull();
+  expect(saved.profiles).toEqual([
+    {
+      id: 'velho',
+      nickname: 'Sem nome',
+      avatar: 'sheep',
+      createdAt: 1,
+      noe: { progress: 6, activities: ['pares'] },
+    },
+    expect.objectContaining({ id, noe: { progress: 4, activities: [] } }),
+  ]);
+  expect(saved.withoutProfile).toEqual({ progress: null, activities: [] });
+  expect(saved.settings.sound).toEqual({
+    narration: true,
+    music: true,
+    effects: true,
+  });
+});
+
+test('sem armazenamento, o painel explica e não oferece nada', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'indexedDB', { value: undefined }),
+  );
+  await page.goto('./');
+  await openParents(page);
+  await expect(panel(page)).toContainText(NO_STORAGE);
+  await expect(panel(page).getByRole('button')).toHaveCount(0);
+  await expect(fileField(page)).toHaveCount(0);
+});
+
+test('o mesmo arquivo pode ser escolhido de novo depois de uma recusa', async ({
+  page,
+}) => {
+  await withData(page);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await chooseFile(page, 'uma foto');
+    await expect(problem(page)).toHaveText(NOT_BACKUP + UNCHANGED);
+    // Com o campo vazio, escolher o mesmo arquivo avisa o app de novo.
+    await expect(fileField(page)).toHaveValue('');
+  }
+});
+
+test('arquivo que o navegador não consegue ler', async ({ page }) => {
+  await withData(page);
+  await page.evaluate(() => {
+    Blob.prototype.text = () =>
+      Promise.reject(new DOMException('sumiu', 'NotReadableError'));
+  });
+  await chooseFile(page, copy([]));
+  await expect(problem(page)).toHaveText(UNREADABLE + UNCHANGED);
+  await expect(swap(page)).toHaveCount(0);
+});
+
+test('outro arquivo escolhido durante a leitura: vale o último', async ({
+  page,
+}) => {
+  await withData(page);
+  await page.evaluate(() => {
+    const original = Blob.prototype.text;
+    let first = true;
+    Blob.prototype.text = async function (this: Blob) {
+      if (first) {
+        first = false;
+        await new Promise((resolve) => setTimeout(resolve, 1_000));
+      }
+      return original.call(this);
+    };
+  });
+  await chooseFile(page, copy([{ id: 'x1', nickname: 'Lia' }]));
+  await chooseFile(page, copy([{ id: 'x2', nickname: 'Noa' }]));
+  await expect(incoming(page)).toContainText(['Noa']);
+  await page.waitForTimeout(1_500);
+  await expect(incoming(page)).toHaveText([/^Noa:/]);
+});
+
+test('apelido com marcação aparece escrito', async ({ page }) => {
+  await withData(page);
+  await chooseFile(page, copy([{ id: 'x1', nickname: '<b>x</b>' }]));
+  await expect(incoming(page)).toContainText(['<b>x</b>']);
+  await expect(summary(page).locator('b')).toHaveCount(0);
+});
