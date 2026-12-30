@@ -1097,6 +1097,25 @@ test.describe('sem o Phaser', () => {
     await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
   });
 
+  test('deitado, o rodapé fica na base da tela', async ({ page }) => {
+    await page.route('**/phaser-*.js', (route) => route.abort());
+    await page.setViewportSize({ width: 915, height: 412 });
+    await page.goto('./');
+    await openStory(page, 'moises');
+    await node(page, 1).click();
+    await expect(page.getByRole('alert')).toContainText(
+      'Não foi possível abrir o desenho.',
+    );
+    for (const [width, height] of [
+      [915, 412],
+      [1280, 800],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const footer = (await page.locator('.noe-footer').boundingBox())!;
+      expect(height - (footer.y + footer.height)).toBeLessThan(1);
+    }
+  });
+
   test('a fase 4 se conclui pelos botões', async ({ page }) => {
     await page.route('**/phaser-*.js', (route) => route.abort());
     await openAfter(page, 3);

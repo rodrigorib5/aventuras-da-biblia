@@ -261,14 +261,17 @@
   content: '✓';
 }
 
-/* Sem o desenho, o texto é a cena: fica com o espaço que o aviso não usa. */
-.noe-body[data-failed] {
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-}
+/* Sem o desenho, o texto é a cena: fica com o espaço que o aviso não usa. Só
+   em pé: deitado, valem as colunas de baixo. */
+@media (orientation: portrait) {
+  .noe-body[data-failed] {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
 
-.noe-body[data-failed] .noe-panel {
-  align-self: start;
-  margin-top: var(--space-3);
+  .noe-body[data-failed] .noe-panel {
+    align-self: start;
+    margin-top: var(--space-3);
+  }
 }
 
 /* Tela deitada: os botões da cena vão para o lado, e o desenho usa a altura. O
