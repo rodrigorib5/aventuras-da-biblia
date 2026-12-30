@@ -55,6 +55,18 @@ Os desenhos de Davi são provisórios. Para trocar:
   `public/art/` e mude o nome de `DAVI_ART` para `PICTURES.davi`, em
   [art.ts](../src/art/art.ts).
 
+## Alvo sem fala, som e presente fora do caminho
+
+Três opções que Davi usa, sem mudar as outras histórias:
+
+- Um alvo de atividade sem `say` não muda a narração nem o painel. Quem não lê
+  ainda precisa ouvir o que fazer depois: ponha a instrução na fala do último.
+- `sound` no alvo toca um som de
+  [animalSounds.ts](../src/features/episode/animalSounds.ts), se "Efeitos"
+  estiver ligado.
+- `trail: false` no presente o tira do caminho do mapa, que só tem dois
+  lugares. Ele continua a ser entregue e guardado.
+
 ## Acrescentar um episódio
 
 Os passos que o episódio de Moisés usou:

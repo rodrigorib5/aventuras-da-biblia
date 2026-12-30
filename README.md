@@ -302,6 +302,11 @@ jogar de novo uma fase funciona e não repete o presente. O mapa mostra os dois
 presentes do caminho, que podem ser tocados e ouvidos quantas vezes a criança
 quiser.
 
+Davi, ainda em construção, já entrega dois: a ovelha, depois da fase 1, e a
+harpa, depois da fase 3. A harpa não aparece no caminho do mapa
+(`trail: false`, em [davi.ts](src/content/davi.ts)), e "Presentes" ainda não
+oferece a história.
+
 As atividades feitas ficam, por perfil, nas chaves `noeActivities:<id>` e
 `moisesActivities:<id>` do depósito `settings` (um JSON como
 `["monte-arca","pares"]`). "Recomeçar o mapa" apaga a chave da história do mapa e
@@ -409,8 +414,10 @@ As falas de Noé e de Moisés foram geradas no ElevenLabs, uma por arquivo. O
 aí a fala sai na voz do Piper: regrave-a no ElevenLabs.
 
 A história de Davi está em construção: só abre pelo endereço `#davi`, e nenhuma
-tela a oferece. A voz dela é **provisória**, toda do Piper, e será regravada no
-ElevenLabs pelo responsável pelo projeto quando o texto fechar.
+tela a oferece. Hoje vão até a fase 3, de sete. A voz dela é **provisória**,
+toda do Piper, e será regravada no ElevenLabs pelo responsável pelo projeto
+quando o texto fechar. As notas da harpa não são gravações: o app as sintetiza
+na hora, e "Efeitos" as desliga.
 
 O `narration` usa o [Piper](https://github.com/OHF-Voice/piper1-gpl) com a voz
 `pt_BR-cadu-medium` e exige duas variáveis: `PIPER_VENV`, um ambiente Python com
