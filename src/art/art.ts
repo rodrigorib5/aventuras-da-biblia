@@ -59,6 +59,8 @@ export const PICTURES = {
     'irmao3',
     'golias',
     'soldado',
+    'saul',
+    'jonatas',
   ],
   /** Só nas telas: as cenas não as carregam. */
   telas: ['animais', 'esposas', 'pessoas1', 'pessoas3', 'pessoas8', 'logo'],

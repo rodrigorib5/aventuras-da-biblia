@@ -75,6 +75,34 @@ export const quiz: QuizQuestion[] = [
     answer: ['davi'],
     right: 'Sim. Davi confiou no Senhor.',
   },
+  {
+    id: 'tocava',
+    phase: 2,
+    reference: '1 Samuel 16.23',
+    prompt: 'Toque no que Davi tocava para Saul.',
+    backdrop: 'campo',
+    options: [
+      option('o-cajado', 'cajado', 'O cajado'),
+      option('a-harpa', 'harpa', 'A harpa'),
+      option('o-jarro', 'jarro', 'O jarro'),
+    ],
+    answer: ['a-harpa'],
+    right: 'Sim. Davi tocava harpa.',
+  },
+  {
+    id: 'amigo',
+    phase: 2,
+    reference: '1 Samuel 18.1–3',
+    prompt: 'Quem era o grande amigo de Davi? Toque nele.',
+    backdrop: 'campo',
+    options: [
+      option('golias', 'golias', 'Golias'),
+      option('jonatas', 'jonatas', 'Jônatas'),
+      option('uma-ovelha', 'ovelha', 'Uma ovelha'),
+    ],
+    answer: ['jonatas'],
+    right: 'Isso! Jônatas era o grande amigo de Davi.',
+  },
 ];
 
 export const questionsOf = (phase: number) =>

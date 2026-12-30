@@ -21,9 +21,17 @@ export interface NarrationLine {
   speaker?: string;
 }
 
-export interface Hotspot {
+/** Um alvo de atividade. */
+export interface Touch {
   id: string;
-  /** Narrado quando a criança toca. */
+  /** Narrado quando a criança toca. Sem ele, o toque não muda a narração. */
+  say?: string;
+  /** O som do toque (animalSounds.ts). */
+  sound?: string;
+}
+
+/** Uma pessoa a tocar, que sempre tem fala. */
+export interface Hotspot extends Touch {
   say: string;
 }
 
@@ -129,7 +137,7 @@ export interface Scene {
     instruction: string;
     /** 'qualquer': em qualquer ordem. 'sequencia': um passo de cada vez. */
     order: 'qualquer' | 'sequencia';
-    hotspots: Hotspot[];
+    hotspots: Touch[];
     done: string;
     /** A instrução escrita vale só para os primeiros toques; sem isto, todos. */
     instructionTaps?: number;
@@ -184,6 +192,8 @@ export interface Gift {
   phase: number;
   name: string;
   line: NarrationLine;
+  /** false: não ocupa um dos dois lugares do caminho do mapa. */
+  trail?: false;
 }
 
 /**
@@ -265,12 +275,8 @@ export function makeVoice(folder?: Folder, speaker?: string) {
       };
     },
     /** Depois de um toque; `complete` acrescenta o fecho da atividade. */
-    tapLines(
-      scene: Scene,
-      hotspot: Hotspot,
-      complete: boolean,
-    ): NarrationLine[] {
-      const lines = [narration(hotspot.id, hotspot.say)];
+    tapLines(scene: Scene, hotspot: Touch, complete: boolean): NarrationLine[] {
+      const lines = hotspot.say ? [narration(hotspot.id, hotspot.say)] : [];
       if (complete && scene.activity) {
         lines.push(narration(`${scene.id}-fim`, scene.activity.done));
       }

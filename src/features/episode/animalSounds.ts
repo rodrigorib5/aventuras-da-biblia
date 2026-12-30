@@ -14,9 +14,18 @@ const PAIR: Tone[] = [
   [0.12, 0.22, [990, 990], 'sine'],
 ];
 
-/** Por chamado ou carta; quem não tem som próprio não está aqui. */
+/** Uma corda da harpa de Davi: a mesma forma, em outra altura. */
+const string = (pitch: number): Tone[] => [
+  [0, 0.9, [pitch, pitch], 'triangle'],
+];
+
+/** Por chamado, carta ou alvo; quem não tem som próprio não está aqui. */
 const SOUNDS: Partial<Record<string, Tone[]>> = {
   ovelhas: SHEEP,
+  // Dó, mi e sol.
+  corda1: string(262),
+  corda2: string(330),
+  corda3: string(392),
   boi: OX,
   bois: OX,
   cabra: GOAT,

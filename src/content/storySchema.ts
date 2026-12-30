@@ -14,7 +14,8 @@ interface Dialogue {
 
 interface Activity {
   instruction: string;
-  hotspots: { id: string; say: string }[];
+  /** Um alvo pode não ter fala; com o campo, ele não pode estar vazio. */
+  hotspots: { id: string; say?: string }[];
   done: string;
 }
 
@@ -178,7 +179,7 @@ export function storyProblems(value: unknown, textCode: string): string[] {
         `${path}.activity.`,
         'hotspots',
       )) {
-        texts(spot, `${at}.`, ['id', 'say']);
+        texts(spot, `${at}.`, spot.say === undefined ? ['id'] : ['id', 'say']);
       }
     }
     if (scene.game) {

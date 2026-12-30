@@ -8,6 +8,7 @@ import {
 import { episodes } from '../../content/episodes';
 import { MemoryView } from './MemoryView';
 import { PuzzleView } from './PuzzleView';
+import { playAnimalSound } from './animalSounds';
 import { QuizView } from './QuizView';
 import { SceneStage } from './SceneStage';
 import { SceneFrame } from './SceneFrame';
@@ -242,7 +243,10 @@ function SceneView({
   const onFail = useCallback(() => setFailed(true), []);
 
   const complete = found.length === ids.length;
-  const latest = activity?.hotspots.find((spot) => spot.id === found.at(-1));
+  // A última fala ouvida: um toque sem fala não troca o que está no painel.
+  const latest = found
+    .map((id) => activity?.hotspots.find((spot) => spot.id === id))
+    .findLast((spot) => spot?.say);
   const lines = useMemo(
     () => (latest ? tapLines(scene, latest, complete) : introLines(scene)),
     [scene, latest, complete, introLines, tapLines],
@@ -276,10 +280,19 @@ function SceneView({
       setFound(foundRef.current);
       const finished = foundRef.current.length === ids.length;
       const spot = activity?.hotspots.find((item) => item.id === id);
-      if (spot) void aloud(tapLines(scene, spot, finished), finished);
+      // Depois de o toque contar: sem áudio, a fase segue igual.
+      if (spot?.sound) playAnimalSound(spot.sound);
+      // Um toque sem fala não corta o que está sendo narrado.
+      if (spot && (spot.say || finished)) {
+        void aloud(tapLines(scene, spot, finished), finished);
+      }
       // Sem fala, o toque não corta a história: a mão só é chamada aqui se ela
       // já acabou.
-      else if (finished && (narratingId() ?? touchLine.id) === touchLine.id) {
+      else if (
+        !spot &&
+        finished &&
+        (narratingId() ?? touchLine.id) === touchLine.id
+      ) {
         void play([cueLine]);
       }
     },
@@ -304,7 +317,8 @@ function SceneView({
       lines={lines}
       hint={
         activity &&
-        found.length > 0 &&
+        // Antes da primeira fala de um toque, o painel já traz a instrução.
+        latest &&
         found.length < (activity.instructionTaps ?? ids.length)
           ? activity.instruction
           : undefined

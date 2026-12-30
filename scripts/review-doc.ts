@@ -214,11 +214,12 @@ function play(episode: Episode, scene: Scene): string[] {
       `**O que a criança toca** (${order}):`,
       '',
       ...bullets(
-        activity.hotspots.flatMap((spot, i) =>
-          episode
-            .tapLines(scene, spot, false)
-            .map((line) => `Toque ${i + 1}: ${line.text}`),
-        ),
+        activity.hotspots.flatMap((spot, i) => {
+          const said = episode.tapLines(scene, spot, false);
+          return said.length
+            ? said.map((line) => `Toque ${i + 1}: ${line.text}`)
+            : [`Toque ${i + 1}: sem fala (só o som do toque)`];
+        }),
       ),
       '',
       `**Ao terminar:** ${activity.done}`,

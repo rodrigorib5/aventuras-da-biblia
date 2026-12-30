@@ -463,7 +463,7 @@ test.describe('com o desenho quebrado', () => {
       await told(page, scene.activity.instruction);
       for (const spot of scene.activity.hotspots) {
         await page.getByRole('button', { name: 'Ajudar' }).click();
-        await told(page, spot.say);
+        await told(page, spot.say!);
       }
       await told(page, scene.activity.done);
       await expect(page.getByRole('button', { name: 'Ajudar' })).toHaveCount(0);

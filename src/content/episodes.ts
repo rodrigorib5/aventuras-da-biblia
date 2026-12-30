@@ -143,8 +143,8 @@ export const episodes: Record<StoryId, Episode> = {
     look: {
       walker: 'davi',
       goal: { art: 'coroa', size: 120 },
-      parties: ['ovelha', 'funda'],
-      gifts: { ovelha: 'ovelha' },
+      parties: ['ovelha', 'funda', 'harpa'],
+      gifts: { ovelha: 'ovelha', harpa: 'harpa' },
     },
   },
 };

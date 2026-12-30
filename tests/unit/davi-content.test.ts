@@ -17,6 +17,8 @@ import { storyProblems } from '../../src/content/storySchema';
 import { STORIES, STORY_IDS } from '../../src/content/storyIndex';
 import { TIMELINE } from '../../src/features/stories/timeline';
 import { PHASES } from '../../src/services/progressService';
+import { newGifts } from '../../src/services/rewards';
+import { reviewDocument } from '../../scripts/review-doc';
 
 // O maior texto que um painel mostra, e que cabe em 320x568.
 const PANEL = 334;
@@ -37,6 +39,12 @@ const SCRIPT: string[][] = [
     'Todos tinham medo. Davi confiou no Senhor.',
     'Davi pegou cinco pedras lisas no riacho e a sua funda.',
     'A pedra acertou a testa de Golias, e ele caiu morto. A vitória era do Senhor.',
+  ],
+  [
+    'O rei Saul não obedeceu a Deus. Davi tocava harpa para ele se acalmar.',
+    'Jônatas, filho de Saul, se tornou o grande amigo de Davi.',
+    'Saul ficou com inveja e quis matar Davi. Davi precisou fugir.',
+    'Um dia Davi pôde ferir Saul, mas não fez isso. Ele esperou o tempo de Deus.',
   ],
 ];
 
@@ -67,6 +75,7 @@ describe('episódio de Davi', () => {
     // E esses trechos existem como falas gravadas.
     for (const scene of daviStory.scenes) {
       for (const spot of scene.activity!.hotspots) {
+        if (spot.say === undefined) continue;
         expect(said).toContain(spot.say);
       }
       expect(said).toContain(scene.narratorText);
@@ -109,7 +118,8 @@ describe('episódio de Davi', () => {
           tapLines(scene, spot, i === all.length - 1),
         ) ?? []),
       ];
-      for (const panel of panels) {
+      // Um toque sem fala não muda o painel.
+      for (const panel of panels.filter((item) => item.length)) {
         const size = panel.map((line) => line.text).join(' ').length;
         expect(size, panel[0].id).toBeLessThanOrEqual(PANEL);
       }
@@ -200,6 +210,99 @@ describe('episódio de Davi', () => {
     expect(daviStory.scenes[1].picture).not.toMatch(
       /ca[ií]|mor[rt]|ferid|sangue|testa/i,
     );
+  });
+
+  it('a fase 3 toca três cordas, chama Jônatas e acha a caverna', () => {
+    const saul = daviStory.scenes[2];
+    const spots = saul.activity!.hotspots;
+    expect(saul.activity!.order).toBe('sequencia');
+    expect(spots.map((spot) => spot.id)).toEqual([
+      'saul-corda1',
+      'saul-corda2',
+      'saul-corda3',
+      'saul-jonatas',
+      'saul-caverna',
+    ]);
+    // Três notas diferentes, e só as das cordas.
+    expect(spots.map((spot) => spot.sound)).toEqual([
+      'corda1',
+      'corda2',
+      'corda3',
+      undefined,
+      undefined,
+    ]);
+    // Quem não lê ouve o que tocar depois da última corda.
+    expect(spots.map((spot) => spot.say).slice(0, 3)).toEqual([
+      undefined,
+      undefined,
+      'Toque em Jônatas.',
+    ]);
+  });
+
+  it('um toque sem fala não vira trecho gravado nem falta no episódio', () => {
+    const saul = daviStory.scenes[2];
+    const [first] = saul.activity!.hotspots;
+    expect(tapLines(saul, first, false)).toEqual([]);
+    // Se fosse o último, o fecho ainda seria dito.
+    expect(tapLines(saul, first, true).map((line) => line.text)).toEqual([
+      saul.activity!.done,
+    ]);
+    expect(allLines().map((line) => line.id)).not.toContain(first.id);
+    const withSay = (say: string) => ({
+      ...daviStory,
+      scenes: [
+        {
+          ...saul,
+          activity: { ...saul.activity!, hotspots: [{ id: 'x', say }] },
+        },
+      ],
+    });
+    // Sem o campo, vale; com ele vazio, reprova.
+    expect(storyProblems(daviStory, '')).toEqual([]);
+    expect(storyProblems(withSay(' '), '')).toEqual([
+      'scenes[0].activity.hotspots[0].say: falta preencher',
+    ]);
+  });
+
+  it('o documento do revisor diz que o toque não tem fala', () => {
+    const [first, ...rest] = episodes.moises.story.scenes;
+    const [spot, ...spots] = first.activity!.hotspots;
+    const doc = reviewDocument({
+      ...episodes.moises,
+      story: {
+        ...episodes.moises.story,
+        scenes: [
+          {
+            ...first,
+            activity: {
+              ...first.activity!,
+              hotspots: [{ id: spot.id }, ...spots],
+            },
+          },
+          ...rest,
+        ],
+      },
+    });
+    expect(doc).toContain('- Toque 1: sem fala');
+    expect(doc).toContain(`- Toque 2: ${spots[0].say}`);
+    expect(doc).not.toContain('undefined');
+  });
+
+  it('a harpa se ganha na fase 3 e não ocupa lugar no caminho do mapa', () => {
+    expect(gifts.map((gift) => [gift.id, gift.afterPhase, gift.trail])).toEqual(
+      [
+        ['ovelha', 1, undefined],
+        ['harpa', 3, false],
+      ],
+    );
+    const harp = newGifts(
+      gifts,
+      { completed: 2, activities: [] },
+      { completed: 3, activities: [] },
+    );
+    expect(harp.map((gift) => gift.line.text)).toEqual([
+      'Um presente: a harpa que Davi tocava.',
+    ]);
   });
 
   it('cada fase tem celebração e desafios com a resposta entre as figuras', () => {

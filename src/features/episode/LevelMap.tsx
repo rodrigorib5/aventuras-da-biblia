@@ -67,7 +67,9 @@ export function LevelMap({
     episode;
   const total = PHASES[episode.id];
   // O mapa mostra só os presentes das fases, um em cada ponta do caminho.
-  const trailGifts = gifts.filter((gift) => gift.afterPhase !== undefined);
+  const trailGifts = gifts.filter(
+    (gift) => gift.afterPhase !== undefined && gift.trail !== false,
+  );
   const base = useLayout(total);
   const areaRef = useRef<HTMLDivElement>(null);
   const [ratio, setRatio] = useState(base.width / base.height);

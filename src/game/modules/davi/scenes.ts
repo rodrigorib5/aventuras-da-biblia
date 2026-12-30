@@ -3,7 +3,8 @@ import * as Phaser from 'phaser';
 import type { DaviSceneId } from '../../../content/davi';
 import type { StoryId } from '../../../content/episode';
 import type { EmitGameEvent } from '../../gameEvents';
-import { art, band, cloud, person, sky } from '../art';
+import { HARP_STRINGS } from '../../../art/davi';
+import { art, band, BLEED, cloud, hill, person, sky } from '../art';
 import { SceneBase } from '../base';
 
 /** Quanto a criança procura Davi antes de o anel aparecer (ms). */
@@ -210,10 +211,145 @@ class GoliathScene extends SceneBase {
   }
 }
 
+/** A harpa na cena: o meio dela e o lado do desenho. */
+const HARP = { x: 590, y: 450, size: 540 };
+
+/** Um ponto do desenho da harpa (0 a 100) em unidades da cena. */
+const onHarp = (at: number, middle: number) =>
+  middle + ((at - 50) * HARP.size) / 100;
+
+/**
+ * O salão de Saul, com a harpa e Jônatas; depois, a caverna. Não há lança nem
+ * faca no desenho, e Saul vai embora sem ser tocado.
+ */
+class SaulScene extends SceneBase {
+  draw(): void {
+    const hall = this.add.container(0, 0);
+    const cave = this.add.container(0, 0).setVisible(false);
+    const david = this.drawHall(hall);
+    const { david: hidden, saul } = this.drawCave(cave);
+
+    const strings = HARP_STRINGS.map(([x, top, bottom], i) => {
+      const from = onHarp(top, HARP.y);
+      const to = onHarp(bottom, HARP.y);
+      const light = this.add
+        .rectangle(onHarp(x, HARP.x), (from + to) / 2, 14, to - from, 0xffc928)
+        .setVisible(false);
+      hall.add(light);
+      return {
+        id: `saul-corda${i + 1}`,
+        x: light.x,
+        y: [450, 405, 375][i],
+        radius: 90,
+        run: () => this.pluck(light),
+      };
+    });
+    // Ele passa na frente da harpa.
+    const jonathan = person(this, 905, 725, 'jonatas', 1.45);
+    hall.add(jonathan);
+
+    this.sequence([
+      ...strings,
+      {
+        id: 'saul-jonatas',
+        x: 905,
+        y: 605,
+        radius: 105,
+        // A cena muda antes de a caverna virar o alvo.
+        wait: 2600,
+        run: () => {
+          // Jônatas vai para junto do amigo.
+          this.slide(jonathan, { x: david.x + 130, y: 735 }, 1000);
+          this.time.delayedCall(2200, () => {
+            hall.setVisible(false);
+            cave.setVisible(true);
+          });
+        },
+      },
+      {
+        id: 'saul-caverna',
+        x: 680,
+        y: 480,
+        radius: 135,
+        ringAfter: SEARCH,
+        run: () => {
+          // Davi aparece na boca da caverna, e Saul segue o caminho dele.
+          (hidden.getData('body') as Phaser.GameObjects.Image).clearTint();
+          cave.bringToTop(hidden);
+          this.slide(hidden, { x: 590, y: 670, scale: 1.45 }, 900);
+          this.slide(saul, { x: -260 }, 2600);
+        },
+      },
+    ]);
+  }
+
+  /** Paredes, colunas, o trono, Saul e Davi ao lado da harpa. Devolve Davi. */
+  private drawHall(
+    hall: Phaser.GameObjects.Container,
+  ): Phaser.GameObjects.Container {
+    const g = this.add.graphics();
+    band(g, 0xe9c89a, -BLEED, 600);
+    band(g, 0xb98a5a, 600);
+    band(g, 0x8a5a33, 596, 610);
+    for (const x of [-420, -120, 300, 800, 1100, 1400]) {
+      g.fillStyle(0xf6e2c0).fillRect(x, 40, 70, 560);
+      g.fillStyle(0xc99a63).fillRect(x - 12, 24, 94, 26);
+      g.fillRect(x - 12, 578, 94, 24);
+    }
+    // O trono, atrás do rei.
+    g.fillStyle(0x7a1c26).fillRoundedRect(65, 385, 170, 250, 30);
+    g.fillStyle(0xe0a02e).fillRect(55, 530, 190, 24);
+    const saul = person(this, 150, 640, 'saul', 1.6);
+    const david = person(this, 310, 735, 'davi', 1.4);
+    const harp = art(this, HARP.x, HARP.y, 'harpa', HARP.size);
+    hall.add([g, saul, david, harp]);
+    return david;
+  }
+
+  /** As pedras, a caverna com Davi escondido e Saul longe, de costas. */
+  private drawCave(cave: Phaser.GameObjects.Container) {
+    const g = this.add.graphics();
+    band(g, 0xf4b98a, -BLEED, 600);
+    hill(g, 80, 580, 760, 300, 0xc9a883);
+    hill(g, 1100, 580, 700, 420, 0xb39577);
+    band(g, 0xd8bd8e, 560);
+    const mouth = art(this, 680, 360, 'caverna', 620);
+    const david = person(this, 720, 615, 'davi', 1.25);
+    (david.getData('body') as Phaser.GameObjects.Image).setTint(0x9a86a0);
+    const saul = person(this, 170, 565, 'saulCostas', 0.85);
+    const rocks = (
+      [
+        [655, 600, 210],
+        [330, 660, 150],
+        [975, 640, 180],
+        [70, 690, 120],
+      ] as const
+    ).map(([x, y, size]) => art(this, x, y, 'pedra', size));
+    cave.add([g, mouth, saul, david, ...rocks]);
+    return { david, saul };
+  }
+
+  /** A corda se acende e treme; com "reduzir movimento", só se acende. */
+  private pluck(light: Phaser.GameObjects.Rectangle): void {
+    light.setVisible(true);
+    if (!this.calm) {
+      this.tweens.add({
+        targets: light,
+        x: light.x + 9,
+        duration: 60,
+        yoyo: true,
+        repeat: 4,
+      });
+    }
+    this.time.delayedCall(700, () => light.setVisible(false));
+  }
+}
+
 export const SCENES: Record<
   DaviSceneId,
   new (id: string, story: StoryId, emit: EmitGameEvent) => Phaser.Scene
 > = {
   pastor: PastorScene,
   golias: GoliathScene,
+  saul: SaulScene,
 };

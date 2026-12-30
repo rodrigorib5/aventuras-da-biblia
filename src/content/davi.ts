@@ -14,7 +14,7 @@ import {
 } from './episode.ts';
 import { daviReview } from './davi-review.ts';
 
-export type DaviSceneId = 'pastor' | 'golias';
+export type DaviSceneId = 'pastor' | 'golias' | 'saul';
 
 export interface DaviScene extends Scene {
   id: DaviSceneId;
@@ -39,6 +39,18 @@ export const daviStory = {
       name: 'Samuel',
       say: 'Samuel era um profeta: ele dizia ao povo o que Deus mandava. Ele derramou óleo na cabeça de Davi.',
       references: ['1 Samuel 3.20', '1 Samuel 16.1, 13'],
+    },
+    {
+      id: 'saul',
+      name: 'Saul',
+      say: 'Saul foi o primeiro rei de Israel. Ele não obedeceu a Deus e ficou com inveja de Davi.',
+      references: ['1 Samuel 10.24', '1 Samuel 15.22–23', '1 Samuel 18.8–9'],
+    },
+    {
+      id: 'jonatas',
+      name: 'Jônatas',
+      say: 'Jônatas era filho do rei Saul e grande amigo de Davi.',
+      references: ['1 Samuel 18.1–4', '1 Samuel 20.42'],
     },
   ] satisfies Character[],
   biblicalReferences: ['1 Samuel 16 a 1 Reis 8'],
@@ -132,6 +144,36 @@ export const daviStory = {
         done: 'A vitória era do Senhor.',
       },
     },
+    {
+      id: 'saul',
+      title: 'Saul e Jônatas',
+      reference: '1 Samuel 16.14–23; 18 – 24',
+      picture:
+        'O salão do rei Saul, com uma harpa grande, Davi e Jônatas. Depois, pedras e uma caverna, onde Davi se esconde, e Saul ao longe.',
+      narratorText:
+        'O rei Saul não obedeceu a Deus. Davi tocava harpa para ele se acalmar.',
+      activity: {
+        instruction: 'Toque nas cordas da harpa.',
+        order: 'sequencia',
+        // Depois das três cordas, a fala pede Jônatas.
+        instructionTaps: 3,
+        hotspots: [
+          // As cordas só soam; a última diz o que tocar depois.
+          { id: 'saul-corda1', sound: 'corda1' },
+          { id: 'saul-corda2', sound: 'corda2' },
+          { id: 'saul-corda3', sound: 'corda3', say: 'Toque em Jônatas.' },
+          {
+            id: 'saul-jonatas',
+            say: 'Jônatas, filho de Saul, se tornou o grande amigo de Davi. Saul ficou com inveja e quis matar Davi. Davi precisou fugir. Ache a caverna e toque nela.',
+          },
+          {
+            id: 'saul-caverna',
+            say: 'Um dia Davi pôde ferir Saul, mas não fez isso.',
+          },
+        ],
+        done: 'Ele esperou o tempo de Deus.',
+      },
+    },
   ] satisfies DaviScene[] as DaviScene[],
 };
 
@@ -160,6 +202,7 @@ export const celebrations: Celebration[] = [
     sober: true,
     text: 'Você ouviu esta parte da história. A vitória era do Senhor.',
   },
+  { sober: false, text: 'Muito bem! Davi esperou o tempo de Deus.' },
 ];
 
 export const celebrationLine = (index: number) =>
@@ -175,6 +218,18 @@ export const gifts: Gift[] = [
       'presente-ovelha',
       'Um presente: uma ovelha do rebanho que Davi cuidava.',
     ),
+  },
+  {
+    id: 'harpa',
+    afterPhase: 3,
+    phase: 3,
+    name: 'A harpa',
+    line: voice.narration(
+      'presente-harpa',
+      'Um presente: a harpa que Davi tocava.',
+    ),
+    // O caminho tem dois lugares: a harpa fica só em "Presentes".
+    trail: false,
   },
 ];
 

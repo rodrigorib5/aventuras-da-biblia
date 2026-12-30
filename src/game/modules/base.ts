@@ -201,12 +201,15 @@ export abstract class SceneBase extends Phaser.Scene {
     }
     const tap = { visible: true, onTap: act };
     this.taps.push(tap);
+    let waiting: Phaser.Time.TimerEvent | undefined;
     const show = (visible: boolean) => {
+      // Um alvo escondido e mostrado de novo começa a espera do zero.
+      waiting?.remove();
       tap.visible = visible;
       ring.setVisible(visible && !ringAfter);
       if (zone.input) zone.input.enabled = visible;
       if (visible && ringAfter) {
-        this.time.delayedCall(ringAfter, () => ring.setVisible(tap.visible));
+        waiting = this.time.delayedCall(ringAfter, () => ring.setVisible(true));
       }
     };
     if (ringAfter) show(true);

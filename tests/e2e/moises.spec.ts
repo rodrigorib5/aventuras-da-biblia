@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openParents, passAdultGate } from './adult';
+import type { Hotspot, Scene } from '../../src/content/episode';
 import { episodes } from '../../src/content/episodes';
 import { fitLayout, LAYOUTS } from '../../src/features/episode/levelPath';
 import { PIECES } from '../../src/features/episode/puzzleLogic';
@@ -29,7 +30,13 @@ import {
 import { reload } from './reload';
 
 const { story, questionsOf } = episodes.moises;
-const [bebe, sarca, farao, pragas, pascoa, saida, sea] = story.scenes;
+// Nas cenas de Moisés, todo alvo tem fala.
+type Activity = NonNullable<Scene['activity']>;
+type Spoken = Omit<Scene, 'activity'> & {
+  activity?: Omit<Activity, 'hotspots'> & { hotspots: Hotspot[] };
+};
+const [bebe, sarca, farao, pragas, pascoa, saida, sea] =
+  story.scenes as Spoken[];
 const leaving = episodes.moises.gatherOf(saida)!;
 const pairs = saida.game!;
 const BREAD = episodes.moises.gifts.find((gift) => gift.id === 'pao')!;

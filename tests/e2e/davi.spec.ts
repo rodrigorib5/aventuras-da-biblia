@@ -26,7 +26,7 @@ import { reload } from './reload';
 test.use({ serviceWorkers: 'block' });
 
 const { story, questionsOf } = episodes.davi;
-const [pastor, golias] = story.scenes;
+const [pastor, golias, saul] = story.scenes;
 
 const DRAFT = 'Rascunho – aguardando revisão bíblica';
 const GIFT = 'Um presente: uma ovelha do rebanho que Davi cuidava.';
@@ -78,6 +78,34 @@ async function tapUntil(
           ).toBeVisible({ timeout: 500 });
     await done;
   }).toPass({ timeout: 30_000 });
+}
+
+/** As três cordas e Jônatas, em unidades da cena. */
+const STRINGS = [
+  [493, 450],
+  [579, 405],
+  [666, 375],
+] as const;
+
+/** Guarda a primeira altura de cada som sintetizado que o app pede. */
+const watchNotes = (page: Page) =>
+  page.addInitScript(() => {
+    const notes: number[] = [];
+    Object.assign(window, { notes });
+    const set = AudioParam.prototype.setValueCurveAtTime;
+    AudioParam.prototype.setValueCurveAtTime = function (values, at, length) {
+      notes.push(Math.round((values as number[])[0]));
+      return set.call(this, values, at, length);
+    };
+  });
+
+const notes = (page: Page) =>
+  page.evaluate(() => (window as unknown as { notes: number[] }).notes);
+
+async function openSaul(page: Page): Promise<void> {
+  await node(page, 3).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await told(page, saul.narratorText);
 }
 
 test('"#davi" abre o mapa em rascunho, e o "#" sai do endereço', async ({
@@ -203,6 +231,85 @@ test('a fase 2 pega as cinco pedras, uma a uma, e gira a funda', async ({
   await button(page, 'Continuar').click();
   await expect(node(page, 2)).toHaveAccessibleName(/concluída/);
 });
+
+test('a fase 3 toca a harpa, acha a caverna e dá a harpa', async ({ page }) => {
+  test.setTimeout(120_000);
+  await watchNotes(page);
+  await startAfter(page, 2);
+  await openSaul(page);
+
+  const spots = saul.activity!.hotspots;
+  const panel = page.locator('.noe-panel');
+  // A primeira corda soa e conta, e o painel fica como estava.
+  await tapHand(page);
+  await expect(page.getByText(`1 de ${spots.length}`)).toBeVisible();
+  await expect(panel).toContainText(saul.narratorText);
+  await expect(panel).toContainText(saul.activity!.instruction);
+  await tapUntil(page, ...STRINGS[1], 2, spots.length);
+  await expect(panel).toContainText(saul.narratorText);
+  await tapUntil(page, ...STRINGS[2], 3, spots.length);
+  await told(page, spots[2].say!);
+  await expect(panel).not.toContainText(saul.activity!.instruction);
+  expect(await notes(page)).toEqual([262, 330, 392]);
+
+  await tapUntil(page, 905, 605, 4, spots.length);
+  await told(page, spots[3].say!);
+  // A caverna responde antes de o anel aparecer.
+  await tapUntil(page, 680, 480, spots.length, spots.length);
+  await told(page, spots[4].say!);
+  await told(page, saul.activity!.done);
+  expect(await notes(page)).toHaveLength(3);
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+
+  await answerQuiz(page, 2, 'davi');
+  await expect(card(page)).toContainText(
+    'Muito bem! Davi esperou o tempo de Deus.',
+  );
+  await expect(card(page)).toContainText(
+    'Um presente: a harpa que Davi tocava.',
+  );
+  await expect(page.locator('.level-confetti')).toHaveCount(1);
+  await button(page, 'Continuar').click();
+  await expect(node(page, 3)).toHaveAccessibleName(/concluída/);
+  // A harpa não ocupa lugar no caminho.
+  await expect(page.locator('.level-gift')).toHaveCount(1);
+  await expect(button(page, 'Presente: A ovelha')).toBeVisible();
+});
+
+for (const silence of ['com "Efeitos" desligado', 'sem áudio no aparelho']) {
+  test(`${silence}, o toque na corda conta igual`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await watchNotes(page);
+    if (silence === 'sem áudio no aparelho') {
+      await page.addInitScript(() => {
+        window.AudioContext = class {
+          constructor() {
+            throw new Error('sem áudio');
+          }
+        } as unknown as typeof AudioContext;
+      });
+      await startAfter(page, 2);
+    } else {
+      await startAfter(page, 2);
+      await button(page, 'Início').click();
+      await openParents(page);
+      const effects = page.getByRole('switch', { name: /^Efeitos/ });
+      await effects.click();
+      await expect(effects).not.toBeChecked();
+      await button(page, 'Voltar').click();
+      await openStory(page, 'davi');
+    }
+    await openSaul(page);
+    const spots = saul.activity!.hotspots;
+    for (const [i, [x, y]] of STRINGS.entries()) {
+      await tapUntil(page, x, y, i + 1, spots.length);
+    }
+    await told(page, spots[2].say!);
+    expect(await notes(page)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
 
 test('com movimento reduzido, as fases se jogam em ordem por "Ajudar"', async ({
   page,

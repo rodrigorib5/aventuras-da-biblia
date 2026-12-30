@@ -152,7 +152,7 @@ async function playByTouch(page: Page, phase: number): Promise<void> {
       await calls.getByRole('button', { name: call.label }).click();
     }
   } else {
-    await told(page, scene.activity!.hotspots[0].say, 30_000);
+    await told(page, scene.activity!.hotspots[0].say!, 30_000);
   }
   await finishScene(page);
   await passGame(page, phase, 'moises');
