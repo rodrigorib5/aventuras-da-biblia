@@ -3,7 +3,7 @@ import * as Phaser from 'phaser';
 import type { DaviSceneId } from '../../../content/davi';
 import type { StoryId } from '../../../content/episode';
 import type { EmitGameEvent } from '../../gameEvents';
-import { art, cloud, person, sky } from '../art';
+import { art, band, cloud, person, sky } from '../art';
 import { SceneBase } from '../base';
 
 /** Quanto a criança procura Davi antes de o anel aparecer (ms). */
@@ -112,9 +112,108 @@ class PastorScene extends SceneBase {
   }
 }
 
+/**
+ * O vale: a criança pega cinco pedras no riacho e gira a funda. O golpe e a
+ * queda não são desenhados (D-02): Golias só perde a cor e some.
+ */
+class GoliathScene extends SceneBase {
+  /** Fora dos alvos, o desenho não responde. */
+  protected override readonly serious = true;
+
+  draw(): void {
+    sky(this, 0x9bdcff, 0xfff0d6);
+    cloud(this, 230, 110);
+    cloud(this, 620, -240);
+    this.ground(0x8fcf5a, 0xb8d98a);
+    this.stream();
+
+    // Os soldados de Israel, atrás de Davi; do outro lado, Golias.
+    person(this, 75, 540, 'soldado', 1.05);
+    person(this, 185, 520, 'soldado', 1).setDepth(1);
+    const golias = person(this, 850, 610, 'golias', 2.5).setDepth(1);
+    person(this, 280, 595, 'davi', 1.35).setDepth(3);
+    // A bolsa de pastor, onde as pedras entram.
+    this.add
+      .graphics()
+      .fillStyle(0x8a5a33)
+      .fillRoundedRect(292, 508, 50, 44, 14)
+      .fillStyle(0x6b4423)
+      .fillRect(292, 516, 50, 8)
+      .setDepth(4);
+
+    // A funda pende do alto das tiras, e gira em volta dali.
+    const sling = art(this, 345, 475, 'funda', 170, 0.5, 0.08)
+      .setAngle(-55)
+      .setDepth(5)
+      .setVisible(false);
+
+    const stones = [180, 300, 420, 540, 660].map((x, i) => {
+      const y = i % 2 ? 685 : 662;
+      const stone = art(this, x, y - 8, 'pedra', 100).setDepth(2);
+      return {
+        id: `golias-pedra${i + 1}`,
+        x,
+        y: y - 8,
+        radius: 80,
+        run: () => {
+          stone.setDepth(6);
+          this.slide(
+            stone,
+            { x: 316, y: 528, scale: stone.scale * 0.3, alpha: 0 },
+            700,
+          );
+          if (i === 4) sling.setVisible(true);
+        },
+      };
+    });
+
+    this.sequence([
+      ...stones,
+      {
+        id: 'golias-funda',
+        x: 420,
+        y: 525,
+        radius: 105,
+        run: () => this.swing(sling, golias),
+      },
+    ]);
+  }
+
+  /** O riacho, de fora a fora. */
+  private stream(): void {
+    const g = this.add.graphics();
+    band(g, 0x4aa8e0, 622, 708);
+    g.lineStyle(6, 0xc9ecff);
+    for (let x = -600; x < 1600; x += 170) {
+      g.lineBetween(x, 642, x + 40, 642).lineBetween(x + 80, 692, x + 130, 692);
+    }
+  }
+
+  /** A funda dá três voltas e para; então Golias perde a cor e some. */
+  private swing(
+    sling: Phaser.GameObjects.Image,
+    golias: Phaser.GameObjects.Container,
+  ): void {
+    const fade = () => {
+      (golias.getData('body') as Phaser.GameObjects.Image).setTint(0x8a8f99);
+      this.slide(golias, { alpha: 0 }, 1400);
+    };
+    // Com "reduzir movimento", a funda não gira.
+    if (this.calm) return fade();
+    this.tweens.add({
+      targets: sling,
+      rotation: sling.rotation + Math.PI * 6,
+      duration: 1800,
+      ease: 'Sine.InOut',
+      onComplete: fade,
+    });
+  }
+}
+
 export const SCENES: Record<
   DaviSceneId,
   new (id: string, story: StoryId, emit: EmitGameEvent) => Phaser.Scene
 > = {
   pastor: PastorScene,
+  golias: GoliathScene,
 };

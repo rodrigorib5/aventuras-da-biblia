@@ -14,7 +14,7 @@ import {
 } from './episode.ts';
 import { daviReview } from './davi-review.ts';
 
-export type DaviSceneId = 'pastor';
+export type DaviSceneId = 'pastor' | 'golias';
 
 export interface DaviScene extends Scene {
   id: DaviSceneId;
@@ -101,6 +101,37 @@ export const daviStory = {
         done: 'Deus o tinha escolhido.',
       },
     },
+    {
+      id: 'golias',
+      title: 'Davi e Golias',
+      reference: '1 Samuel 17',
+      picture:
+        'Um vale com um riacho. De um lado estão Davi e soldados de Israel; do outro, Golias, muito grande.',
+      narratorText:
+        'Golias era um soldado gigante. Ele zombava de Deus e do povo de Israel. Todos tinham medo. Davi confiou no Senhor.',
+      activity: {
+        instruction: 'Toque nas pedras do riacho.',
+        order: 'sequencia',
+        // Depois das cinco pedras, a fala pede a funda.
+        instructionTaps: 5,
+        hotspots: [
+          { id: 'golias-pedra1', say: 'Uma pedra.' },
+          { id: 'golias-pedra2', say: 'Duas.' },
+          { id: 'golias-pedra3', say: 'Três.' },
+          { id: 'golias-pedra4', say: 'Quatro.' },
+          {
+            id: 'golias-pedra5',
+            say: 'Cinco! Davi pegou cinco pedras lisas no riacho e a sua funda. Agora toque na funda para girar.',
+          },
+          {
+            // A queda é só narrada: a cena não desenha o golpe (D-02).
+            id: 'golias-funda',
+            say: 'A pedra acertou a testa de Golias, e ele caiu morto.',
+          },
+        ],
+        done: 'A vitória era do Senhor.',
+      },
+    },
   ] satisfies DaviScene[] as DaviScene[],
 };
 
@@ -124,6 +155,10 @@ export const celebrations: Celebration[] = [
   {
     sober: false,
     text: 'Muito bem! Deus escolheu Davi, e Deus olha o coração.',
+  },
+  {
+    sober: true,
+    text: 'Você ouviu esta parte da história. A vitória era do Senhor.',
   },
 ];
 

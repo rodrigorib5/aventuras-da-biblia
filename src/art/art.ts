@@ -50,7 +50,16 @@ export const PICTURES = {
     'boi',
   ],
   /** Provisórios (D-07): trocar é substituir o arquivo de mesmo nome. */
-  davi: ['davi', 'jesse', 'samuel', 'irmao1', 'irmao2', 'irmao3'],
+  davi: [
+    'davi',
+    'jesse',
+    'samuel',
+    'irmao1',
+    'irmao2',
+    'irmao3',
+    'golias',
+    'soldado',
+  ],
   /** Só nas telas: as cenas não as carregam. */
   telas: ['animais', 'esposas', 'pessoas1', 'pessoas3', 'pessoas8', 'logo'],
 } as const;

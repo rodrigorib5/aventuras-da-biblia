@@ -47,6 +47,34 @@ export const quiz: QuizQuestion[] = [
     answer: ['o-coracao'],
     right: 'Isso! Deus olha o coração.',
   },
+  {
+    id: 'riacho',
+    phase: 1,
+    reference: '1 Samuel 17.40',
+    prompt: 'Toque no que Davi pegou no riacho.',
+    backdrop: 'campo',
+    options: [
+      option('uma-flor', 'flor', 'Uma flor'),
+      option('as-pedras', 'pedras', 'As pedras'),
+      option('o-jarro', 'jarro', 'O jarro'),
+    ],
+    answer: ['as-pedras'],
+    right: 'Sim. Davi pegou cinco pedras lisas.',
+  },
+  {
+    id: 'confiou',
+    phase: 1,
+    reference: '1 Samuel 17.45–47',
+    prompt: 'Quem confiou no Senhor? Toque nele.',
+    backdrop: 'campo',
+    options: [
+      option('golias', 'golias', 'Golias'),
+      option('uma-ovelha', 'ovelha', 'Uma ovelha'),
+      option('davi', 'davi', 'Davi'),
+    ],
+    answer: ['davi'],
+    right: 'Sim. Davi confiou no Senhor.',
+  },
 ];
 
 export const questionsOf = (phase: number) =>

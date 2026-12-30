@@ -5,6 +5,7 @@ import {
   answerQuiz,
   clickUntilGone,
   openStory,
+  playPhase,
   storyButton,
   tapHand,
   tapScene,
@@ -17,6 +18,7 @@ import {
   readRecord,
   storedKeys,
   waitForStored,
+  writeRecord,
 } from './profiles';
 import { reload } from './reload';
 
@@ -24,7 +26,7 @@ import { reload } from './reload';
 test.use({ serviceWorkers: 'block' });
 
 const { story, questionsOf } = episodes.davi;
-const [pastor] = story.scenes;
+const [pastor, golias] = story.scenes;
 
 const DRAFT = 'Rascunho – aguardando revisão bíblica';
 const GIFT = 'Um presente: uma ovelha do rebanho que Davi cuidava.';
@@ -36,6 +38,47 @@ const button = (page: Page, name: string) =>
 const card = (page: Page) => page.getByRole('dialog');
 const title = (page: Page) =>
   page.getByRole('heading', { level: 1, name: story.title });
+
+/** Abre o mapa com as `done` primeiras fases já concluídas. */
+async function startAfter(page: Page, done: number): Promise<void> {
+  await page.goto('./');
+  await expect(storyButton(page, 'noe')).toBeVisible();
+  // O banco nasce com a primeira leitura do app.
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await indexedDB.databases()).map((db) => db.name),
+      ),
+    )
+    .toContain('aventuras-da-biblia');
+  await writeRecord(page, 'settings', {
+    key: 'daviProgress:sem-perfil',
+    value: String(done),
+  });
+  await openStory(page, 'davi');
+}
+
+/** Toca no desenho até a contagem de toques chegar a `count`. */
+async function tapUntil(
+  page: Page,
+  x: number,
+  y: number,
+  count: number,
+  total: number,
+): Promise<void> {
+  await expect(async () => {
+    await tapScene(page, x, y);
+    const done =
+      count === total
+        ? expect(
+            page.getByRole('button', { name: 'Concluir fase' }),
+          ).toHaveAttribute('aria-disabled', 'false', { timeout: 500 })
+        : expect(
+            page.getByText(`${count} de ${total}`, { exact: true }),
+          ).toBeVisible({ timeout: 500 });
+    await done;
+  }).toPass({ timeout: 30_000 });
+}
 
 test('"#davi" abre o mapa em rascunho, e o "#" sai do endereço', async ({
   page,
@@ -68,7 +111,7 @@ test('a fase 1 vai das ovelhas ao presente e fica concluída', async ({
     page.getByText(`${n} de ${spots.length}`, { exact: true });
   // Uma ovelha pela mãozinha, outra por "Ajudar", a terceira no desenho.
   await tapHand(page);
-  await told(page, spots[0].say);
+  await told(page, spots[0].say!);
   await expect(count(1)).toBeVisible();
   await expect(async () => {
     await button(page, 'Ajudar').click();
@@ -78,7 +121,7 @@ test('a fase 1 vai das ovelhas ao presente e fica concluída', async ({
     await tapScene(page, 860, 365);
     await expect(count(3)).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 30_000 });
-  await told(page, spots[2].say);
+  await told(page, spots[2].say!);
   // A instrução das ovelhas não fica ao lado de "Onde está Davi?".
   await expect(page.locator('.noe-panel')).not.toContainText(
     pastor.activity!.instruction,
@@ -91,7 +134,7 @@ test('a fase 1 vai das ovelhas ao presente e fica concluída', async ({
       timeout: 500,
     });
   }).toPass({ timeout: 30_000 });
-  await told(page, spots[3].say);
+  await told(page, spots[3].say!);
   await told(page, pastor.activity!.done);
   await finish.click();
 
@@ -121,6 +164,56 @@ test('"Ajudar" leva a fase 1 até o fim', async ({ page }) => {
   await expect(
     page.getByRole('button', { name: 'Concluir fase' }),
   ).toHaveAttribute('aria-disabled', 'false');
+});
+
+test('a fase 2 pega as cinco pedras, uma a uma, e gira a funda', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await startAfter(page, 1);
+  await node(page, 2).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await told(page, golias.narratorText);
+
+  const spots = golias.activity!.hotspots;
+  const finish = page.getByRole('button', { name: 'Concluir fase' });
+  // A funda ainda não é alvo: o toque no lugar dela não conta.
+  await tapScene(page, 420, 525);
+  await expect(page.getByText(`0 de ${spots.length}`)).toBeVisible();
+  for (const [i, x] of [180, 300, 420, 540, 660].entries()) {
+    await tapUntil(page, x, i % 2 ? 677 : 654, i + 1, spots.length);
+    await told(page, spots[i].say!);
+  }
+  await expect(page.locator('.noe-panel')).not.toContainText(
+    golias.activity!.instruction,
+  );
+  await expect(finish).toHaveAttribute('aria-disabled', 'true');
+  await tapUntil(page, 420, 525, spots.length, spots.length);
+  await told(page, spots[5].say!);
+  await told(page, golias.activity!.done);
+  await finish.click();
+
+  await answerQuiz(page, 1, 'davi');
+  await expect(card(page)).toContainText(
+    'Você ouviu esta parte da história. A vitória era do Senhor.',
+  );
+  // Sem festa e sem presente.
+  await expect(page.locator('.level-confetti')).toHaveCount(0);
+  await expect(card(page)).not.toContainText('Um presente');
+  await button(page, 'Continuar').click();
+  await expect(node(page, 2)).toHaveAccessibleName(/concluída/);
+});
+
+test('com movimento reduzido, as fases se jogam em ordem por "Ajudar"', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#davi');
+  for (const [i] of story.scenes.entries()) {
+    await playPhase(page, i, 'davi');
+    await expect(node(page, i + 1)).toHaveAccessibleName(/concluída/);
+  }
 });
 
 test('nenhuma outra tela mostra Davi', async ({ page }) => {
@@ -213,11 +306,11 @@ for (const [width, height] of [
   [320, 568],
   [568, 320],
 ]) {
-  test(`nada rola em ${width}x${height}, do mapa ao presente`, async ({
+  test(`nada rola em ${width}x${height}, do mapa ao fim das fases`, async ({
     page,
   }) => {
     test.skip(test.info().project.name !== 'retrato', 'define os tamanhos');
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     await page.setViewportSize({ width, height });
     const check = async (screen: string, mayScroll = '') => {
       await expect(page.getByText(DRAFT)).toBeVisible();
@@ -227,19 +320,22 @@ for (const [width, height] of [
     await page.goto('./#davi');
     await expect(node(page, 1)).toBeVisible();
     await check('mapa');
-    await node(page, 1).click();
-    await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
-    // O texto da cena pode rolar dentro do cartão dele.
-    await check('cena', '.noe-panel');
-    await clickUntilGone(page, 'Ajudar');
-    await check('cena concluída', '.noe-panel');
-    await page.getByRole('button', { name: 'Concluir fase' }).click();
-    await expect(
-      page.getByRole('heading', { name: questionsOf(0)[0].prompt }),
-    ).toBeVisible();
-    await check('desafio');
-    await answerQuiz(page, 0, 'davi');
-    await expect(card(page)).toContainText(GIFT);
-    await expectNoScroll(page, 'cartão');
+    for (const [i] of story.scenes.entries()) {
+      await node(page, i + 1).click();
+      await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+      // O texto da cena pode rolar dentro do cartão dele.
+      await check(`cena ${i + 1}`, '.noe-panel');
+      await clickUntilGone(page, 'Ajudar');
+      await check(`cena ${i + 1} concluída`, '.noe-panel');
+      await page.getByRole('button', { name: 'Concluir fase' }).click();
+      await expect(
+        page.getByRole('heading', { name: questionsOf(i)[0].prompt }),
+      ).toBeVisible();
+      await check(`desafio ${i + 1}`);
+      await answerQuiz(page, i, 'davi');
+      await expect(card(page)).toBeVisible();
+      await expectNoScroll(page, `cartão ${i + 1}`);
+      await button(page, 'Continuar').click();
+    }
   });
 }

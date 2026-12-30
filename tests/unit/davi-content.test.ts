@@ -32,6 +32,12 @@ const SCRIPT: string[][] = [
     'Os irmãos de Davi eram grandes e fortes. Mas Deus não olha só o que aparece por fora. Deus olha o coração.',
     'Samuel derramou óleo na cabeça de Davi. Deus o tinha escolhido.',
   ],
+  [
+    'Golias era um soldado gigante. Ele zombava de Deus e do povo de Israel.',
+    'Todos tinham medo. Davi confiou no Senhor.',
+    'Davi pegou cinco pedras lisas no riacho e a sua funda.',
+    'A pedra acertou a testa de Golias, e ele caiu morto. A vitória era do Senhor.',
+  ],
 ];
 
 /** A "Nota para o adulto" do roteiro. */
@@ -173,6 +179,27 @@ describe('episódio de Davi', () => {
       'pastor-davi',
     ]);
     expect(pastor.activity!.instructionTaps).toBe(3);
+  });
+
+  it('a fase 2 pega cinco pedras, uma a uma, e depois gira a funda', () => {
+    const golias = daviStory.scenes[1];
+    expect(golias.activity!.order).toBe('sequencia');
+    expect(golias.activity!.hotspots.map((spot) => spot.id)).toEqual([
+      'golias-pedra1',
+      'golias-pedra2',
+      'golias-pedra3',
+      'golias-pedra4',
+      'golias-pedra5',
+      'golias-funda',
+    ]);
+    expect(golias.activity!.instructionTaps).toBe(5);
+  });
+
+  it('a morte é só narrada: sem festa, e o desenho não a descreve (D-02)', () => {
+    expect(celebrations[1].sober).toBe(true);
+    expect(daviStory.scenes[1].picture).not.toMatch(
+      /ca[ií]|mor[rt]|ferid|sangue|testa/i,
+    );
   });
 
   it('cada fase tem celebração e desafios com a resposta entre as figuras', () => {
