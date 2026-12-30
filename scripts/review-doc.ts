@@ -12,6 +12,7 @@ import type {
   Scene,
   StoryId,
 } from '../src/content/episode.ts';
+import { touchLine } from '../src/content/episode.ts';
 import * as moises from '../src/content/moises.ts';
 import { quizLines as moisesQuizLines } from '../src/content/moises-quiz.ts';
 import * as noe from '../src/content/noe.ts';
@@ -99,12 +100,15 @@ const BOOKS: Record<StoryId, Book> = {
     storyLine: noe.storyLine,
     peopleLine: noe.peopleLine,
     closedGiftLine: noe.closedGiftLine,
-    notes: {},
+    notes: {
+      'deus-viu': `Três toques levam Noé pelo campo. Se a narração acabar antes, a voz diz: ${touchLine.text}`,
+      diluvio: `Três toques acendem as luzes da arca. Se a narração acabar antes, a voz diz: ${touchLine.text}`,
+    },
     decide: () => [],
     allLines: noe.allLines,
     quizLines,
-    // O código de Noé não muda: nada além do que já entrava.
-    alsoInCode: () => [],
+    // A fala dos toques não está em noe.ts, e o revisor precisa vê-la.
+    alsoInCode: () => [touchLine],
   },
   moises: {
     file: 'revisao-moises.md',
@@ -123,6 +127,7 @@ const BOOKS: Record<StoryId, Book> = {
     opening: [
       `Ao abrir o mapa desta história, pelo início ou por "Histórias", e ao escolhê-la em "Presentes" (só falado): ${moises.nameLines.moises.text}`,
       `O mesmo na outra história, gravado junto com esta: ${moises.nameLines.noe.text}`,
+      `Só falado, nas fases 1 e 4 da outra história, gravado junto com esta: ${touchLine.text}`,
     ],
     storyLine: moises.storyLine,
     peopleLine: moises.peopleLine,

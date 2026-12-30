@@ -8,7 +8,7 @@ Os desenhos e a voz só aparecem no app: <https://rodrigorib5.github.io/aventura
 
 ## 1. Estado e código do texto
 
-- **Código deste texto:** `97ce7a025144`
+- **Código deste texto:** `cf5e3e2dbfba`
 - **Estado:** fica registrado no arquivo `src/content/noe-review.ts`. Enquanto não for `approved` (aprovado) ou `published` (publicado), o app mostra "Rascunho – aguardando revisão bíblica".
 
 ## 2. O que conferir
@@ -71,6 +71,8 @@ O que está marcado como **Encenação** foi criado para a brincadeira e não é
 **Ao abrir a fase:**
 
 **Narração:** Há muito tempo, as pessoas faziam muitas coisas más. A terra estava cheia de violência. Deus viu tudo, e isso entristeceu o seu coração. Deus é santo e bom, e ele julga o pecado. Mas Noé encontrou graça diante do Senhor. Noé andava com Deus.
+
+Três toques levam Noé pelo campo. Se a narração acabar antes, a voz diz: Agora toque no círculo branco.
 
 **Cartão ao concluir** (sem festa): Você ouviu esta parte da história.
 
@@ -191,6 +193,8 @@ O que está marcado como **Encenação** foi criado para a brincadeira e não é
 **Ao abrir a fase:**
 
 **Narração:** Choveu quarenta dias e quarenta noites. As águas subiram e cobriram até os montes. Todas as pessoas e os animais da terra seca que ficaram fora da arca morreram. Foi o juízo de Deus contra o pecado, e isso é muito sério. Mas Deus guardou quem estava na arca. Deus se lembrou de Noé, fez soprar um vento, e as águas começaram a baixar.
+
+Três toques acendem as luzes da arca. Se a narração acabar antes, a voz diz: Agora toque no círculo branco.
 
 **Cartão ao concluir** (sem festa): Você ouviu uma parte muito séria da história. Deus guardou quem estava na arca.
 
@@ -342,7 +346,7 @@ Para registrar a aprovação:
    editorialStatus: 'approved',
    reviewer: 'nome do revisor',
    approvedAt: 'AAAA-MM-DD',
-   textCode: '97ce7a025144',
+   textCode: 'cf5e3e2dbfba',
    ```
 
 3. Grave com o botão "Commit changes", direto na `main`.

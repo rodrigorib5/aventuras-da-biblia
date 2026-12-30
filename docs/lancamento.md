@@ -9,11 +9,12 @@ explica. Só isso tira o aviso daquela história.
 
 | História         | Documento para o revisor               | Código do texto |
 | ---------------- | -------------------------------------- | --------------- |
-| Noé e a arca     | [revisao-noe.md](revisao-noe.md)       | `97ce7a025144`  |
+| Noé e a arca     | [revisao-noe.md](revisao-noe.md)       | `cf5e3e2dbfba`  |
 | Moisés e o êxodo | [revisao-moises.md](revisao-moises.md) | `be4a4eda3c94`  |
 
-As fases 1 e 4 de Noé ganharam toques sem fala, com o mesmo texto e o mesmo
-código: quem for aprovar deve vê-las no app.
+As fases 1 e 4 de Noé ganharam três toques cada, e a voz pode pedir o toque:
+o documento de Noé passou a dizer isso, e o código dele mudou. Quem for aprovar
+deve ver as duas fases no app.
 
 Antes de recomendar o app a outras famílias, convém fechar também os demais
 itens pendentes.

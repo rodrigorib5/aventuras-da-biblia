@@ -241,8 +241,8 @@ sem atividade, sem pessoas para buscar e sem `touches`.
 `touches`, em [episodes.ts](src/content/episodes.ts), diz quantos toques sem
 fala uma cena sem atividade escrita pede. São os das fases 1 (Noé anda pelo
 campo) e 4 (as luzes da arca) de Noé. Eles não cortam a narração; se ela acabar
-antes, a voz diz "Agora toque no círculo branco". Esses toques não fazem parte
-do texto revisado, como os desenhos: o código do texto de Noé não muda com eles.
+antes, a voz diz "Agora toque no círculo branco". Essa fala e a descrição dos
+toques saem no documento do revisor de Noé, e a fala entra no código do texto.
 
 Nas cenas que não são sobre o juízo, o desenho também responde fora dos alvos:
 um círculo se abre no ponto tocado, e árvore, palmeira, flor, pedra, ovelha ou

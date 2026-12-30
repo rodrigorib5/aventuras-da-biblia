@@ -378,6 +378,7 @@ A fase inteira é sem música e sem confete, porque o fim fala do juízo; a aleg
 
 - Ao abrir o mapa desta história, pelo início ou por "Histórias", e ao escolhê-la em "Presentes" (só falado): Moisés e o êxodo.
 - O mesmo na outra história, gravado junto com esta: Noé e a arca.
+- Só falado, nas fases 1 e 4 da outra história, gravado junto com esta: Agora toque no círculo branco.
 - No mapa: Toque em um número para jogar. Cada fase concluída abre o próximo lugar.
 - Ao tocar em uma fase fechada: Este lugar ainda está fechado. Jogue a fase anterior primeiro.
 - Ao tocar em um presente fechado: Este presente ainda está fechado.

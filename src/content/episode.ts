@@ -310,9 +310,9 @@ export const cueLine = common.narration(
 );
 
 /**
- * Pede o toque nas cenas sem fala, quando a história acaba antes. Também só
- * falada. O áudio fica com o de Moisés: em noe.ts, uma fala nova mudaria o
- * código do texto que o revisor leu.
+ * Pede o toque nas cenas sem atividade escrita, de Noé, quando a história acaba
+ * antes. Também só falada. O áudio fica com o de Moisés, para não mexer nas
+ * gravações de Noé; o texto entra no documento e no código de Noé.
  */
 export const touchLine = makeVoice('moises').narration(
   'toque-desenho',

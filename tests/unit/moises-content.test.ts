@@ -246,9 +246,7 @@ describe('documento do revisor de Moisés', () => {
       levelMap.locked,
       levelMap.giftLocked,
     ];
-    // A fala do círculo branco só toca nas fases sem atividade escrita, de Noé.
-    const heard = lines().filter((line) => line.id !== 'toque-desenho');
-    for (const { text } of [...heard, ...common]) {
+    for (const { text } of [...lines(), ...common]) {
       expect(doc).toContain(text);
     }
     const written = [

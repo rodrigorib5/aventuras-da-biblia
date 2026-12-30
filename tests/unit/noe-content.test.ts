@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { reviewDocument, textCode } from '../../scripts/review-doc';
+import { touchLine } from '../../src/content/episode';
 import { episodes } from '../../src/content/episodes';
 import {
   allLines,
@@ -308,8 +309,9 @@ describe('a criança sempre faz alguma coisa', () => {
     ).toBe(true);
   });
 
-  // Toques sem fala e desenhos não mudam o texto que o revisor leu.
-  it('o código do texto de Noé continua o mesmo', () => {
-    expect(textCode(episodes.noe)).toBe('97ce7a025144');
+  // Desenhos não mudam o texto que o revisor lê; uma fala muda.
+  it('o revisor de Noé vê a fala que pede o toque', () => {
+    expect(reviewDocument(episodes.noe)).toContain(touchLine.text);
+    expect(textCode(episodes.noe)).toBe('cf5e3e2dbfba');
   });
 });
