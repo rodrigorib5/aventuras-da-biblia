@@ -71,7 +71,14 @@ export function stopNarration(): void {
   setCurrent(null);
   audio?.pause();
   synth?.cancel();
-  if (objectUrl) URL.revokeObjectURL(objectUrl);
+  if (!objectUrl) return;
+  // O elemento larga o arquivo antes: revogar a URL com ele ainda lendo vira um
+  // erro de rede no console.
+  if (audio?.src === objectUrl) {
+    audio.removeAttribute('src');
+    audio.load();
+  }
+  URL.revokeObjectURL(objectUrl);
   objectUrl = undefined;
 }
 
