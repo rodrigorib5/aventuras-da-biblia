@@ -13,7 +13,9 @@ export function collectProblems(page: Page, baseURL: string): string[] {
     // Aviso emitido pelo Chromium headless no primeiro canvas WebGL do processo,
     // mesmo sem Phaser. É do navegador de teste, não do app.
     if (message.text().includes('GL Driver Message')) return;
-    problems.push(`console ${message.type()}: ${message.text()}`);
+    problems.push(
+      `console ${message.type()}: ${message.text()} ${message.location().url}`,
+    );
   });
   page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
   page.on('response', (response) => {
