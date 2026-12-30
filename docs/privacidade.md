@@ -10,7 +10,7 @@ que a sustenta. O que ainda depende de uma pessoa está marcado como pendente.
 | Apelido, figura e data de criação de cada perfil   | IndexedDB, banco `aventuras-da-biblia`  |
 | Um número aleatório que identifica o perfil no app | IndexedDB, no mesmo banco               |
 | Qual perfil está escolhido                         | IndexedDB, no mesmo banco               |
-| Fases concluídas e atividades feitas               | IndexedDB, no mesmo banco               |
+| Fases concluídas e atividades feitas, por história | IndexedDB, no mesmo banco               |
 | Se narração, música e efeitos estão ligados        | IndexedDB, no mesmo banco               |
 | Os arquivos do app, para abrir sem internet        | Armazenamento do Service Worker (cache) |
 

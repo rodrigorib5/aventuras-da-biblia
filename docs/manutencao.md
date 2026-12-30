@@ -23,34 +23,56 @@ a anterior precisa saber lê-los: veja a seção seguinte.
 
 Não mude sem escrever a migração e testá-la a partir de dados antigos:
 
-| O quê                | Valor atual                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------------- |
-| Banco                | `aventuras-da-biblia`, versão 1 ([db.ts](../src/database/db.ts)); mudar pede uma nova `version()`       |
-| Tabelas              | `profiles` (`id`, `createdAt`) e `settings` (`key`)                                                     |
-| Chaves de `settings` | `activeProfileId`, `sound`, `noeProgress:<id>`, `noeActivities:<id>`; sem perfil, `<id>` é `sem-perfil` |
-| Manifesto            | `id`, `start_url` e `scope` iguais a `/aventuras-da-biblia/`; mudar cria outro app                      |
-| Figuras dos perfis   | Os ids de `AVATAR_IDS` ([profileService.ts](../src/services/profileService.ts))                         |
-| Fases                | O progresso é a quantidade concluída, de 0 a 6: inserir, tirar ou reordenar fases muda o sentido        |
-| Atividades           | Os ids `monte-arca` e `pares`                                                                           |
+| O quê                | Valor atual                                                                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Banco                | `aventuras-da-biblia`, versão 1 ([db.ts](../src/database/db.ts)); mudar pede uma nova `version()`                                                       |
+| Tabelas              | `profiles` (`id`, `createdAt`) e `settings` (`key`)                                                                                                     |
+| Chaves de `settings` | `activeProfileId`, `sound`, `noeProgress:<id>`, `noeActivities:<id>`, `moisesProgress:<id>`, `moisesActivities:<id>`; sem perfil, `<id>` é `sem-perfil` |
+| Manifesto            | `id`, `start_url` e `scope` iguais a `/aventuras-da-biblia/`; mudar cria outro app                                                                      |
+| Figuras dos perfis   | Os ids de `AVATAR_IDS` ([profileService.ts](../src/services/profileService.ts))                                                                         |
+| Fases                | O progresso é a quantidade concluída (Noé 0 a 6, Moisés 0 a 7): inserir, tirar ou reordenar fases muda o sentido                                        |
+| Atividades           | Noé: `monte-arca` e `pares`; Moisés: `monte-arbusto` e `pares-saida`                                                                                    |
 
-**Arquivo de cópia.** Um campo, uma atividade ou uma figura nova aumenta o
-`formatVersion` ([backupService.ts](../src/services/backupService.ts)), e o app
-continua lendo as versões antigas. Sem isso, um app antigo diria que o arquivo
-novo está estragado, em vez de dizer que é de uma versão mais nova.
+**Arquivo de cópia.** Está no formato 2. Um campo, uma história, uma atividade
+ou uma figura nova aumenta o `formatVersion`
+([backupService.ts](../src/services/backupService.ts)), e o app continua lendo as
+versões antigas, cada uma com a sua conferência campo a campo. Sem isso, um app
+antigo diria que o arquivo novo está estragado, em vez de dizer que é de uma
+versão mais nova. O arquivo
+[copia-formato-1.json](../tests/fixtures/copia-formato-1.json) foi baixado do app
+no ar antes de Moisés: não o edite nem o refaça.
 
 ## Acrescentar um episódio
 
-Ainda **não há estrutura para mais de um episódio**: telas, progresso, cópia e
-presentes são de Noé. Um segundo episódio pede:
+Os passos que o episódio de Moisés usou:
 
-1. conteúdo e desafios em `src/content/`, com o registro de revisão próprio e os
-   campos que [storySchema.ts](../src/content/storySchema.ts) exige;
-2. cenas em `src/game/modules/` e telas em `src/features/`;
-3. chaves de progresso e atividades próprias, sem mexer nas de Noé;
-4. `formatVersion` 2 da cópia, lendo também a 1;
-5. regras de presentes em [rewards.ts](../src/services/rewards.ts);
-6. os scripts de narração e de documento do revisor;
-7. revisão bíblico-teológica humana antes de tirar o aviso de rascunho.
+1. Conteúdo em `src/content/<historia>.ts` e desafios em `<historia>-quiz.ts`,
+   no tipo [episode.ts](../src/content/episode.ts), com o registro
+   `<historia>-review.ts` em `draft` e os campos que
+   [storySchema.ts](../src/content/storySchema.ts) exige.
+2. O id em `StoryId` e a entrada em [episodes.ts](../src/content/episodes.ts)
+   (textos, cena do Phaser, aparência, presentes e falas das telas); o nome e o
+   registro em [storyIndex.ts](../src/content/storyIndex.ts), que a abertura usa
+   sem trazer os textos.
+3. O nome falado da história (`nameLines` em `moises.ts`). Uma fala nova em um
+   arquivo de Noé mudaria o código do texto dele.
+4. Fases em `PHASES` ([progressService.ts](../src/services/progressService.ts)):
+   as chaves saem do id, sem mexer nas que já existem.
+5. Cena em `src/game/modules/<historia>/`, carregada só ao abrir uma fase.
+6. Desenho do início em [TitleArt.tsx](../src/features/home/TitleArt.tsx), os da
+   escolha em [StoryPicker.tsx](../src/features/episode/StoryPicker.tsx), o do
+   catálogo e os das pessoas nas telas.
+7. A cópia: registro da história, `formatVersion` seguinte e a leitura das
+   anteriores; o nome das atividades no painel de progresso.
+8. Os scripts de narração e de documento do revisor, e um arquivo de teste de
+   conteúdo como [moises-content.test.ts](../tests/unit/moises-content.test.ts).
+9. Um teste próprio que joga a história inteira sem rede
+   ([episode.spec.ts](../tests/e2e/pwa/episode.spec.ts)); se uma parte do CI
+   passar de 10 minutos, aumente o número de partes de `e2e` e `smoke`.
+10. Revisão bíblico-teológica humana antes de tirar o aviso de rascunho.
+
+Com três histórias, o início, a escolha e o espaço das telas baixas precisam ser
+desenhados de novo: hoje foram medidos com duas.
 
 ## Narração e documento do revisor
 
@@ -60,7 +82,9 @@ presentes são de Noé. Um segundo episódio pede:
 - Mudou texto, referência ou resposta? `npm run review-doc` e grave o documento
   junto. O código muda, uma aprovação anterior deixa de valer e
   [lancamento.md](lancamento.md) precisa do código novo.
-- [noe-review.ts](../src/content/noe-review.ts) só é mudado por um revisor humano.
+- [noe-review.ts](../src/content/noe-review.ts) e
+  [moises-review.ts](../src/content/moises-review.ts) só são mudados por um
+  revisor humano.
 
 ## Atualizar dependências e actions
 

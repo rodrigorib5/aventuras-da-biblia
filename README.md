@@ -5,13 +5,14 @@ Aventuras bíblicas em 2D para crianças de 4 a 6 anos, usadas com um adulto.
 Endereço público: <https://rodrigorib5.github.io/aventuras-da-biblia/>
 
 Hoje o app pode ser instalado e abre sem internet. Tem perfis locais (apelido e
-avatar) e um rascunho do episódio "Noé e a arca", em seis fases, com duas
-atividades, presentes e o progresso guardado por perfil. A criança vê a história
-e as pessoas dela em telas próprias, e a área dos responsáveis, protegida, mostra
-o que cada perfil já fez e como conversar sobre a história.
+avatar) e duas histórias: "Noé e a arca", em seis fases, e "Moisés e o êxodo",
+em sete, cada uma com duas atividades, quatro presentes e o progresso guardado
+por perfil. A criança vê as histórias e as pessoas delas em telas próprias, e a
+área dos responsáveis, protegida, mostra o que cada perfil já fez e como
+conversar sobre cada história.
 
-**O episódio ainda não passou por revisão bíblica** e não está aprovado; as telas
-dele dizem isso. Os desenhos e a voz são provisórios. Veja
+**Nenhuma das duas histórias passou por revisão bíblica** nem está aprovada; as
+telas delas dizem isso. Os desenhos e a voz são provisórios. Veja
 [Revisão bíblica](#revisão-bíblica).
 
 A tela inicial tem um desenho grande para cada história, "Noé e a arca" e
@@ -108,15 +109,21 @@ No protótipo, isso deixou o app sem abrir quando estava sem internet.
 
 ## Histórias e Pessoas
 
-**Histórias** mostra a única história que existe, "Noé e a arca": o desenho, o
-resumo (escrito e narrado), a referência e até onde o perfil escolhido chegou, em
-seis marcas e em palavras. O botão leva ao mapa e diz "Jogar de novo" depois de
-concluída; as fases continuam abertas. A tela só lê.
+No início e nestas telas a história se escolhe pelo desenho: a arca ou o mar
+aberto. O nome é falado ao abrir o mapa e ao trocar, e as telas abrem na última
+história jogada desde que o app foi aberto (a escolha não é gravada).
 
-**Pessoas** mostra Noé, sua esposa, Sem, Cam, Jafé e as esposas dos três. Ao
+**Histórias** mostra a história escolhida: o desenho, o resumo (escrito e
+narrado), a referência e até onde o perfil chegou, em uma marca por fase e em
+palavras. O botão leva ao mapa e diz "Jogar de novo" depois de concluída; as
+fases continuam abertas. A tela só lê.
+
+**Pessoas** mostra, em Noé: Noé, sua esposa, Sem, Cam, Jafé e as esposas dos
+três; em Moisés: Moisés, Arão, Miriã, Joquebede, a filha do faraó e o faraó. Ao
 tocar em uma figura aparecem e se ouvem o nome e uma descrição curta, com a
 referência. As descrições são paráfrases só do que as passagens dizem; a
-aparência é ilustrativa, e nenhuma figura representa Deus.
+aparência é ilustrativa, e nenhuma figura representa Deus. Em telas baixas a
+instrução escrita sai para as figuras caberem; ela continua falada.
 
 ## Área dos responsáveis
 
@@ -131,16 +138,17 @@ fica "Recomeçar o mapa". Nada é lembrado: ao sair, a proteção volta.
 Depois da proteção, além de perfis, sons e diagnóstico:
 
 - **Progresso:** uma linha por perfil, na ordem em que foram criados (e "Sem
-  perfil", se alguém jogou sem escolher um), com o estado, as fases concluídas,
-  as atividades e os presentes. Não há soma, ordem de classificação, comparação
+  perfil", se alguém jogou sem escolher um), com um bloco por história: o
+  estado, as fases concluídas, as atividades e os presentes. Não há soma, ordem de classificação, comparação
   nem contagem de erros. Se o aparelho não responder, o painel diz que não foi
   possível ler, e não que a criança não começou.
-- **A história e a conversa:** referências, objetivo, ideia central, a passagem
-  de cada fase, a orientação, perguntas para conversar com a criança, o resumo e
-  as notas de sensibilidade.
+- **A história e a conversa:** o adulto escolhe a história (abre em Noé) e vê
+  referências, objetivo, ideia central, a passagem de cada fase, a orientação,
+  perguntas para conversar com a criança, o resumo e as notas de sensibilidade.
 
-Esses textos saem todos de [noe.ts](src/content/noe.ts), os mesmos que vão para o
-documento do revisor, e levam o aviso de rascunho até a aprovação. As perguntas
+Esses textos saem de [noe.ts](src/content/noe.ts) e
+[moises.ts](src/content/moises.ts), os mesmos que vão para os documentos do
+revisor, e levam o aviso de rascunho até a aprovação de cada história. As perguntas
 são só para o adulto ler: não têm áudio.
 
 ## Cópia dos dados
@@ -150,11 +158,13 @@ o que há no aparelho e o traz de volta, neste ou em outro.
 
 - **O que vai no arquivo** (`aventuras-da-biblia-AAAA-MM-DD.json`): os perfis,
   **com os apelidos** e avatares, o perfil escolhido, o progresso e as
-  atividades de cada um (e de quem jogou sem perfil) e as três chaves de som. Os
+  atividades de cada um nas duas histórias (e de quem jogou sem perfil) e as
+  três chaves de som. Os
   presentes não vão porque saem do progresso e das atividades. O arquivo não tem
   senha: guarde em um lugar seu.
 - **Restaurar troca tudo**, sem juntar. Antes, a tela mostra o que vai entrar e o
-  que vai ser apagado, oferece guardar uma cópia do que está no aparelho e
+  que vai ser apagado, avisa quando o arquivo é anterior à história de Moisés (e,
+  se houver progresso de Moisés no aparelho, que ele será apagado), oferece guardar uma cópia do que está no aparelho e
   pergunta de novo. A troca é uma transação só: se o aparelho falhar no meio, os
   dados de antes continuam.
 - **É recusado, sem mudar nada,** um arquivo que não é do app, tem mais de 256
@@ -165,9 +175,11 @@ o que há no aparelho e o traz de volta, neste ou em outro.
 - **Nada vai para a rede.** O arquivo é criado e lido no aparelho, e funciona sem
   internet.
 
-O formato tem número de versão (`formatVersion`, hoje 1) e fica com as famílias:
-o app precisa continuar lendo a versão 1
-([backupService.ts](src/services/backupService.ts)).
+O formato tem número de versão (`formatVersion`, hoje 2) e fica com as famílias:
+o app grava o 2 e precisa continuar lendo o 1, anterior a Moisés
+([backupService.ts](src/services/backupService.ts)). Um arquivo que o app 1
+gravou entra com Noé inteiro e Moisés não começado; o app 1 recusa um arquivo 2
+dizendo que ele é de uma versão mais nova.
 
 ## Sons
 
@@ -180,7 +192,8 @@ o app. Começam ligadas, e "Apagar todos os dados" as liga de novo.
 - **Música:** uma melodia original, calculada no próprio aparelho
   ([music.ts](src/features/episode/music.ts)); não há arquivo nem música de
   terceiros. Toca no mapa e nas fases alegres, mais baixa enquanto a voz fala, e
-  cala nas partes sobre o juízo (fases 1 e 4: cena, desafio e cartão).
+  cala nas partes sobre o juízo (em Noé, fases 1 e 4) e nas partes sérias de
+  Moisés (fases 1, 4, 5 e 7): cena, desafio e cartão.
 - **Efeitos:** os sons dos bichos.
 
 Se um arquivo de narração falhar, a voz de reserva só fala com uma voz em
@@ -224,51 +237,60 @@ sol balançam uma vez. Isso não conta, não tira a mãozinha e não corta a voz
 "Deus viu a terra", no dilúvio, no bebê, nas pragas e na Páscoa nada responde
 fora dos alvos.
 
-## Montar a arca
+## Montar o desenho
 
-Na fase 2, depois da cena, a criança monta o desenho da arca: um quadro de 3 por
-2, com uma peça por vez, e um toque no lugar dela. Errar só convida a tentar de
+Na fase 2 de cada história, depois da cena, a criança monta um desenho (a arca,
+ou o arbusto que pegava fogo): um quadro de 3 por 2, com uma peça por vez, e um toque no lugar dela. Errar só convida a tentar de
 novo; depois de dois erros o lugar certo fica destacado. Não há tempo, vidas nem
 pontos, e "Mapa" sai sem perder a fase já concluída.
 
 ## Achar os pares
 
-Na fase 5, depois da cena, vem um jogo de memória com seis cartas: três pares,
-sorteados entre leão, elefante, girafa, ovelha e pomba. Só há toques. Cada carta
-tem o desenho, o nome falado e o nome para o leitor de tela. Duas cartas
-diferentes viram de volta depois de um segundo e meio, ou já no próximo toque;
-depois de dois erros seguidos, o par da carta aberta fica destacado. Não há
-tempo, vidas nem pontos. Só o sorteio das cartas é aleatório
+Na fase 5 de Noé e na fase 6 de Moisés, depois da cena, vem um jogo de memória
+com seis cartas: três pares, sorteados entre os da história (em Noé, leão,
+elefante, girafa, ovelha e pomba; em Moisés, o que o povo levou: pão, ovelha,
+boi, roupa e jarro de prata). Só há toques. Cada carta tem o desenho, o nome
+falado e o nome para o leitor de tela. Duas cartas diferentes viram de volta
+depois de um segundo e meio, ou já no próximo toque; depois de dois erros
+seguidos, o par da carta aberta fica destacado. Não há tempo, vidas nem pontos.
+Só o sorteio das cartas é aleatório
 ([memoryLogic.ts](src/features/episode/memoryLogic.ts)).
 
-Ele fica na saída da arca (Gênesis 8.15–19), e não na fase dos animais, para o
-dilúvio não virar uma coleta de bichos.
+Em Noé ele fica na saída da arca (Gênesis 8.15–19), e não na fase dos animais,
+para o dilúvio não virar uma coleta de bichos.
 
 ## Presentes
 
-"Presentes", na tela inicial, mostra os quatro presentes do perfil escolhido; sem
-perfil, os do que foi jogado sem perfil. Um presente aberto mostra o desenho e o
-nome; um fechado mostra uma caixa com cadeado e, ao toque, diz em que fase se
-abre. A tela só lê: não há contagem, porcentagem nem comparação entre perfis.
+"Presentes", na tela inicial, mostra os quatro presentes da história escolhida,
+do perfil escolhido; sem perfil, os do que foi jogado sem perfil. Um presente
+aberto mostra o desenho e o nome; um fechado mostra uma caixa com cadeado e, ao
+toque, diz em que fase se abre. A tela só lê: não há contagem, porcentagem nem
+comparação entre perfis.
 
-| Presente          | O que o abre                 | Na fase |
-| ----------------- | ---------------------------- | ------- |
-| A arca            | montar a arca                | 2       |
-| Os animais        | achar os três pares          | 5       |
-| Folha de oliveira | concluir a fase 5            | 5       |
-| Arco-íris         | concluir a fase 6 (história) | 6       |
+| História | Presente            | O que o abre                 | Na fase |
+| -------- | ------------------- | ---------------------------- | ------- |
+| Noé      | A arca              | montar a arca                | 2       |
+| Noé      | Os animais          | achar os três pares          | 5       |
+| Noé      | Folha de oliveira   | concluir a fase 5            | 5       |
+| Noé      | Arco-íris           | concluir a fase 6 (história) | 6       |
+| Moisés   | O cesto             | concluir a fase 1            | 1       |
+| Moisés   | O arbusto em chamas | montar o arbusto             | 2       |
+| Moisés   | O pão sem fermento  | achar os três pares          | 6       |
+| Moisés   | O caminho no mar    | concluir a fase 7 (história) | 7       |
 
 Os presentes **não são gravados**: saem do progresso e das atividades por essas
-regras fixas ([rewards.ts](src/services/rewards.ts)), então quem terminou a
-história em uma versão anterior já encontra a folha e o arco. Cada um é entregue
-uma vez: jogar de novo uma fase funciona e não repete o presente. O mapa mostra
-os dois presentes do caminho, que podem ser tocados e ouvidos quantas vezes a
-criança quiser.
+regras fixas ([rewards.ts](src/services/rewards.ts)), então quem terminou Noé em
+uma versão anterior já encontra a folha e o arco. Cada um é entregue uma vez:
+jogar de novo uma fase funciona e não repete o presente. O mapa mostra os dois
+presentes do caminho, que podem ser tocados e ouvidos quantas vezes a criança
+quiser.
 
-As atividades feitas ficam, por perfil, na chave `noeActivities:<id>` do
-depósito `settings` (um JSON como `["monte-arca","pares"]`). "Recomeçar o mapa"
-apaga essa chave e zera o progresso: as fases se fecham e os quatro presentes
-voltam a ficar fechados. Remover o perfil ou apagar todos os dados faz o mesmo.
+As atividades feitas ficam, por perfil, nas chaves `noeActivities:<id>` e
+`moisesActivities:<id>` do depósito `settings` (um JSON como
+`["monte-arca","pares"]`). "Recomeçar o mapa" apaga a chave da história do mapa e
+zera o progresso dela, sem tocar na outra: as fases se fecham e os quatro
+presentes voltam a ficar fechados. Remover o perfil ou apagar todos os dados
+apaga as duas.
 
 ## Telas sob demanda
 
@@ -297,7 +319,8 @@ Há um documento e um registro por história:
 
 O estado de cada episódio fica só no registro dele. Enquanto não for `approved`
 ou `published`, o app mostra "Rascunho – aguardando revisão bíblica" nas telas
-do episódio e, no caso de Noé, "Rascunho" na tela inicial. **Só um revisor humano
+do episódio, e "Rascunho" na tela inicial enquanto faltar a aprovação de alguma
+história. **Só um revisor humano
 muda esses arquivos.**
 
 1. O revisor recebe o documento da história, que traz textos, falas, perguntas,
@@ -405,13 +428,13 @@ O workflow [deploy.yml](.github/workflows/deploy.yml) roda em cada push na
 
 1. `check`: `npm ci` e `npm run check`; guarda o `dist/` como o artefato
    `github-pages`.
-2. `e2e`: em oito partes paralelas, baixa esse artefato e roda
-   `npm run test:e2e -- --shard=N/8`, com limite de 20 minutos cada.
+2. `e2e`: em dez partes paralelas, baixa esse artefato e roda
+   `npm run test:e2e -- --shard=N/10`, com limite de 20 minutos cada.
 3. `browsers`: baixa o mesmo artefato e roda `npm run test:browsers`, o fluxo
    principal no Firefox e no WebKit, com limite de 15 minutos.
 4. `deploy`: publica no GitHub Pages o mesmo `dist/` testado. Só roda na `main`
-   e só se o `check`, as oito partes e o `browsers` passarem.
-5. `smoke`: também em oito partes, espera o endereço público mostrar a versão do
+   e só se o `check`, as dez partes e o `browsers` passarem.
+5. `smoke`: também em dez partes, espera o endereço público mostrar a versão do
    commit (até 10 minutos) e roda o `npm run test:e2e` contra ele.
 
 O resumo de cada execução mostra os tamanhos comparados ao orçamento.

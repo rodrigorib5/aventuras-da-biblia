@@ -13,9 +13,10 @@ O CI roda antes de cada publicação, com o Playwright 1.66.1 em Linux:
 | Firefox  | 162    | O fluxo principal, em uma janela de 412x839 com toque   |
 | WebKit   | 27.2   | O fluxo principal, com a tela e o toque de um iPhone 15 |
 
-O fluxo principal cria um perfil, joga as fases 1 e 2 (com a montagem da arca),
-vê o presente, fecha a página, **desliga o servidor**, reabre, joga de novo,
-guarda uma cópia, apaga tudo, restaura e usa o voltar
+O fluxo principal cria um perfil, joga as fases 1 e 2 de Noé (com a montagem da
+arca), vê o presente, fecha a página, **desliga o servidor**, reabre, joga de
+novo, joga a fase 1 de Moisés, guarda uma cópia, apaga tudo, restaura e usa o
+voltar
 ([main-flow.spec.ts](../tests/e2e/pwa/main-flow.spec.ts)).
 
 **O WebKit dos testes não é o Safari.** Ele não prova o som, a instalação, o
@@ -25,7 +26,7 @@ registra avisos de WebGL e de áudio que o ambiente de teste não toca.
 
 Em um celular, uma versão de 28/12 foi instalada e abriu em modo avião; o
 sistema do aparelho não foi anotado. Nada depois disso foi conferido em
-aparelho.
+aparelho, inclusive a escolha da história e Moisés.
 
 ## Por aparelho
 

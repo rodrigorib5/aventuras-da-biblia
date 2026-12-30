@@ -1,12 +1,21 @@
 # Lista de lançamento
 
-**O app está no ar como rascunho.** O episódio "Noé e a arca" **não passou por
-revisão bíblico-teológica** e não está aprovado.
+**O app está no ar como rascunho.** As histórias "Noé e a arca" e "Moisés e o
+êxodo" **não passaram por revisão bíblico-teológica** e não estão aprovadas.
 
-Para deixar de ser rascunho falta a revisão: um revisor lê
-[revisao-noe.md](revisao-noe.md) (código do texto `97ce7a025144`) e uma pessoa
-registra o resultado, como a seção 8 daquele documento explica. Só isso tira o
-aviso. Antes de recomendar o app a outras famílias, convém fechar também os demais
+Para cada uma deixar de ser rascunho falta a revisão: um revisor lê o documento
+dela e uma pessoa registra o resultado, como a última seção do documento
+explica. Só isso tira o aviso daquela história.
+
+| História         | Documento para o revisor               | Código do texto |
+| ---------------- | -------------------------------------- | --------------- |
+| Noé e a arca     | [revisao-noe.md](revisao-noe.md)       | `97ce7a025144`  |
+| Moisés e o êxodo | [revisao-moises.md](revisao-moises.md) | `be4a4eda3c94`  |
+
+As fases 1 e 4 de Noé ganharam toques sem fala, com o mesmo texto e o mesmo
+código: quem for aprovar deve vê-las no app.
+
+Antes de recomendar o app a outras famílias, convém fechar também os demais
 itens pendentes.
 
 Cada item tem um destes estados:
@@ -17,7 +26,7 @@ Cada item tem um destes estados:
 
 | Item                                                        | Estado       | Evidência                                                                                                                                             |
 | ----------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| O episódio inteiro se joga sem rede                         | Teste, no ar | [episode.spec.ts](../tests/e2e/pwa/episode.spec.ts), que também roda contra o endereço público                                                        |
+| As duas histórias se jogam inteiras sem rede                | Teste, no ar | [episode.spec.ts](../tests/e2e/pwa/episode.spec.ts), que também roda contra o endereço público                                                        |
 | Fluxo principal em Chromium, Firefox e WebKit               | Teste        | [main-flow.spec.ts](../tests/e2e/pwa/main-flow.spec.ts)                                                                                               |
 | Guardar, apagar e restaurar os dados                        | Teste, no ar | [backup.spec.ts](../tests/e2e/backup.spec.ts) e `episode.spec.ts`                                                                                     |
 | Nada é enviado; sem links para fora                         | Teste, no ar | [privacy.spec.ts](../tests/e2e/privacy.spec.ts); [privacidade.md](privacidade.md)                                                                     |
@@ -25,11 +34,11 @@ Cada item tem um destes estados:
 | Instalável e preparado para uso sem internet                | Teste, no ar | [install.spec.ts](../tests/e2e/pwa/install.spec.ts), no Chromium                                                                                      |
 | Abertura rápida em aparelho e rede fracos                   | Teste        | [speed.spec.ts](../tests/e2e/pwa/speed.spec.ts), com os tempos abaixo                                                                                 |
 | Tamanho dentro do orçamento                                 | Teste        | `npm run size` e [size-budget.json](../size-budget.json)                                                                                              |
-| Aviso de rascunho enquanto não há aprovação                 | Teste, no ar | [noe.spec.ts](../tests/e2e/noe.spec.ts) e [noe-content.test.ts](../tests/unit/noe-content.test.ts)                                                    |
+| Aviso de rascunho enquanto não há aprovação                 | Teste, no ar | [noe.spec.ts](../tests/e2e/noe.spec.ts), [stories.spec.ts](../tests/e2e/stories.spec.ts) e os testes de conteúdo em [tests/unit](../tests/unit)       |
 | Perfis e progresso continuam depois de atualizar            | No ar        | Perfis criados em uma versão e conferidos na seguinte, em um Chromium de teste; mais [update.spec.ts](../tests/e2e/pwa/update.spec.ts) no build local |
 | Aparelhos reais (Android, iPhone ou iPad, Windows, teclado) | **Pendente** | Roteiro em [aparelhos.md](aparelhos.md)                                                                                                               |
-| Uso com crianças de 4 a 6 anos                              | **Pendente** | Parte "Com a criança" do [roteiro](aparelhos.md)                                                                                                      |
-| Revisão bíblico-teológica                                   | **Pendente** | [revisao-noe.md](revisao-noe.md), código `97ce7a025144`                                                                                               |
+| Uso com crianças de 4 a 6 anos, nas duas histórias          | **Pendente** | Parte "Com a criança" do [roteiro](aparelhos.md)                                                                                                      |
+| Revisão bíblico-teológica                                   | **Pendente** | Os dois documentos e códigos acima                                                                                                                    |
 | Acessibilidade e linguagem revistas com adultos             | **Pendente** | Inclui leitor de tela na proteção de adulto, nunca testado                                                                                            |
 | Direção visual, nome do mundo, arte e voz finais            | **Pendente** | Os desenhos e a voz atuais são provisórios                                                                                                            |
 
@@ -42,6 +51,10 @@ aparelho real.
 | O quê                                  | Medido        | Meta     | O teste reprova acima de |
 | -------------------------------------- | ------------- | -------- | ------------------------ |
 | Primeira abertura até a tela inicial   | 1,0 a 1,2 s   | 3 s      | 5 s                      |
-| Primeira cena pronta, desde a abertura | 9 a 11 s      | sem meta | 25 s                     |
-| "Pronto para usar sem internet"        | cerca de 45 s | sem meta | sem limite               |
+| Primeira cena pronta, desde a abertura | 9 a 10 s      | sem meta | 25 s                     |
+| "Pronto para usar sem internet"        | cerca de 95 s | sem meta | sem limite               |
 | Reabrir com o app guardado             | 0,2 a 0,4 s   | 1,5 s    | 2,5 s                    |
+
+O app inteiro guardado para uso sem internet tem cerca de 9,4 MiB, a maior parte
+narração. Nesse enlace lento, ficar pronto leva um minuto e meio; a tela inicial
+e o jogo não esperam por isso.
