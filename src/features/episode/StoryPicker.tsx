@@ -1,4 +1,4 @@
-/** Trocar de história pelo desenho, igual nas três telas que a oferecem. */
+/** Trocar de história pelo desenho, em "Pessoas" e em "Presentes". */
 import type { StoryId } from '../../content/episode';
 import { STORIES, STORY_IDS } from '../../content/storyIndex';
 import { Art } from '../../ui/Art';

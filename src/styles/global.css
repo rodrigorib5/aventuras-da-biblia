@@ -1,6 +1,7 @@
 @import './tokens.css';
 @import './home.css';
 @import './noe.css';
+@import './timeline.css';
 
 body {
   margin: 0;

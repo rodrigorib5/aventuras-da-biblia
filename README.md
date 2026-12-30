@@ -110,13 +110,17 @@ No protótipo, isso deixou o app sem abrir quando estava sem internet.
 
 ## Histórias e Pessoas
 
-No início e nestas telas a história se escolhe pelo desenho: a arca ou o mar
-aberto. O nome é falado ao abrir o mapa e ao trocar, e as telas abrem na última
-história jogada desde que o app foi aberto (a escolha não é gravada).
+No início, em "Pessoas" e em "Presentes" a história se escolhe pelo desenho: a
+arca ou o mar aberto. O nome é falado ao abrir o mapa e ao trocar, e as telas
+abrem na última história jogada desde que o app foi aberto (a escolha não é
+gravada).
 
-**Histórias** mostra a história escolhida: o desenho, o resumo (escrito e
-narrado), a referência e até onde o perfil chegou, em uma marca por fase e em
-palavras. O botão leva ao mapa e diz "Jogar de novo" depois de concluída; as
+**Histórias** é um mapa da cronologia bíblica, com um caminho e seis paradas em
+ordem: Noé, Moisés, Davi, Daniel, Ester e Jesus. Noé e Moisés têm o personagem
+ilustrado e se escolhem pelo toque; as outras quatro mostram um cadeado e "Em
+breve", sem figura de pessoa. Embaixo do mapa (deitado, ao lado) aparecem, da
+história escolhida, o resumo (escrito e narrado), a referência e até onde o
+perfil chegou, em uma marca por fase e em palavras. O botão leva ao mapa e diz "Jogar de novo" depois de concluída; as
 fases continuam abertas. A tela só lê.
 
 **Pessoas** mostra, em Noé: Noé, sua esposa, Sem, Cam, Jafé e as esposas dos

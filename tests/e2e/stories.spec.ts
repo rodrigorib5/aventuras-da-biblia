@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { episodes } from '../../src/content/episodes';
 import { isApproved } from '../../src/content/noe-review';
 import { openStory, pickStory, playPhase, storyButton } from './engine';
+import { expectLayout, expectNoScroll } from './layout';
 import {
   createProfile,
   openProfiles,
@@ -203,3 +204,101 @@ test('jogar uma fase de Moisés pelo início não mexe em Noé', async ({
   await openStory(page, 'noe');
   await expect(node(page, 1)).toHaveAccessibleName(/aberta/);
 });
+
+const SOON = ['Davi', 'Daniel', 'Ester', 'Jesus'];
+
+test('o mapa de "Histórias" tem seis paradas em ordem, e só duas se jogam', async ({
+  page,
+}) => {
+  const asked = watchAudio(page);
+  await page.goto('./');
+  await button(page, 'Histórias').click();
+
+  const map = page.getByRole('group', { name: 'Escolher a história' });
+  const stops = map.getByRole('listitem');
+  await expect(stops).toHaveText([
+    'Noé',
+    'Moisés',
+    ...SOON.map((name) => `${name} Em breve`),
+  ]);
+  await expect(map.getByRole('button')).toHaveCount(2);
+  for (const story of STORIES) {
+    await expect(pickStory(page, story).locator('img')).toBeVisible();
+  }
+  await expect.poll(() => asked).toContain(`noe/${episodes.noe.storyLine.id}`);
+
+  // "Em breve": sem figura, e o toque não escolhe nem fala nada.
+  asked.length = 0;
+  for (const [index, name] of SOON.entries()) {
+    const stop = stops.nth(index + 2);
+    await expect(stop.locator('img')).toHaveCount(0);
+    await stop.getByText(name).click();
+    await expect(pickStory(page, 'noe')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  }
+  expect(asked).toEqual([]);
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 700],
+  [412, 839],
+  [568, 320],
+  [863, 360],
+  [768, 1024],
+  [1366, 768],
+]) {
+  test(`o mapa cabe inteiro em ${width}x${height}, com "Jogar" à vista`, async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== 'retrato', 'define os tamanhos');
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    await button(page, 'Histórias').click();
+    for (const story of STORIES) {
+      await pickStory(page, story).click();
+      await expect(button(page, 'Jogar')).toBeInViewport({ ratio: 1 });
+      await expectLayout(page, `mapa (${story})`);
+      await expectNoScroll(page, `mapa (${story})`);
+
+      // O círculo e o nome de cada parada, dentro do mapa e sem se cobrir.
+      const problems = await page.evaluate(() => {
+        const map = document
+          .querySelector('.timeline')!
+          .getBoundingClientRect();
+        const parts = [...document.querySelectorAll('.timeline li')].flatMap(
+          (stop, index) =>
+            [...stop.querySelectorAll('.timeline-disc, .timeline-name')].map(
+              (part) => ({ index, box: part.getBoundingClientRect() }),
+            ),
+        );
+        const found: string[] = [];
+        for (const [i, a] of parts.entries()) {
+          if (
+            a.box.left < map.left ||
+            a.box.right > map.right ||
+            a.box.top < map.top ||
+            a.box.bottom > map.bottom
+          ) {
+            found.push(`parada ${a.index} sai do mapa`);
+          }
+          for (const b of parts.slice(i + 1)) {
+            if (
+              a.index !== b.index &&
+              a.box.left < b.box.right &&
+              b.box.left < a.box.right &&
+              a.box.top < b.box.bottom &&
+              b.box.top < a.box.bottom
+            ) {
+              found.push(`paradas ${a.index} e ${b.index} se cobrem`);
+            }
+          }
+        }
+        return found;
+      });
+      expect(problems).toEqual([]);
+    }
+  });
+}

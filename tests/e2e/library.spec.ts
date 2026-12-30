@@ -89,7 +89,8 @@ for (const { story: id, phases } of STORIES) {
       await expect(card.getByRole('heading', { level: 2 })).toHaveText(
         story.title,
       );
-      await expect(card.locator('img').first()).toBeVisible();
+      // O personagem está no mapa, na parada escolhida.
+      await expect(pickStory(page, id).locator('img')).toBeVisible();
       await expect(card).toContainText(storyLine.text);
       await expect(card).toContainText(story.biblicalReferences[0]);
       await expect(card.locator('.story-state')).toContainText(words);

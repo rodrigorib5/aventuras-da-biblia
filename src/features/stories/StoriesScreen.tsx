@@ -1,4 +1,4 @@
-/** O catálogo: cada história e até onde o perfil chegou nela. Só lê. */
+/** O mapa da cronologia, a história escolhida e até onde o perfil chegou. Só lê. */
 import { useEffect, useRef, useState } from 'react';
 import type { StoryId } from '../../content/episode';
 import { episodes } from '../../content/episodes';
@@ -12,20 +12,12 @@ import {
 import { storyState, storyWords } from '../../services/rewards';
 import { useProfileStore } from '../../stores/profileStore';
 import { initSound } from '../../stores/soundStore';
-import type { ArtName } from '../../art/art';
-import { Art } from '../../ui/Art';
 import { BackIcon, CheckIcon, PlayIcon } from '../../ui/icons';
 import { IconButton } from '../../ui/TopBar';
 import { EpisodeBar, Lines, SilentHint } from '../episode/parts';
 import { SoundToggle } from '../episode/SoundToggle';
-import { StoryPicker } from '../episode/StoryPicker';
 import { useNarration } from '../episode/useNarration';
-
-/** O desenho do cartão: o que fica atrás e o que fica na frente. */
-const PICTURES: Record<StoryId, [ArtName, ArtName]> = {
-  noe: ['arcoirisSemNuvens', 'arca'],
-  moises: ['sol', 'mar'],
-};
+import { TimelineMap } from './TimelineMap';
 
 interface Props {
   /** A história em que a tela abre. */
@@ -76,7 +68,6 @@ export function StoriesScreen({ initial, onExit, onPlay }: Props) {
 
   const { story: info, storyLine } = episodes[story];
   const state = states?.[story];
-  const [behind, front] = PICTURES[story];
 
   function pick(next: StoryId) {
     greeted.current = true;
@@ -99,13 +90,9 @@ export function StoriesScreen({ initial, onExit, onPlay }: Props) {
       {!state ? (
         <p className="loading">Carregando…</p>
       ) : (
-        <div className="library">
-          <StoryPicker story={story} onPick={pick} />
+        <div className="library chronology">
+          <TimelineMap story={story} onPick={pick} />
           <section className="story-card" aria-labelledby="story-title">
-            <div className="story-art" data-story={story}>
-              <Art name={behind} className="story-back" />
-              <Art name={front} />
-            </div>
             <div className="story-info">
               <h2 id="story-title">{info.title}</h2>
               <Lines lines={[storyLine]} />

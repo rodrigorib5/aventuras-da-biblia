@@ -1561,7 +1561,6 @@
   box-shadow: var(--float);
 }
 
-.story-art,
 .person-art {
   position: relative;
   flex: 1;
@@ -1569,28 +1568,12 @@
   align-self: stretch;
 }
 
-.story-art .art,
 .person-art .art {
   position: absolute;
   inset: 0;
 }
 
-/* A arca é menor que o arco, que aparece por trás dela; o mar, que o sol. */
-.story-art .art {
-  inset: 32% 0 0;
-  height: 68%;
-}
-
-.story-art .story-back {
-  inset: 0;
-  height: 100%;
-}
-
-.story-art[data-story='moises'] .story-back {
-  height: 45%;
-}
-
-/* Os desenhos para trocar de história, em "Histórias", "Pessoas" e "Presentes". */
+/* Os desenhos para trocar de história, em "Pessoas" e "Presentes". */
 .story-picker {
   display: flex;
   flex-shrink: 0;
@@ -1773,7 +1756,6 @@
 }
 
 @media (orientation: landscape) {
-  .story-card,
   .person-card {
     flex-direction: row;
     align-items: stretch;
@@ -1781,12 +1763,10 @@
     gap: var(--space-4);
   }
 
-  .story-art,
   .person-art {
     flex: 2 1 0;
   }
 
-  .story-info,
   .person-info {
     flex: 3 1 0;
     min-width: 0;
