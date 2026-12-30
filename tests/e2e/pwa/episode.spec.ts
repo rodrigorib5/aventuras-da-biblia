@@ -2,10 +2,22 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { episodes } from '../../../src/content/episodes';
+import * as moises from '../../../src/content/moises';
+import { quizLines as mosesQuizLines } from '../../../src/content/moises-quiz';
 import { allLines, gifts, noeStory } from '../../../src/content/noe';
 import { quizLines } from '../../../src/content/noe-quiz';
 import { openParents } from '../adult';
-import { openStory, playPhase } from '../engine';
+import {
+  answerQuiz,
+  clickUntilGone,
+  finishScene,
+  openStory,
+  passGame,
+  pickStory,
+  playPhase,
+  tapHand,
+} from '../engine';
 import { collectProblems } from '../problems';
 import { createProfile, openProfiles, waitForStored } from '../profiles';
 import { openApp } from './launch';
@@ -100,21 +112,78 @@ async function expectBackup(page: Page): Promise<void> {
   await expectGifts(page, gifts.length);
 }
 
-test('o episódio, as atividades, a coleção, as telas novas e a cópia rodam sem internet', async ({
-  baseURL,
-}) => {
-  // Com o navegador de teste lento, o desenho anda em câmera lenta.
-  test.setTimeout(600_000);
+/** Cada trecho narrado responde, mesmo os que a partida não tocou. */
+async function expectAllVoices(
+  page: Page,
+  lines: { id: string; folder?: string }[],
+): Promise<void> {
+  const paths = lines.map(
+    (line) => `audio/${line.folder ?? 'noe'}/${line.id}.mp3`,
+  );
+  const failed = await page.evaluate(async (urls) => {
+    const bad: string[] = [];
+    for (const url of urls) {
+      const answer = await fetch(url).catch(() => undefined);
+      if (!answer?.ok || !(await answer.blob()).size) bad.push(url);
+    }
+    return bad;
+  }, paths);
+  expect(failed).toEqual([]);
+}
+
+/** Uma fase de Moisés com o primeiro toque no desenho e o resto pelos botões. */
+async function playByTouch(page: Page, phase: number): Promise<void> {
+  const { story, gatherOf } = episodes.moises;
+  const scene = story.scenes[phase];
+  const gather = gatherOf(scene);
+  await node(page, phase + 1).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible({
+    timeout: 60_000,
+  });
+  await expectVoice(page);
+  await tapHand(page);
+  if (gather) {
+    // O toque no desenho buscou a primeira pessoa.
+    await expect(page.getByText(gather.people[0].line.text)).toBeVisible({
+      timeout: 60_000,
+    });
+    await clickUntilGone(page, gather.button);
+    const calls = page.getByRole('group', { name: gather.callsLabel });
+    for (const call of gather.calls) {
+      await calls.getByRole('button', { name: call.label }).click();
+    }
+  } else {
+    await expect(page.getByText(scene.activity!.hotspots[0].say)).toBeVisible({
+      timeout: 30_000,
+    });
+  }
+  await finishScene(page);
+  await passGame(page, phase, 'moises');
+  await answerQuiz(page, phase, 'moises');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(node(page, phase + 1)).toHaveAccessibleName(/concluída/);
+}
+
+/** Um perfil criado com internet; o resto da sessão, sem. */
+async function withOfflineApp(
+  baseURL: string,
+  profiles: [string, string][],
+  play: (
+    session: (
+      use: (page: Page, problems: string[]) => Promise<void>,
+    ) => Promise<void>,
+  ) => Promise<void>,
+): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'aventuras-'));
-  const session = async (
+  const open = async (
     offline: boolean,
     use: (page: Page, problems: string[]) => Promise<void>,
   ) => {
     const context: BrowserContext = await openApp(dir, { offline });
     try {
       const page = context.pages()[0] ?? (await context.newPage());
-      const problems = collectProblems(page, baseURL!);
-      await page.goto(baseURL!);
+      const problems = collectProblems(page, baseURL);
+      await page.goto(baseURL);
       await use(page, problems);
     } finally {
       await context.close();
@@ -122,34 +191,38 @@ test('o episódio, as atividades, a coleção, as telas novas e a cópia rodam s
   };
 
   try {
-    await session(false, async (page) => {
+    await open(false, async (page) => {
       await expect(page.getByRole('status')).toHaveText(READY, {
         timeout: 60_000,
       });
-      await createProfile(page, 'Bia', 'Peixe');
-      await waitForStored(page, 'Bia');
-      await createProfile(page, 'Ana', 'Leão');
-      await waitForStored(page, 'Ana');
+      for (const [name, avatar] of profiles) {
+        await createProfile(page, name, avatar);
+        await waitForStored(page, name);
+      }
     });
+    await play((use) => open(true, use));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
-    await session(true, async (page, problems) => {
+test('o episódio, as atividades, a coleção, as telas novas e a cópia rodam sem internet', async ({
+  baseURL,
+}) => {
+  // Com o navegador de teste lento, o desenho anda em câmera lenta.
+  test.setTimeout(600_000);
+  const people: [string, string][] = [
+    ['Bia', 'Peixe'],
+    ['Ana', 'Leão'],
+  ];
+  await withOfflineApp(baseURL!, people, async (session) => {
+    await session(async (page, problems) => {
       await expect(page.getByRole('status')).toHaveText(READY);
       await openNoe(page);
       for (const phase of noeStory.scenes.keys()) await playPhase(page, phase);
       await expect(node(page, 6)).toHaveAccessibleName(/concluída/);
 
-      // Cada trecho narrado responde, mesmo os que esta partida não tocou.
-      const ids = [...allLines(), ...quizLines()].map((line) => line.id);
-      const failed = await page.evaluate(async (names) => {
-        const bad: string[] = [];
-        for (const name of names) {
-          const url = `audio/noe/${name}.mp3`;
-          const answer = await fetch(url).catch(() => undefined);
-          if (!answer?.ok || !(await answer.blob()).size) bad.push(name);
-        }
-        return bad;
-      }, ids);
-      expect(failed).toEqual([]);
+      await expectAllVoices(page, [...allLines(), ...quizLines()]);
 
       await page.getByRole('button', { name: 'Início' }).click();
       await expectGifts(page, gifts.length);
@@ -158,7 +231,7 @@ test('o episódio, as atividades, a coleção, as telas novas e a cópia rodam s
       expect(problems).toEqual([]);
     });
 
-    await session(true, async (page, problems) => {
+    await session(async (page, problems) => {
       await openNoe(page);
       for (let n = 1; n <= noeStory.scenes.length; n++) {
         await expect(node(page, n)).toHaveAccessibleName(/concluída/);
@@ -173,7 +246,71 @@ test('o episódio, as atividades, a coleção, as telas novas e a cópia rodam s
       await expect(node(page, 2)).toHaveAccessibleName(/fechada/);
       expect(problems).toEqual([]);
     });
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  });
+});
+
+// Próprio, para as partes do CI ficarem parecidas.
+test('a história de Moisés inteira roda sem internet', async ({ baseURL }) => {
+  test.setTimeout(900_000);
+  const {
+    story,
+    gifts: mosesGifts,
+    characters,
+  } = {
+    ...episodes.moises,
+    characters: episodes.moises.story.characters,
+  };
+  const last = story.scenes.length;
+  const home = (page: Page) =>
+    page.getByRole('button', { name: 'Início' }).click();
+  const expectMosesGifts = async (page: Page, open: number) => {
+    await page.getByRole('button', { name: 'Presentes' }).click();
+    await pickStory(page, 'moises').click();
+    await expect(page.locator('.gift-card')).toHaveCount(mosesGifts.length);
+    await expect(page.locator('.gift-card[data-open="true"]')).toHaveCount(
+      open,
+    );
+    await home(page);
+  };
+
+  await withOfflineApp(baseURL!, [['Ana', 'Leão']], async (session) => {
+    await session(async (page, problems) => {
+      await expect(page.getByRole('status')).toHaveText(READY);
+      await openStory(page, 'moises');
+      for (const phase of story.scenes.keys()) await playByTouch(page, phase);
+      await expectAllVoices(page, [...moises.allLines(), ...mosesQuizLines()]);
+      await home(page);
+      await expectMosesGifts(page, mosesGifts.length);
+
+      await page.getByRole('button', { name: 'Histórias' }).click();
+      await expect(page.locator('.story-card')).toContainText(
+        'Concluiu a história',
+      );
+      await expectVoice(page);
+      await home(page);
+      await page.getByRole('button', { name: 'Pessoas' }).click();
+      const person = characters.at(-1)!;
+      await page
+        .getByRole('button', { name: person.name, exact: true })
+        .click();
+      await expect(page.locator('.person-card')).toContainText(person.say);
+      await expectVoice(page);
+      await home(page);
+      await openParents(page);
+      await expect(
+        page.locator('.progress-story[data-story="moises"]'),
+      ).toContainText('Concluiu a história');
+      expect(problems).toEqual([]);
+    });
+
+    await session(async (page, problems) => {
+      await openStory(page, 'moises');
+      for (let n = 1; n <= last; n++) {
+        await expect(node(page, n)).toHaveAccessibleName(/concluída/);
+      }
+      await home(page);
+      await expectMosesGifts(page, mosesGifts.length);
+      expect(problems).toEqual([]);
+    });
+  });
 });

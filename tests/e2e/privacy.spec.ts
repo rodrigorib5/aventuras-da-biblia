@@ -6,6 +6,7 @@ import {
   finishScene,
   openStory,
   passGame,
+  pickStory,
   playPhase,
   slot,
   storyButton,
@@ -158,6 +159,28 @@ test('um passeio por todas as telas só busca os arquivos do app e não envia na
   await expect(page.locator('.gift-card').first()).toBeVisible();
   await contained('Presentes');
   await home();
+
+  // As mesmas telas com a história de Moisés.
+  await openStory(page, 'moises');
+  await expect(page.getByRole('button', { name: /^Fase 1:/ })).toBeVisible();
+  await contained('mapa de Moisés');
+  await page.getByRole('button', { name: /^Fase 1:/ }).click();
+  await expect(page.locator('.noe-text')).toBeVisible();
+  await contained('fase de Moisés');
+  await button(page, 'Mapa').click();
+  await playPhase(page, 0, 'moises');
+  await home();
+  for (const [name, shown] of [
+    ['Histórias', '.story-card'],
+    ['Pessoas', '.person-card'],
+    ['Presentes', '.gift-card'],
+  ]) {
+    await button(page, name).click();
+    await pickStory(page, 'moises').click();
+    await expect(page.locator(shown).first()).toBeVisible();
+    await contained(`${name} de Moisés`);
+    await home();
+  }
 
   await openParents(page);
   await contained('área dos responsáveis');

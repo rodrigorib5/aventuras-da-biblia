@@ -1,8 +1,16 @@
 /** O voltar do aparelho: um nível por vez, e só no início sai do app. */
 import { expect, test, type Page } from '@playwright/test';
+import { episodes } from '../../src/content/episodes';
+import type { StoryId } from '../../src/content/episode';
 import { noeStory } from '../../src/content/noe';
 import { openParents, passAdultGate } from './adult';
-import { finishScene, openEngine, openStory, slot } from './engine';
+import {
+  clickUntilGone,
+  finishScene,
+  openEngine,
+  openStory,
+  slot,
+} from './engine';
 import {
   createProfile,
   openProfiles,
@@ -56,14 +64,18 @@ async function expectLeaves(page: Page): Promise<void> {
 }
 
 /** Sem narração, o mapa e as fases andam mais depressa. */
-async function quiet(page: Page, completed = 0): Promise<void> {
+async function quiet(
+  page: Page,
+  completed = 0,
+  story: StoryId = 'noe',
+): Promise<void> {
   // O perfil cria o banco; só então dá para escrever nele.
   await createProfile(page, 'Ana', 'Leão');
   await waitForStored(page, 'Ana');
   await deep(page, 0);
   const id = (await readRecord(page, 'settings', 'activeProfileId'))!.value;
   await writeRecord(page, 'settings', {
-    key: `noeProgress:${id}`,
+    key: `${story}Progress:${id}`,
     value: String(completed),
   });
   await writeRecord(page, 'settings', {
@@ -149,6 +161,80 @@ test('cena, atividade e desafio voltam ao mapa, com o cartão da fase', async ({
   await expect(page.getByRole('dialog')).toBeVisible();
   await button(page, 'Continuar').click();
   await expect(node(page, 2)).toHaveAccessibleName(/concluída/);
+  expect(await marked(page)).toBe(true);
+});
+
+test('em Moisés, cena, atividades, desafio, cartão e painel voltam ao mapa', async ({
+  page,
+}) => {
+  test.setTimeout(400_000);
+  const leaving = episodes.moises.gatherOf(episodes.moises.story.scenes[5])!;
+  const dialog = page.getByRole('dialog');
+  /** O voltar de dentro de uma fase deixa o mapa, com o cartão dela. */
+  const backToCard = async () => {
+    await deep(page, 2);
+    await back(page, 1);
+    await expect(dialog).toBeVisible();
+  };
+  await open(page);
+  // Cinco fases feitas: a montagem (2) e os pares (6) estão abertos.
+  await quiet(page, 5, 'moises');
+  await openStory(page, 'moises');
+  await deep(page, 1);
+
+  // Cena sem terminar.
+  await node(page, 1).click();
+  await deep(page, 2);
+  await back(page, 1);
+  await expect(node(page, 1)).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+
+  // Montagem.
+  await node(page, 2).click();
+  await clickUntilGone(page, 'Ajudar');
+  await finishScene(page);
+  await slot(page, 0).click();
+  await backToCard();
+  await button(page, 'Continuar').click();
+  await deep(page, 1);
+
+  // Pares.
+  await node(page, 6).click();
+  await clickUntilGone(page, leaving.button);
+  const calls = page.getByRole('group', { name: leaving.callsLabel });
+  for (const call of leaving.calls) {
+    await calls.getByRole('button', { name: call.label }).click();
+  }
+  await clickUntilGone(page, 'Ajudar');
+  await button(page, 'Concluir fase').click();
+  await expect(
+    page.getByRole('heading', {
+      name: episodes.moises.story.scenes[5].game!.instruction,
+    }),
+  ).toBeVisible();
+  await backToCard();
+  await button(page, 'Continuar').click();
+  await deep(page, 1);
+
+  // Desafio, e o cartão da fase fechado pelo voltar.
+  await node(page, 1).click();
+  await finishScene(page);
+  await expect(page.getByRole('heading', { name: 'Desafio' })).toBeVisible();
+  await backToCard();
+  await dialog.click();
+  await deep(page, 2);
+  await back(page, 1);
+  await expect(dialog).toHaveCount(0);
+
+  // O painel do adulto.
+  await button(page, 'Para o adulto').click();
+  await passAdultGate(page);
+  await deep(page, 2);
+  await back(page, 1);
+  await expect(page.locator('.level-adult')).toHaveCount(0);
+
+  await back(page, 0);
+  await home(page);
   expect(await marked(page)).toBe(true);
 });
 

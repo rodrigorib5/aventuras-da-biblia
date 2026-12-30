@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { gifts } from '../../../src/content/noe';
 import { openParents } from '../adult';
-import { openStory, playPhase } from '../engine';
+import { openStory, pickStory, playPhase } from '../engine';
 import { activeProfile, createProfile, waitForStored } from '../profiles';
 import { startStaticServer } from './staticServer';
 
@@ -27,6 +27,8 @@ const openGifts = (page: Page) => page.locator('.gift-card[data-open="true"]');
 /** Vê a arca em "Presentes" e volta ao início. */
 async function expectArk(page: Page): Promise<void> {
   await button(page, 'Presentes').click();
+  // A tela abre na última história jogada.
+  await pickStory(page, 'noe').click();
   await expect(openGifts(page)).toHaveCount(1);
   await expect(openGifts(page)).toContainText(
     gifts.find((gift) => gift.id === 'arca')!.name,
@@ -100,6 +102,11 @@ test('o fluxo principal roda do começo ao fim, com e sem servidor', async ({
     await playPhase(page, 0);
     await expectPhasesDone(page);
     await button(page, 'Início').click();
+    // Moisés, sem servidor, pela primeira vez neste perfil.
+    await openStory(page, 'moises');
+    await playPhase(page, 0, 'moises');
+    await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
+    await button(page, 'Início').click();
 
     // Guardar uma cópia, apagar tudo e restaurar.
     await openParents(page);
@@ -126,6 +133,9 @@ test('o fluxo principal roda do começo ao fim, com e sem servidor', async ({
     await expect(button(page, 'Editar Ana')).toBeVisible();
     await expect(page.locator('.progress-list')).toContainText(
       'Começou: 2 de 6 fases',
+    );
+    await expect(page.locator('.progress-list')).toContainText(
+      'Começou: 1 de 7 fases',
     );
 
     // O voltar do aparelho leva ao início.
