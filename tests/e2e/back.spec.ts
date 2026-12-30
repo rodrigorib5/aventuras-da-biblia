@@ -182,8 +182,13 @@ test('em Moisés, cena, atividades, desafio, cartão e painel voltam ao mapa', a
   await openStory(page, 'moises');
   await deep(page, 1);
 
-  // Cena sem terminar.
+  // Cena sem terminar. O personagem vem da fase 6: a cena demora a abrir.
   await node(page, 1).click();
+  await expect(
+    page.getByRole('heading', {
+      name: episodes.moises.story.scenes[0].title,
+    }),
+  ).toBeVisible({ timeout: 30_000 });
   await deep(page, 2);
   await back(page, 1);
   await expect(node(page, 1)).toBeVisible();
