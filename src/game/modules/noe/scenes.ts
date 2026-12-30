@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import type { StoryId } from '../../../content/episode';
 import type { NoeSceneId } from '../../../content/noe';
 import type { EmitGameEvent } from '../../gameEvents';
-import { art, ark, cloud, dove, person, sky, step } from '../art';
+import { art, ark, band, cloud, dove, person, sky, step } from '../art';
 import { SceneBase } from '../base';
 import { MapScene } from './map';
 
@@ -14,6 +14,9 @@ class GodSawScene extends SceneBase {
     cloud(this, 220, 140, 0x6b7ea2, 1.4);
     cloud(this, 640, 100, 0x7a8cae, 1.2);
     cloud(this, 900, 200, 0x6b7ea2);
+    cloud(this, 420, -230, 0x7a8cae, 1.4);
+    cloud(this, -240, 60, 0x6b7ea2, 1.2);
+    cloud(this, 1300, 40, 0x7a8cae, 1.3);
     this.ground(0x7fae74, 0x93bd88);
     for (const [x, y] of [
       [640, 610],
@@ -64,6 +67,8 @@ class ArkScene extends SceneBase {
   draw(): void {
     sky(this, 0x9bdcff, 0xdff3ff);
     cloud(this, 170, 110);
+    cloud(this, 760, -220);
+    cloud(this, 1290, 90);
     this.ground();
     const boat = ark(this, 540, 505);
     // Andaimes: a arca ainda está em construção.
@@ -105,16 +110,25 @@ class FloodScene extends SceneBase {
     cloud(this, 180, 100, 0x46587c, 1.6);
     cloud(this, 540, 80, 0x4f6186, 1.5);
     cloud(this, 870, 120, 0x46587c, 1.5);
+    cloud(this, 340, -200, 0x4f6186, 1.6);
+    cloud(this, 830, -330, 0x46587c, 1.4);
+    cloud(this, -250, 130, 0x4f6186, 1.5);
+    cloud(this, 1280, 90, 0x46587c, 1.5);
     const boat = ark(this, 512, 530);
     const water = this.add.graphics();
-    water.fillStyle(0x22609f).fillRect(0, 500, 1024, 268);
-    for (let x = 0; x <= 1024; x += 128) water.fillCircle(x, 530, 52);
-    water.fillStyle(0x1b5088).fillRect(0, 610, 1024, 158);
-    const drops = Array.from({ length: 60 }, (_, i) =>
-      this.add
-        .rectangle((i * 137) % 1024, (i * 89) % 500, 4, 26, 0xcfe6f2, 0.7)
-        .setAngle(12),
-    );
+    band(water, 0x22609f, 500);
+    // As ondas, de um lado ao outro da tela.
+    for (let x = -12 * 128; x <= 20 * 128; x += 128) {
+      water.fillCircle(x, 530, 52);
+    }
+    band(water, 0x1b5088, 610);
+    // Um desenho só: as gotas caem todas juntas.
+    const rain = this.add.graphics().lineStyle(4, 0xcfe6f2, 0.7);
+    for (let i = 0; i < 360; i++) {
+      const x = ((i * 137) % 2224) - 600;
+      const y = ((i * 89) % 1400) - 900;
+      rain.lineBetween(x + 2.7, y - 12.7, x - 2.7, y + 12.7);
+    }
 
     // Três toques sem fala acendem as janelas e a vigia: a luz entra no barco
     // e balança com ele. A chuva e a água não são alvo.
@@ -148,14 +162,12 @@ class FloodScene extends SceneBase {
       repeat: -1,
       ease: 'Sine.InOut',
     });
-    drops.forEach((drop) => {
-      this.tweens.add({
-        targets: drop,
-        y: drop.y + 160,
-        alpha: 0,
-        duration: 900,
-        repeat: -1,
-      });
+    this.tweens.add({
+      targets: rain,
+      y: 160,
+      alpha: 0,
+      duration: 900,
+      repeat: -1,
     });
   }
 }
@@ -164,16 +176,29 @@ class DoveScene extends SceneBase {
   draw(): void {
     sky(this, 0x9bdcff, 0xeaf8ff);
     cloud(this, 860, 120);
+    cloud(this, 420, -240);
+    cloud(this, -230, 190);
     art(this, 90, 110, 'sol', 150);
     const g = this.add.graphics();
     g.fillStyle(0x7f78a0).fillTriangle(40, 660, 380, 390, 720, 660);
     g.fillStyle(0x928cb0).fillTriangle(320, 670, 690, 420, 1040, 670);
+    g.fillStyle(0x7f78a0).fillTriangle(-640, 670, -260, 440, 120, 670);
+    g.fillStyle(0x928cb0).fillTriangle(900, 670, 1260, 450, 1660, 670);
     ark(this, 460, 520);
-    const water = this.add
-      .graphics()
-      .fillStyle(0x2b86d9)
-      .fillRect(0, 630, 1024, 138);
-    for (let x = 0; x <= 1024; x += 128) water.fillCircle(x, 660, 50);
+    const water = this.add.graphics();
+    band(water, 0x2b86d9, 630);
+    for (let x = -12 * 128; x <= 20 * 128; x += 128) {
+      water.fillCircle(x, 660, 50);
+    }
+    water.lineStyle(8, 0xc9ecff, 0.7);
+    for (const [x, y] of [
+      [120, 850],
+      [700, 930],
+      [380, 1080],
+      [-240, 760],
+      [1210, 780],
+    ])
+      water.lineBetween(x, y, x + 90, y);
 
     const home = { x: 460, y: 292 };
     const bird = dove(this, home.x, home.y);
@@ -189,7 +214,8 @@ class DoveScene extends SceneBase {
       const last = step === 3;
       this.tweens.add({
         targets: bird.body,
-        x: last ? 1120 : 850,
+        // Na última vez ela vai embora: sai da tela, por mais larga que seja.
+        x: last ? this.view.right + 100 : 850,
         y: last ? 40 : 170,
         duration: 1600,
         ease: 'Sine.InOut',
@@ -227,6 +253,8 @@ class CovenantScene extends SceneBase {
     ).setAlpha(0);
     cloud(this, 110, 330);
     cloud(this, 910, 320);
+    cloud(this, 270, -250);
+    cloud(this, 820, -170);
     this.ground();
     ark(this, 850, 590).setScale(0.45);
     const g = this.add.graphics();

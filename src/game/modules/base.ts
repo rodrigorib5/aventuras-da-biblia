@@ -1,7 +1,8 @@
 import * as Phaser from 'phaser';
 import type { StoryId } from '../../content/episode';
 import type { EmitGameEvent, GameCommand } from '../gameEvents';
-import { art, hill, loadArt } from './art';
+import { SCENE_HEIGHT, SCENE_WIDTH, type View } from '../view';
+import { art, band, hill, loadArt } from './art';
 
 // No quadrado do desenho "mao", de 0 a 1: a ponta do dedo e o meio da mão.
 const TIP = { x: 0.23, y: 0.17 };
@@ -42,10 +43,34 @@ export abstract class SceneBase extends Phaser.Scene {
     this.release = loadArt(this, this.story);
   }
 
+  /** O que a tela mostra, em unidades da cena: vai além de 1024 x 768. */
+  protected get view(): Pick<View, 'left' | 'top' | 'right' | 'bottom'> {
+    return (
+      (this.registry.get('view') as View | undefined) ?? {
+        left: 0,
+        top: 0,
+        right: SCENE_WIDTH,
+        bottom: SCENE_HEIGHT,
+      }
+    );
+  }
+
+  /** Põe a câmera no enquadramento que o adaptador mediu. */
+  private frame(): void {
+    const view = this.registry.get('view') as View | undefined;
+    if (!view) return;
+    this.cameras.main
+      .setSize(view.width, view.height)
+      .setZoom(view.zoom)
+      .centerOn(view.centerX, view.centerY);
+  }
+
   create(): void {
     this.release?.();
     this.calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.taps = [];
+    this.frame();
+    this.registry.events.on('changedata-view', this.frame, this);
     this.draw();
     if (!this.serious) this.input.on('pointerdown', this.reply, this);
     // O botão "Ajudar" do app faz o toque por quem usa o teclado.
@@ -208,15 +233,27 @@ export abstract class SceneBase extends Phaser.Scene {
   /** Gramado com morros, árvores e flores, como no design. */
   protected ground(color = 0x7ed15a, hills = 0x9fdd7a): void {
     const g = this.add.graphics();
+    hill(g, -520, 650, 900, 280, hills);
     hill(g, 180, 640, 900, 300, hills);
     hill(g, 860, 650, 960, 340, hills);
-    g.fillStyle(color).fillRect(0, 600, 1024, 168);
+    hill(g, 1580, 650, 900, 300, hills);
+    band(g, color, 600);
     art(this, 70, 600, 'arvore', 210, 0.5, 0.93);
     art(this, 965, 610, 'pinheiro', 190, 0.5, 0.94);
+    // Os de fora do quadro só aparecem onde a tela é mais larga ou mais alta.
+    art(this, -260, 610, 'pinheiro', 180, 0.5, 0.94);
+    art(this, 1270, 600, 'arvore', 200, 0.5, 0.93);
     for (const [x, y] of [
       [210, 640],
       [620, 745],
       [850, 625],
+      [-130, 700],
+      [1180, 720],
+      [140, 900],
+      [800, 880],
+      [470, 1040],
+      [950, 1180],
+      [260, 1250],
     ])
       art(this, x, y, 'flor', 54, 0.5, 0.96);
   }

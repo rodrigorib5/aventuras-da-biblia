@@ -5,7 +5,7 @@
  */
 import * as Phaser from 'phaser';
 import type { ArtName } from '../../../art/art';
-import { art, cloud, hill, person, sky, step } from '../art';
+import { BLEED, art, band, cloud, hill, person, sky, step } from '../art';
 import { SceneBase } from '../base';
 
 type Body = Phaser.GameObjects.Container;
@@ -50,12 +50,16 @@ export class SeaScene extends SceneBase {
     sky(this, 0x8fbce8, 0xfbe3c0);
     cloud(this, 170, 90, 0xffffff, 0.7);
     cloud(this, 840, 130, 0xffffff, 0.6);
+    cloud(this, 500, -200, 0xffffff, 0.7);
+    cloud(this, -240, 60, 0xffffff, 0.6);
     const land = this.add.graphics();
     hill(land, 200, 260, 560, 110, 0xd9bd78);
     hill(land, 800, 265, 620, 90, 0xd9bd78);
-    land.fillStyle(0xe8cf8e).fillRect(0, 250, 1024, 75);
+    hill(land, -420, 265, 700, 100, 0xd9bd78);
+    hill(land, 1460, 260, 720, 110, 0xd9bd78);
+    band(land, 0xe8cf8e, 250, 325);
     // O chão do mar, seco.
-    land.fillStyle(0xe6cf9a).fillRect(0, 320, 1024, 300);
+    band(land, 0xe6cf9a, 320, 620);
     land.fillStyle(0xc4a86c);
     for (const [x, y] of [
       [455, 360],
@@ -67,12 +71,16 @@ export class SeaScene extends SceneBase {
       land.fillEllipse(x, y, 26, 10);
     this.halves = [-1, 1].map((side) => this.water(side));
     const shore = this.add.graphics();
-    shore.fillStyle(0xd9bd78).fillRect(0, 610, 1024, 158);
+    band(shore, 0xd9bd78, 610);
     hill(shore, 150, 612, 420, 34, 0xd9bd78);
     hill(shore, 780, 614, 560, 30, 0xd9bd78);
     for (const [x, y] of [
       [850, 740],
       [960, 665],
+      [-200, 690],
+      [1210, 720],
+      [240, 920],
+      [720, 1060],
     ])
       art(this, x, y, 'pedra', 80, 0.5, 0.85);
 
@@ -171,7 +179,7 @@ export class SeaScene extends SceneBase {
     ) => g.fillRect(Math.min(at(from), at(to)), y, Math.abs(to - from), height);
 
     const deep = this.add.graphics();
-    rect(deep.fillStyle(0x2b86d9), 0, 720, 320, 292);
+    rect(deep.fillStyle(0x2b86d9), 0, BLEED, 320, 292);
     const waves = this.add.graphics().lineStyle(7, 0xc9ecff, 0.85);
     for (const [distance, y] of [
       [40, 360],
@@ -181,6 +189,9 @@ export class SeaScene extends SceneBase {
       [60, 550],
       [240, 580],
       [430, 350],
+      [620, 430],
+      [800, 540],
+      [700, 370],
     ])
       waves.lineBetween(at(distance), y, at(distance + 60), y);
 
@@ -224,14 +235,15 @@ export class SeaScene extends SceneBase {
       [1180, 200, 700],
     ]) {
       const gust = this.add
-        .graphics({ x, y })
+        // Entram pela direita e saem pela esquerda, além da tela.
+        .graphics({ x: x + this.view.right - 1024, y })
         .lineStyle(8, 0xffffff, 0.8)
         .lineBetween(0, 0, 120, 0)
         .lineBetween(40, 22, 180, 22)
         .setDepth(1600);
       this.tweens.add({
         targets: gust,
-        x: -260,
+        x: this.view.left - 260,
         delay,
         duration: 1500,
         onComplete: () => gust.destroy(),

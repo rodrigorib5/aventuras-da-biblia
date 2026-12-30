@@ -3,9 +3,8 @@ import type { NarrationLine, Scene, StoryId } from '../../content/episode';
 import { isApproved } from '../../content/noe-review';
 import { STORIES } from '../../content/storyIndex';
 import { Art } from '../../ui/Art';
-import { BackIcon, CheckIcon, NextIcon } from '../../ui/icons';
-import { IconButton, TopBar } from '../../ui/TopBar';
-import { SoundToggle, type SoundProps } from './SoundToggle';
+import { CheckIcon, NextIcon } from '../../ui/icons';
+import { TopBar } from '../../ui/TopBar';
 
 export interface SceneViewProps {
   story: StoryId;
@@ -42,27 +41,6 @@ export function EpisodeBar({
     ? undefined
     : 'Rascunho – aguardando revisão bíblica';
   return <TopBar {...props} note={note} />;
-}
-
-/** A barra de uma cena: volta ao mapa, pausa e repete a narração. */
-export function SceneHeader({
-  story,
-  title,
-  onMap,
-  ...sound
-}: { story: StoryId; title: string; onMap: () => void } & SoundProps) {
-  return (
-    <EpisodeBar
-      story={story}
-      title={title}
-      start={
-        <IconButton label="Mapa" onClick={onMap}>
-          <BackIcon />
-        </IconButton>
-      }
-      end={<SoundToggle pair {...sound} />}
-    />
-  );
 }
 
 export function SilentHint({ show }: { show: boolean }) {

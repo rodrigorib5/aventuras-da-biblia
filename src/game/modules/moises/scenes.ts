@@ -7,7 +7,7 @@ import type { ArtName } from '../../../art/art';
 import type { MoisesSceneId } from '../../../content/moises';
 import type { StoryId } from '../../../content/episode';
 import type { EmitGameEvent } from '../../gameEvents';
-import { art, cloud, hill, person, sky } from '../art';
+import { BLEED, art, band, cloud, hill, person, sky } from '../art';
 import { SceneBase } from '../base';
 import { CouncilScene } from './council';
 import { DepartureScene } from './departure';
@@ -20,17 +20,20 @@ class BabyScene extends SceneBase {
   draw(): void {
     sky(this, 0x9bdcff, 0xfdf1d6);
     cloud(this, 190, 100);
+    cloud(this, 640, -220);
+    cloud(this, -240, 120);
     art(this, 930, 90, 'sol', 130);
     art(this, 690, 350, 'piramide', 260, 0.5, 0.86);
     art(this, 850, 355, 'piramide', 170, 0.5, 0.86);
     // A outra margem, o rio e a margem de cá.
     const land = this.add.graphics();
-    land.fillStyle(0xe8cf8e).fillRect(0, 340, 1024, 90);
+    band(land, 0xe8cf8e, 340, 430);
     hill(land, 150, 370, 520, 80, 0xd9bd78);
+    hill(land, 1330, 370, 560, 70, 0xd9bd78);
     art(this, 90, 390, 'palmeira', 270, 0.5, 0.94);
     art(this, 955, 400, 'palmeira', 220, 0.5, 0.94);
     const river = this.add.graphics();
-    river.fillStyle(0x3d9bd9).fillRect(0, 420, 1024, 250);
+    band(river, 0x3d9bd9, 420, 670);
     river.lineStyle(7, 0xc9ecff, 0.8);
     for (const [x, y] of [
       [120, 470],
@@ -38,10 +41,21 @@ class BabyScene extends SceneBase {
       [850, 540],
       [300, 610],
       [680, 625],
+      [-220, 520],
+      [1170, 600],
     ])
       river.lineBetween(x, y, x + 70, y);
     const bank = this.add.graphics();
-    bank.fillStyle(0x7ed15a).fillRect(0, 655, 1024, 113);
+    band(bank, 0x7ed15a, 655);
+    for (const [x, y] of [
+      [-190, 720],
+      [1200, 710],
+      [200, 900],
+      [760, 960],
+      [420, 1120],
+      [900, 1220],
+    ])
+      art(this, x, y, 'flor', 54, 0.5, 0.96);
     for (const [x, y, size] of [
       [330, 530, 190],
       [700, 525, 170],
@@ -113,14 +127,23 @@ class BushScene extends SceneBase {
   draw(): void {
     sky(this, 0x9bdcff, 0xfff0d6);
     cloud(this, 200, 110);
+    cloud(this, 560, -240);
+    cloud(this, -220, 200);
     art(this, 780, 640, 'monte', 680, 0.5, 0.9);
     const ground = this.add.graphics();
+    hill(ground, -500, 650, 800, 160, 0xd9bd78);
     hill(ground, 160, 650, 700, 190, 0xd9bd78);
-    ground.fillStyle(0xe8cf8e).fillRect(0, 610, 1024, 158);
+    hill(ground, 1440, 650, 800, 180, 0xd9bd78);
+    band(ground, 0xe8cf8e, 610);
     for (const [x, y] of [
       [70, 750],
       [960, 740],
       [660, 650],
+      [-180, 690],
+      [1230, 660],
+      [260, 920],
+      [800, 1040],
+      [430, 1200],
     ])
       art(this, x, y, 'pedra', 80, 0.5, 0.85);
 
@@ -195,14 +218,18 @@ class DarknessScene extends SceneBase {
     const g = this.add.graphics();
     g.fillStyle(0x3f3a55)
       .fillTriangle(330, 420, 470, 230, 610, 420)
-      .fillTriangle(540, 420, 630, 300, 720, 420);
-    g.fillStyle(0x4d465f).fillRect(0, 410, 1024, 358);
-    g.fillStyle(0x2f5f8f).fillRect(0, 600, 1024, 100);
+      .fillTriangle(540, 420, 630, 300, 720, 420)
+      .fillTriangle(-520, 420, -330, 260, -140, 420)
+      .fillTriangle(1150, 420, 1300, 290, 1450, 420);
+    band(g, 0x4d465f, 410);
+    band(g, 0x2f5f8f, 600, 700);
     g.lineStyle(6, 0x6f9fc8, 0.7);
     for (const [x, y] of [
       [130, 630],
       [420, 665],
       [760, 625],
+      [-260, 650],
+      [1180, 660],
     ])
       g.lineBetween(x, y, x + 70, y);
 
@@ -244,8 +271,13 @@ class PassoverScene extends SceneBase {
 
   draw(): void {
     const g = this.add.graphics();
-    g.fillStyle(0xc99a6b).fillRect(0, 0, 1024, 768);
-    g.fillStyle(0x8a6a48).fillRect(0, 610, 1024, 158);
+    band(g, 0xc99a6b, -BLEED);
+    band(g, 0x8a6a48, 610);
+    // As tábuas do chão, onde a tela é mais alta que o desenho.
+    g.lineStyle(6, 0x7a5c3e);
+    for (let y = 800; y < 1600; y += 110) {
+      g.lineBetween(-BLEED, y, 1024 + BLEED, y);
+    }
     // A janela mostra só a noite.
     g.fillStyle(0x7d4520).fillRoundedRect(108, 110, 190, 170, 16);
     g.fillStyle(0x232a52).fillRect(124, 126, 158, 138);

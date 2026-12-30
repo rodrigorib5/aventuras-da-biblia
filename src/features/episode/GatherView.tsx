@@ -5,15 +5,9 @@ import type { GameCommand } from '../../game/gameEvents';
 import { Art } from '../../ui/Art';
 import { playAnimalSound } from './animalSounds';
 import { SceneStage } from './SceneStage';
-import {
-  Lines,
-  Nav,
-  SceneHeader,
-  SilentHint,
-  type SceneViewProps,
-} from './parts';
+import { SceneFrame } from './SceneFrame';
+import { Nav, type SceneViewProps } from './parts';
 import { handDue } from './handDue';
-import { useFitText } from './useFitText';
 import { useNarration } from './useNarration';
 
 /** O mapa: buscar pessoas e, com todas reunidas, chamar o que vem depois. */
@@ -42,9 +36,8 @@ export function GatherView({
   const onFail = useCallback(() => setFailed(true), []);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const narration = useNarration();
-  const { play, stop, unavailable } = narration;
+  const { play, stop } = narration;
   const gathered = joined.length === gather.people.length;
-  const panelRef = useFitText<HTMLElement>(`${lines.map((l) => l.id)}${ready}`);
 
   /** `last`: depois desta fala, o botão de concluir é o que resta. */
   const say = useCallback(
@@ -127,15 +120,16 @@ export function GatherView({
     !!gather.follow && !failed && called.length === gather.calls.length;
 
   return (
-    <>
-      <SceneHeader
-        story={story}
-        title={scene.title}
-        onMap={onMap}
-        {...narration}
-        onRepeat={() => say(lines, closed)}
-      />
-      <div className="noe-body">
+    <SceneFrame
+      story={story}
+      title={scene.title}
+      onMap={onMap}
+      narration={narration}
+      onRepeat={() => say(lines, closed)}
+      failed={failed}
+      reference={`${scene.reference} · cena ${position}`}
+      lines={lines}
+      stage={
         <SceneStage
           story={story}
           scene={scene}
@@ -145,73 +139,57 @@ export function GatherView({
           onFail={onFail}
           sendRef={sendRef}
         />
-        <section className="noe-panel" ref={panelRef}>
-          <p className="noe-reference">
-            {scene.reference} · cena {position}
-          </p>
-          <Lines lines={lines} />
-          <SilentHint show={unavailable} />
-        </section>
-        <div className="noe-footer">
-          {following && !closed && (
-            <div className="noe-actions">
-              <button
-                type="button"
-                className="button-primary"
-                // O botão do último chamado saiu: o foco vem para cá.
-                autoFocus
-                onClick={() => sendRef.current?.({ type: 'TAP_NEXT' })}
-              >
-                Ajudar
-              </button>
-            </div>
-          )}
-          {gathered && !closed && !following && (
-            <div
-              className="noe-calls"
-              role="group"
-              aria-label={gather.callsLabel}
-            >
-              {gather.calls.map((item, i) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  // aria-disabled: o foco do teclado não se perde.
-                  aria-disabled={called.includes(item.id)}
-                  // Destaque no primeiro, até a primeira chamada (FR-033).
-                  data-hint={i === 0 && called.length === 0 ? true : undefined}
-                  onClick={() => call(item)}
-                >
-                  <Art name={item.art} />
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          )}
-          {(ready || failed) && !gathered && (
-            <div className="noe-actions">
-              <p>
-                {gather.counter}: {joined.length + gather.start} de{' '}
-                {gather.people.length + gather.start}
-              </p>
-              <button
-                type="button"
-                className="button-primary"
-                onClick={fetchNext}
-              >
-                {gather.button}
-              </button>
-            </div>
-          )}
-          {closed && (
-            <Nav
-              complete
-              hand={!calling && handDue(narration.current)}
-              onFinish={onFinish}
-            />
-          )}
+      }
+    >
+      {following && !closed && (
+        <div className="noe-actions">
+          <button
+            type="button"
+            className="button-primary"
+            // O botão do último chamado saiu: o foco vem para cá.
+            autoFocus
+            onClick={() => sendRef.current?.({ type: 'TAP_NEXT' })}
+          >
+            Ajudar
+          </button>
         </div>
-      </div>
-    </>
+      )}
+      {gathered && !closed && !following && (
+        <div className="noe-calls" role="group" aria-label={gather.callsLabel}>
+          {gather.calls.map((item, i) => (
+            <button
+              key={item.id}
+              type="button"
+              // aria-disabled: o foco do teclado não se perde.
+              aria-disabled={called.includes(item.id)}
+              // Destaque no primeiro, até a primeira chamada (FR-033).
+              data-hint={i === 0 && called.length === 0 ? true : undefined}
+              onClick={() => call(item)}
+            >
+              <Art name={item.art} />
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {(ready || failed) && !gathered && (
+        <div className="noe-actions">
+          <p>
+            {gather.counter}: {joined.length + gather.start} de{' '}
+            {gather.people.length + gather.start}
+          </p>
+          <button type="button" className="button-primary" onClick={fetchNext}>
+            {gather.button}
+          </button>
+        </div>
+      )}
+      {closed && (
+        <Nav
+          complete
+          hand={!calling && handDue(narration.current)}
+          onFinish={onFinish}
+        />
+      )}
+    </SceneFrame>
   );
 }

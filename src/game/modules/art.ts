@@ -82,11 +82,30 @@ export function art(
     .setDisplaySize(size, size);
 }
 
+/**
+ * Quanto o céu e o chão passam do quadro de 1024 x 768, para cada lado: a tela
+ * pode mostrar além dele (ver view.ts).
+ */
+export const BLEED = 3000;
+
+/** Uma faixa de cor de fora a fora, de `y` até `bottom`. */
+export function band(
+  g: G,
+  color: number,
+  y: number,
+  bottom = 768 + BLEED,
+  alpha = 1,
+) {
+  g.fillStyle(color, alpha);
+  g.fillRect(-BLEED, y, 1024 + 2 * BLEED, bottom - y);
+}
+
 export function sky(scene: Scene, top: number, bottom: number): void {
-  scene.add
-    .graphics()
-    .fillGradientStyle(top, top, bottom, bottom)
-    .fillRect(0, 0, 1024, 768);
+  const g = scene.add.graphics();
+  band(g, top, -BLEED, 0);
+  g.fillGradientStyle(top, top, bottom, bottom);
+  g.fillRect(-BLEED, 0, 1024 + 2 * BLEED, 768);
+  band(g, bottom, 768);
 }
 
 export function cloud(

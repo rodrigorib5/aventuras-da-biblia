@@ -3,7 +3,7 @@
  * forçado, e Deus não é desenhado.
  */
 import * as Phaser from 'phaser';
-import { art, cloud, hill, person, sky, step } from '../art';
+import { BLEED, art, band, cloud, hill, person, sky, step } from '../art';
 import { GatherScene, type Person } from '../gather';
 
 // A porta do palácio.
@@ -41,11 +41,15 @@ export class CouncilScene extends GatherScene {
   protected scenery(): void {
     sky(this, 0x9bdcff, 0xfdf1d6);
     cloud(this, 180, 90, 0xffffff, 0.8);
+    cloud(this, 620, -200, 0xffffff, 0.8);
+    cloud(this, 1270, 100, 0xffffff, 0.7);
     art(this, 190, 330, 'piramide', 230, 0.5, 0.86);
     art(this, 360, 325, 'piramide', 150, 0.5, 0.86);
     const g = this.add.graphics();
+    hill(g, -420, 340, 620, 90, 0xd9bd78);
     hill(g, 200, 340, 640, 110, 0xd9bd78);
-    g.fillStyle(0xe8cf8e).fillRect(0, 330, 1024, 438);
+    hill(g, 1340, 340, 680, 100, 0xd9bd78);
+    band(g, 0xe8cf8e, 330);
     // Caminho até a porta.
     for (const [width, color] of [
       [104, 0xc99f4e],
@@ -53,7 +57,7 @@ export class CouncilScene extends GatherScene {
     ])
       g.lineStyle(width, color)
         .beginPath()
-        .moveTo(-60, 640)
+        .moveTo(-BLEED, 640)
         .lineTo(520, 600)
         .lineTo(DOOR.x, DOOR.y)
         .strokePath();
@@ -64,6 +68,10 @@ export class CouncilScene extends GatherScene {
       [70, 750],
       [960, 750],
       [460, 450],
+      [-180, 620],
+      [1210, 560],
+      [240, 920],
+      [820, 1080],
     ])
       art(this, x, y, 'pedra', 64, 0.5, 0.85);
   }

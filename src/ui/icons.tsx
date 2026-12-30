@@ -52,6 +52,13 @@ export const AdultIcon = () => (
   </Icon>
 );
 
+/** Um texto para ler. */
+export const TextIcon = () => (
+  <Icon>
+    <path d="M5 6h14M5 10h14M5 14h14M5 18h9" />
+  </Icon>
+);
+
 export const PlayIcon = () => (
   <Icon>
     <path d="M8 5l12 7-12 7z" fill="currentColor" />

@@ -6,7 +6,7 @@
 import * as Phaser from 'phaser';
 import type { ArtName, MemberName } from '../../art/art';
 import type { GameCommand } from '../gameEvents';
-import { person, step } from './art';
+import { BLEED, person, step } from './art';
 import { SceneBase } from './base';
 
 export type Body = Phaser.GameObjects.Container;
@@ -60,8 +60,10 @@ export abstract class GatherScene extends SceneBase {
     const { walker } = this;
     this.leader = this.figure(walker);
 
+    // Do horizonte até o fim da tela, e de um lado ao outro.
     this.floor = this.add
-      .zone(512, 470, 1024, 596)
+      .zone(512, 172, 1024 + 2 * BLEED, 596 + BLEED)
+      .setOrigin(0.5, 0)
       .setInteractive()
       .on('pointerdown', (pointer: Phaser.Input.Pointer) => {
         if (this.spots) return;

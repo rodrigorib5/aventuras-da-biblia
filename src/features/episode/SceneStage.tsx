@@ -39,7 +39,9 @@ export function SceneStage({
   onFail,
   sendRef,
 }: SceneStageProps) {
-  const areaRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  /** A parte da tela sem botão por cima, onde o desenho se enquadra. */
+  const safeRef = useRef<HTMLDivElement>(null);
   const tapRef = useRef(onTap);
   const endRef = useRef(onSceneEnd);
   const readyRef = useRef(onReady);
@@ -84,7 +86,12 @@ export function SceneStage({
         MODULES[story](scene.id),
       ]);
       if (cancelled) return;
-      handle = startGame(areaRef.current!, module, handleEvent);
+      handle = startGame(
+        canvasRef.current!,
+        module,
+        handleEvent,
+        safeRef.current!,
+      );
       // A cena pode ficar pronta, ou falhar, antes de startGame devolver o handle.
       if (sendRef && !failed) sendRef.current = handle.send;
     }
@@ -101,15 +108,17 @@ export function SceneStage({
     };
   }, [story, scene.id, sendRef]);
 
+  // O quadro não tem caixa: o canvas cobre a cena e a área livre é uma linha
+  // dela (noe.css).
   return (
     <div className="noe-stage" data-state={loadState}>
-      <div className="noe-frame">
-        <div
-          className="noe-canvas"
-          ref={areaRef}
-          role="img"
-          aria-label={scene.picture}
-        />
+      <div
+        className="noe-canvas"
+        ref={canvasRef}
+        role="img"
+        aria-label={scene.picture}
+      />
+      <div className="noe-safe" ref={safeRef}>
         {loadState === 'loading' && (
           <p className="noe-load loading">Carregando…</p>
         )}

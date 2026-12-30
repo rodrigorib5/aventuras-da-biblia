@@ -25,42 +25,26 @@
   text-align: center;
 }
 
+/* A tela de uma cena. O desenho cobre tudo; a barra, os botões e o texto
+   flutuam em linhas próprias, e o desenho se enquadra na linha que sobra
+   (.noe-safe), onde nada fica por cima das pessoas nem dos alvos. */
 .noe-body {
+  /* A menor altura do desenho antes de o cartão do texto ceder. */
+  --safe-min: min(75vw, calc(100dvh - 24rem));
+  position: relative;
   flex: 1;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-1) var(--pad-right) var(--pad-bottom) var(--pad-left);
-}
-
-/* O desenho cede altura para o texto caber sem rolagem. */
-.noe-stage {
-  flex: 0 100 calc((100vw - 2 * var(--gutter)) * 0.75);
-  min-height: 7.5rem;
-  display: grid;
-  place-items: center;
-  container-type: size;
-}
-
-.noe-frame {
-  position: relative;
-  width: min(100cqw, calc(100cqh * 4 / 3));
-  aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--info);
-  box-shadow: var(--float);
+  display: grid;
+  grid-template-areas: 'bar' 'safe' 'text' 'foot';
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows:
+    auto minmax(var(--safe-min), 1fr)
+    minmax(0, auto) auto;
 }
 
-/* A borda vai por cima do canvas, sem mudar o tamanho dele. */
-.noe-frame::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 5px solid var(--white);
-  border-radius: inherit;
-  pointer-events: none;
+.noe-stage {
+  display: contents;
 }
 
 .noe-canvas {
@@ -68,18 +52,43 @@
   inset: 0;
 }
 
+/* Por cima do canvas. Onde não há botão, o toque chega ao desenho. */
+.noe-body > :is(.topbar, .noe-panel, .noe-footer),
+.noe-safe {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.noe-body > .topbar {
+  grid-area: bar;
+  pointer-events: none;
+}
+
+.noe-body > .topbar button {
+  pointer-events: auto;
+}
+
+.noe-safe {
+  grid-area: safe;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  pointer-events: none;
+}
+
 .noe-load {
-  position: absolute;
-  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: var(--space-3);
   margin: 0;
   padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--cream);
   text-align: center;
   font-weight: 700;
+  pointer-events: auto;
 }
 
 .noe-load p {
@@ -88,13 +97,20 @@
 
 /* Cartão da narração. Rola só se a tela for pequena demais até para ele. */
 .noe-panel {
-  flex: 0 1 auto;
-  min-height: 0;
+  grid-area: text;
+  justify-self: center;
+  align-self: end;
+  box-sizing: border-box;
+  width: calc(100% - var(--pad-left) - var(--pad-right));
+  max-width: 40rem;
+  max-height: 100%;
   overflow-y: auto;
   padding: var(--space-3) var(--space-4);
   border: 5px solid var(--white);
   border-radius: var(--radius-lg);
-  background: var(--cream);
+  /* --cream com 1% de transparência: opaco, há desenhista (Chromium sem tela)
+     que fura o canvas no lugar espelhado do cartão. */
+  background: rgb(255 250 240 / 99%);
   box-shadow: var(--float);
 }
 
@@ -129,12 +145,26 @@
   background: var(--white);
 }
 
+/* Altura fixa: o desenho não muda de lugar quando os botões trocam. */
 .noe-footer {
+  grid-area: foot;
+  justify-self: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 44rem;
+  min-height: calc(8rem + var(--pad-bottom));
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-end;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  margin-top: auto;
+  padding: var(--space-2) var(--pad-right) var(--pad-bottom) var(--pad-left);
+  pointer-events: none;
+}
+
+.noe-footer button,
+.noe-footer p {
+  pointer-events: auto;
 }
 
 .noe-actions {
@@ -231,37 +261,105 @@
   content: '✓';
 }
 
-/* Tela deitada: desenho à esquerda, texto e botões à direita. */
+/* Sem o desenho, o texto é a cena: fica com o espaço que o aviso não usa. */
+.noe-body[data-failed] {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+.noe-body[data-failed] .noe-panel {
+  align-self: start;
+  margin-top: var(--space-3);
+}
+
+/* Tela deitada: os botões da cena vão para o lado, e o desenho usa a altura. O
+   texto, quando aberto, vai para o outro lado. */
 @media (orientation: landscape) {
   .noe-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    column-gap: var(--space-4);
+    --column: calc(6.5rem + max(var(--pad-left), var(--pad-right)));
+    grid-template-areas: 'bar bar bar' 'text safe foot';
+    grid-template-columns: var(--column) minmax(0, 1fr) var(--column);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
-  .noe-stage {
-    grid-row: 1 / 3;
-    min-height: 0;
+  .noe-body[data-reading] {
+    grid-template-columns: minmax(var(--column), 38%) minmax(0, 1fr) var(
+        --column
+      );
+  }
+
+  .noe-body > .topbar {
+    padding-bottom: 2px;
   }
 
   .noe-panel {
     align-self: start;
-    max-height: 100%;
-    box-sizing: border-box;
+    justify-self: end;
+    width: calc(100% - var(--pad-left));
+    max-height: calc(100% - var(--pad-bottom));
   }
-}
 
-@media (orientation: landscape) and (min-width: 1000px) {
-  .noe-body {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  .noe-footer {
+    min-height: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    align-items: stretch;
+    padding: 0 var(--pad-right) var(--pad-bottom) 0;
+    padding-left: calc(var(--column) - 6.5rem - var(--pad-right));
+  }
+
+  .noe-actions {
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .noe-actions p {
+    text-align: center;
+    white-space: normal;
+  }
+
+  .noe-actions button {
+    flex: 0 0 auto;
+  }
+
+  .noe-nav {
+    flex: 0 0 auto;
+  }
+
+  /* A mão vem por baixo do nome, em um espaço que o botão já reserva. */
+  .noe-footer .noe-nav button {
+    flex-direction: column;
+    padding: var(--space-2) var(--space-1) 2.25rem;
+    white-space: normal;
+  }
+
+  .noe-nav .tap-hand {
+    top: calc(100% - 0.25rem);
+    left: 50%;
+  }
+
+  .noe-calls {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: auto;
+  }
+
+  .noe-calls button {
+    min-height: 56px;
+  }
+
+  .noe-calls button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 
 /* Celular deitado: menos altura. */
 @media (orientation: landscape) and (max-height: 500px) {
   .noe-body {
-    gap: var(--space-2) var(--space-3);
+    --pad-left: max(var(--space-2), env(safe-area-inset-left));
+    --pad-right: max(var(--space-2), env(safe-area-inset-right));
+    --pad-bottom: max(var(--space-2), env(safe-area-inset-bottom));
   }
 
   .noe-panel {
@@ -282,7 +380,6 @@
   }
 
   .noe-calls button {
-    min-height: 56px;
     padding: 0;
     font-size: 0.625rem;
   }
@@ -290,51 +387,6 @@
   .noe-calls .art {
     width: 28px;
     height: 28px;
-  }
-}
-
-/* Só quando nem a menor letra basta (useFitText): o resto da tela cede. */
-.noe-body[data-tight] {
-  gap: var(--space-2) var(--space-3);
-}
-
-.noe-body[data-tight] .noe-stage {
-  min-height: 6rem;
-}
-
-.noe-body[data-tight] .noe-panel {
-  padding: var(--space-2) var(--space-3);
-}
-
-.noe-body[data-tight] .noe-reference {
-  margin: 0;
-  line-height: 1.15;
-}
-
-.noe-body[data-tight] .noe-text {
-  line-height: 1.2;
-}
-
-.noe-body[data-tight] .noe-text p {
-  margin-block: var(--space-1) 0;
-}
-
-.noe-body[data-tight] .noe-footer button {
-  min-height: 48px;
-}
-
-@media (orientation: landscape) {
-  .noe-body[data-tight] {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  }
-
-  /* "Ajudar" e "Concluir fase" lado a lado: duas linhas tiram altura do texto. */
-  .noe-body[data-tight] .noe-footer {
-    flex-wrap: nowrap;
-  }
-
-  .noe-body[data-tight] .noe-footer button {
-    padding-inline: var(--space-2);
   }
 }
 

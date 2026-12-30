@@ -5,7 +5,7 @@
  */
 import * as Phaser from 'phaser';
 import type { ArtName } from '../../../art/art';
-import { art, cloud, hill, sky } from '../art';
+import { BLEED, art, band, cloud, hill, sky } from '../art';
 import { GatherScene, type Body, type Person } from '../gather';
 
 /** Quanto todos avançam a cada toque. */
@@ -64,12 +64,14 @@ export class DepartureScene extends GatherScene {
   protected scenery(): void {
     sky(this, 0x9bdcff, 0xfdf1d6);
     cloud(this, 200, 100, 0xffffff, 0.8);
+    cloud(this, 690, -210, 0xffffff, 0.7);
     this.sun = art(this, 930, 90, 'sol', 120);
 
     // O céu da noite, por baixo do chão.
     const dark = this.add.graphics();
+    band(dark, 0x141a3c, -BLEED, 0);
     dark.fillGradientStyle(0x141a3c, 0x141a3c, 0x3a3f72, 0x3a3f72);
-    dark.fillRect(0, 0, 1024, 380);
+    dark.fillRect(-BLEED, 0, 1024 + 2 * BLEED, 380);
     const stars = [
       [260, 80],
       [420, 150],
@@ -77,12 +79,20 @@ export class DepartureScene extends GatherScene {
       [670, 170],
       [860, 200],
       [100, 170],
+      [180, -180],
+      [520, -330],
+      [840, -140],
+      [380, -520],
+      [-240, 110],
+      [1250, 130],
     ].map(([x, y]) => art(this, x, y, 'estrela', 34));
     const moon = art(this, 930, 90, 'lua', 110);
 
     const ground = this.add.graphics();
+    hill(ground, -440, 370, 760, 100, 0xd9bd78);
     hill(ground, 620, 370, 900, 120, 0xd9bd78);
-    ground.fillStyle(0xe8cf8e).fillRect(0, 360, 1024, 408);
+    hill(ground, 1440, 370, 760, 110, 0xd9bd78);
+    band(ground, 0xe8cf8e, 360);
     // O caminho sai da cidade e segue para o deserto.
     for (const [width, color] of [
       [150, 0xc99f4e],
@@ -94,7 +104,7 @@ export class DepartureScene extends GatherScene {
         .moveTo(150, 370)
         .lineTo(260, 560)
         .lineTo(640, 645)
-        .lineTo(1100, 640)
+        .lineTo(BLEED, 640)
         .strokePath();
     for (const [x, size] of [
       [60, 150],
@@ -107,11 +117,15 @@ export class DepartureScene extends GatherScene {
     for (const [x, y] of [
       [330, 750],
       [960, 745],
+      [-210, 610],
+      [1220, 520],
+      [180, 930],
+      [760, 1100],
     ])
       art(this, x, y, 'pedra', 70, 0.5, 0.85);
 
     const shade = this.add.graphics();
-    shade.fillStyle(0x1d2050, 0.32).fillRect(0, 360, 1024, 408);
+    band(shade, 0x1d2050, 360, 768 + BLEED, 0.32);
 
     this.night = [dark, ...stars, moon, shade];
     for (const item of this.night) {
@@ -126,7 +140,7 @@ export class DepartureScene extends GatherScene {
         art(this, 0, 0, key, size, 0.5, 0.94).setFlipX(true),
       ]);
       const animal: Body = this.add
-        .container(-80 - i * 90, y, [figure])
+        .container(this.view.left - 80 - i * 90, y, [figure])
         .setName(key)
         .setData({ figure, legs: [] })
         .setDepth(y);

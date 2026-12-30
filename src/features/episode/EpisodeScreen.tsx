@@ -9,8 +9,8 @@ import { episodes } from '../../content/episodes';
 import { MemoryView } from './MemoryView';
 import { PuzzleView } from './PuzzleView';
 import { QuizView } from './QuizView';
-import { useFitText } from './useFitText';
 import { SceneStage } from './SceneStage';
+import { SceneFrame } from './SceneFrame';
 import { useNarration } from './useNarration';
 import { narratingId } from './narrationPlayer';
 import { useMusic } from './useMusic';
@@ -28,14 +28,7 @@ import {
 import { newGifts } from '../../services/rewards';
 import { useProfileStore } from '../../stores/profileStore';
 import { initSound } from '../../stores/soundStore';
-import {
-  EpisodeBar,
-  Lines,
-  Nav,
-  SceneHeader,
-  SilentHint,
-  type SceneViewProps,
-} from './parts';
+import { EpisodeBar, Nav, type SceneViewProps } from './parts';
 import { handDue } from './handDue';
 import { IconButton } from '../../ui/TopBar';
 import { BackIcon } from '../../ui/icons';
@@ -228,7 +221,7 @@ function SceneView({
   const [found, setFound] = useState<string[]>([]);
   const foundRef = useRef<string[]>([]);
   const narration = useNarration();
-  const { play, unavailable } = narration;
+  const { play } = narration;
   const { activity } = scene;
   // O que se toca na cena: os alvos escritos ou, sem eles, os toques sem fala.
   const ids = useMemo(
@@ -254,7 +247,6 @@ function SceneView({
     () => (latest ? tapLines(scene, latest, complete) : introLines(scene)),
     [scene, latest, complete, introLines, tapLines],
   );
-  const panelRef = useFitText<HTMLElement>(`${lines.map((l) => l.id)}${ready}`);
   // Com o botão liberado, a fala termina dizendo onde tocar.
   const aloud = useCallback(
     (next: typeof lines, free: boolean) =>
@@ -301,15 +293,21 @@ function SceneView({
   }
 
   return (
-    <>
-      <SceneHeader
-        story={story}
-        title={scene.title}
-        onMap={onMap}
-        {...narration}
-        onRepeat={() => (silent ? tell(lines) : void aloud(lines, complete))}
-      />
-      <div className="noe-body">
+    <SceneFrame
+      story={story}
+      title={scene.title}
+      onMap={onMap}
+      narration={narration}
+      onRepeat={() => (silent ? tell(lines) : void aloud(lines, complete))}
+      failed={failed}
+      reference={`${scene.reference} · cena ${position}`}
+      lines={lines}
+      hint={
+        activity && found.length > 0 && !complete
+          ? activity.instruction
+          : undefined
+      }
+      stage={
         <SceneStage
           story={story}
           scene={scene}
@@ -318,34 +316,23 @@ function SceneView({
           onFail={onFail}
           sendRef={sendRef}
         />
-        <section className="noe-panel" ref={panelRef}>
-          <p className="noe-reference">
-            {scene.reference} · cena {position}
+      }
+    >
+      {(ready || failed) && !complete && (
+        <div className="noe-actions">
+          <p>
+            {found.length} de {ids.length}
           </p>
-          <Lines lines={lines} />
-          {activity && found.length > 0 && !complete && (
-            <p className="noe-hint">{activity.instruction}</p>
-          )}
-          <SilentHint show={unavailable} />
-        </section>
-        <div className="noe-footer">
-          {(ready || failed) && !complete && (
-            <div className="noe-actions">
-              <p>
-                {found.length} de {ids.length}
-              </p>
-              <button type="button" className="button-primary" onClick={help}>
-                Ajudar
-              </button>
-            </div>
-          )}
-          <Nav
-            complete={complete}
-            hand={handDue(narration.current)}
-            onFinish={onFinish}
-          />
+          <button type="button" className="button-primary" onClick={help}>
+            Ajudar
+          </button>
         </div>
-      </div>
-    </>
+      )}
+      <Nav
+        complete={complete}
+        hand={handDue(narration.current)}
+        onFinish={onFinish}
+      />
+    </SceneFrame>
   );
 }

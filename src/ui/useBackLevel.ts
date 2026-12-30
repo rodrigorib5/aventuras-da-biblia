@@ -1,12 +1,13 @@
 /**
  * O voltar do aparelho faz o mesmo que o botão de voltar da tela. Há no máximo
- * dois níveis abertos sobre o início, e o histórico tem uma entrada para cada
+ * três níveis abertos sobre o início (o terceiro é o texto de uma cena), e o
+ * histórico tem uma entrada para cada
  * um. O histórico não guarda tela: só a profundidade, em `history.state`, que
  * sobrevive a um recarregamento.
  */
 import { useEffect, useRef } from 'react';
 
-type Level = 1 | 2;
+type Level = 1 | 2 | 3;
 
 interface Open {
   level: Level;

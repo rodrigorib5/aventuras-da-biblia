@@ -1,4 +1,14 @@
-import { INK, animal, ark, art, cloud, step, type Animal } from '../art';
+import {
+  BLEED,
+  INK,
+  animal,
+  ark,
+  art,
+  band,
+  cloud,
+  step,
+  type Animal,
+} from '../art';
 import type { MemberName } from '../../../art/art';
 import { GatherScene, type Person } from '../gather';
 
@@ -60,7 +70,7 @@ export class MapScene extends GatherScene {
     for (const i of [0, 1]) {
       const beast = animal(
         this,
-        -90 - i * 120,
+        this.view.left - 90 - i * 120,
         flying ? 190 + i * 50 : 610 + i * 20,
         kind,
         0.9,
@@ -148,14 +158,19 @@ export class MapScene extends GatherScene {
   }
 
   protected scenery(): void {
-    this.add.graphics().fillStyle(0x9bdcff).fillRect(0, 0, 1024, 260);
+    band(this.add.graphics(), 0x9bdcff, -BLEED, 260);
     cloud(this, 150, 90, 0xffffff, 0.8);
     cloud(this, 470, 70, 0xffffff, 0.7);
+    cloud(this, 760, -200, 0xffffff, 0.8);
+    cloud(this, 180, -380, 0xffffff, 0.7);
+    cloud(this, 1270, 60, 0xffffff, 0.8);
     const g = this.add.graphics();
     g.fillStyle(0x9fdd7a)
+      .fillEllipse(-380, 265, 700, 150)
       .fillEllipse(220, 260, 700, 170)
-      .fillEllipse(820, 270, 700, 150);
-    g.fillStyle(0x7ed15a).fillRect(0, 255, 1024, 513);
+      .fillEllipse(820, 270, 700, 150)
+      .fillEllipse(1420, 260, 700, 170);
+    band(g, 0x7ed15a, 255);
     // Caminho até a rampa, como o do mapa de fases.
     for (const [width, color] of [
       [104, 0xc99f4e],
@@ -163,7 +178,7 @@ export class MapScene extends GatherScene {
     ])
       g.lineStyle(width, color)
         .beginPath()
-        .moveTo(-60, 620)
+        .moveTo(-BLEED, 620)
         .lineTo(430, 610)
         .lineTo(RAMP.x, RAMP.y)
         .strokePath();
@@ -175,6 +190,8 @@ export class MapScene extends GatherScene {
       [250, 320, 'pinheiro'],
       [455, 335, 'arvore'],
       [980, 455, 'pinheiro'],
+      [-230, 420, 'pinheiro'],
+      [1260, 380, 'arvore'],
     ] as const)
       art(this, x, y, key, 150, 0.5, 0.93);
     g.fillStyle(0xd9a860).fillTriangle(190, 420, 260, 320, 330, 420);
@@ -185,6 +202,12 @@ export class MapScene extends GatherScene {
       [990, 660, 'flor'],
       [60, 750, 'arbusto'],
       [330, 560, 'pedra'],
+      [-190, 700, 'arbusto'],
+      [1200, 640, 'flor'],
+      [180, 880, 'flor'],
+      [760, 940, 'arbusto'],
+      [430, 1080, 'pedra'],
+      [900, 1200, 'flor'],
     ] as const)
       art(this, x, y, key, 56, 0.5, 0.9);
     // Porta aberta, por cima do casco.
