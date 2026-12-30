@@ -400,6 +400,10 @@ npm ci
 | `npm run review-doc`    | Gera os documentos do revisor, um por história           |
 | `npm run narration`     | Gera os áudios que faltam das duas histórias             |
 
+As falas de Noé foram gravadas no ElevenLabs e cortadas uma a uma. O
+`narration` só refaz um arquivo quando o texto dele muda ou o arquivo falta, e
+aí a fala sai na voz do Piper: regrave-a no ElevenLabs.
+
 O `narration` usa o [Piper](https://github.com/OHF-Voice/piper1-gpl) com a voz
 `pt_BR-cadu-medium` e exige duas variáveis: `PIPER_VENV`, um ambiente Python com
 `piper-tts` e `lameenc`, e `PIPER_MODEL`, o arquivo `.onnx` da voz (com o
