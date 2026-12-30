@@ -10,8 +10,19 @@ import {
   tapScene,
   told,
 } from './engine';
+import { openParents } from './adult';
+import { expectLayout, expectNoScroll } from './layout';
+import {
+  createProfile,
+  readRecord,
+  storedKeys,
+  waitForStored,
+} from './profiles';
 
-const { story } = episodes.davi;
+// Sem o Service Worker, os testes veem e cortam os pedidos de áudio.
+test.use({ serviceWorkers: 'block' });
+
+const { story, questionsOf } = episodes.davi;
 const [pastor] = story.scenes;
 
 const DRAFT = 'Rascunho – aguardando revisão bíblica';
@@ -135,3 +146,99 @@ test('nenhuma outra tela mostra Davi', async ({ page }) => {
     picker.getByRole('listitem').filter({ hasText: 'Davi' }),
   ).toHaveText('Davi Em breve');
 });
+
+test('o voltar do aparelho desfaz um passo por vez também aqui', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await openStory(page, 'davi');
+  await node(page, 1).click();
+  await told(page, pastor.narratorText);
+  await page.goBack();
+  await expect(node(page, 1)).toBeVisible();
+  await page.goBack();
+  await expect(storyButton(page, 'noe')).toBeVisible();
+});
+
+test('a voz vem da pasta de Davi, e sem os mp3 a fase ainda se conclui', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const asked: string[] = [];
+  await page.route('**/audio/**', (route) => {
+    asked.push(route.request().url().split('/audio/')[1]);
+    return route.abort();
+  });
+  await page.goto('./#davi');
+  await node(page, 1).click();
+  await clickUntilGone(page, 'Ajudar');
+  // Sem som, o texto aparece sozinho.
+  await told(page, pastor.activity!.done);
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+  await answerQuiz(page, 0, 'davi');
+  await button(page, 'Continuar').click();
+  await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
+  expect(asked).toContain('davi/nome-davi.mp3');
+  expect(asked).toContain('davi/pastor-narracao.mp3');
+  expect(asked.filter((file) => file.startsWith('noe/fase'))).toEqual([]);
+});
+
+test('remover o perfil apaga também o progresso de Davi', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('./');
+  await createProfile(page, 'Ana', 'Leão');
+  await waitForStored(page, 'Ana');
+  const active = await readRecord(page, 'settings', 'activeProfileId');
+  const ana = String(active!.value);
+  const keys = async () =>
+    (await storedKeys(page, 'settings')).filter((key) => key.includes(ana));
+
+  await openStory(page, 'davi');
+  await node(page, 1).click();
+  await clickUntilGone(page, 'Ajudar');
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+  await expect.poll(keys).toEqual([`daviProgress:${ana}`]);
+
+  await button(page, 'Mapa').click();
+  await button(page, 'Continuar').click();
+  await button(page, 'Início').click();
+  await openParents(page);
+  await button(page, 'Remover Ana').click();
+  await button(page, 'Sim, remover').click();
+  await expect.poll(keys).toEqual([]);
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [568, 320],
+]) {
+  test(`nada rola em ${width}x${height}, do mapa ao presente`, async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== 'retrato', 'define os tamanhos');
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height });
+    const check = async (screen: string, mayScroll = '') => {
+      await expect(page.getByText(DRAFT)).toBeVisible();
+      await expectLayout(page, screen);
+      await expectNoScroll(page, screen, mayScroll);
+    };
+    await page.goto('./#davi');
+    await expect(node(page, 1)).toBeVisible();
+    await check('mapa');
+    await node(page, 1).click();
+    await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+    // O texto da cena pode rolar dentro do cartão dele.
+    await check('cena', '.noe-panel');
+    await clickUntilGone(page, 'Ajudar');
+    await check('cena concluída', '.noe-panel');
+    await page.getByRole('button', { name: 'Concluir fase' }).click();
+    await expect(
+      page.getByRole('heading', { name: questionsOf(0)[0].prompt }),
+    ).toBeVisible();
+    await check('desafio');
+    await answerQuiz(page, 0, 'davi');
+    await expect(card(page)).toContainText(GIFT);
+    await expectNoScroll(page, 'cartão');
+  });
+}

@@ -402,17 +402,21 @@ npm ci
 | `npm run test:browsers` | Fluxo principal no Firefox e no WebKit, sobre o build    |
 | `npm run icons`         | Gera os ícones em `public/icons` a partir do favicon     |
 | `npm run review-doc`    | Gera os documentos do revisor, um por história           |
-| `npm run narration`     | Gera os áudios que faltam das duas histórias             |
+| `npm run narration`     | Gera os áudios que faltam das histórias                  |
 
 As falas de Noé e de Moisés foram geradas no ElevenLabs, uma por arquivo. O
 `narration` só refaz um arquivo quando o texto dele muda ou o arquivo falta, e
 aí a fala sai na voz do Piper: regrave-a no ElevenLabs.
 
+A história de Davi está em construção: só abre pelo endereço `#davi`, e nenhuma
+tela a oferece. A voz dela é **provisória**, toda do Piper, e será regravada no
+ElevenLabs pelo responsável pelo projeto quando o texto fechar.
+
 O `narration` usa o [Piper](https://github.com/OHF-Voice/piper1-gpl) com a voz
 `pt_BR-cadu-medium` e exige duas variáveis: `PIPER_VENV`, um ambiente Python com
 `piper-tts` e `lameenc`, e `PIPER_MODEL`, o arquivo `.onnx` da voz (com o
 `.onnx.json` ao lado). Os dois ficam fora do repositório. Cada história tem a
-sua pasta (`public/audio/noe` e `public/audio/moises`) e o seu manifesto em
+sua pasta (`public/audio/noe`, `moises` e `davi`) e o seu manifesto em
 `src/content`; as falas comuns ficam com as de Noé:
 
 ```sh

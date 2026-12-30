@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   BACKUP_LIMIT,
   parseBackup,
@@ -116,6 +116,11 @@ const DAMAGED: [string, Change][] = [
     'atividade de Moisés em Noé',
     (d) => (d.profiles[0].noe.activities = ['pares-saida']),
   ],
+  [
+    'a história de Davi no perfil, que o formato 2 não guarda',
+    (d) => (d.profiles[0].davi = empty()),
+  ],
+  ['a história de Davi sem perfil', (d) => (d.withoutProfile.davi = empty())],
   ['falta o som', (d) => delete d.settings.sound],
   ['campo a mais em settings', (d) => (d.settings.extra = 1)],
   ['__proto__ em settings', (d) => proto(d.settings)],
@@ -293,4 +298,31 @@ it('aceita a cópia baixada da versão cbd202b', () => {
     moises: empty(),
   });
   expect(result.backup.settings.sound.effects).toBe(false);
+});
+
+// O progresso de Davi já fica no aparelho, mas ainda não vai na cópia.
+it('a cópia de um aparelho com Davi continua só com Noé e Moisés', async () => {
+  const settings = [
+    { key: 'noeProgress:a1', value: '2' },
+    { key: 'daviProgress:a1', value: '1' },
+    { key: 'daviActivities:sem-perfil', value: '["qualquer"]' },
+  ];
+  const profile = { id: 'a1', nickname: 'Ana', avatar: 'sheep', createdAt: 1 };
+  vi.resetModules();
+  vi.doMock('../../src/database/db', () => ({
+    db: {
+      transaction: (...args: unknown[]) => (args.at(-1) as () => unknown)(),
+      profiles: { orderBy: () => ({ toArray: async () => [profile] }) },
+      settings: { toArray: async () => settings },
+    },
+  }));
+  const fresh = await import('../../src/services/backupService.ts');
+  const text = await fresh.readDeviceBackup();
+  expect(text).not.toContain('davi');
+  const result = fresh.parseBackup(text);
+  if (!('backup' in result)) throw new Error(result.problem);
+  expect(result.backup.formatVersion).toBe(2);
+  expect(result.backup.profiles[0].noe.progress).toBe(2);
+  vi.doUnmock('../../src/database/db');
+  vi.resetModules();
 });
