@@ -3,7 +3,7 @@ import type { StoryId } from '../../content/episode';
 import { STORIES, STORY_IDS } from '../../content/storyIndex';
 import { Art } from '../../ui/Art';
 
-const PICTURES = { noe: 'arca', moises: 'mar' } as const;
+const PICTURES = { noe: 'arca', moises: 'mar', davi: 'ovelha' } as const;
 
 export function StoryPicker({
   story,

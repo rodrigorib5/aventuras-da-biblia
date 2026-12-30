@@ -1,5 +1,6 @@
 import { lazy, useEffect, useState } from 'react';
 import type { StoryId } from '../content/episode';
+import { STORY_IDS } from '../content/storyIndex';
 import { GameScreen } from '../features/game/GameScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { unlockAudio } from '../features/episode/narrationPlayer';
@@ -29,16 +30,23 @@ const ParentsScreen = lazy(async () => ({
 
 // A cena de teste do motor saiu do menu: só abre pelo endereço.
 const ENGINE_TEST = '#teste-motor';
+// A história em construção: nenhuma tela a oferece, só o endereço.
+const DAVID = '#davi';
 
 const hashScreen = () =>
-  location.hash === ENGINE_TEST ? ('game' as const) : undefined;
+  location.hash === ENGINE_TEST
+    ? ('game' as const)
+    : location.hash === DAVID
+      ? ('episode' as const)
+      : undefined;
 
 /**
- * Um "#" que não abre nada sai do endereço: com ele, o voltar do aparelho não
+ * Só o "#" da cena de teste fica no endereço. O de Davi sai assim que a história
+ * abre, e um que não abre nada também: com um "#" ali, o voltar do aparelho não
  * desfaria os passos dentro de uma história (useBackLevel).
  */
-function dropUnknownHash() {
-  if (location.hash && !hashScreen()) {
+function dropHash() {
+  if (location.hash && location.hash !== ENGINE_TEST) {
     history.replaceState(history.state, '', location.pathname);
   }
 }
@@ -55,7 +63,11 @@ export function App() {
     | 'parents'
   >(() => hashScreen() ?? 'home');
   // A última história jogada nesta sessão, em que as telas abrem. Não é gravada.
-  const [story, setStory] = useState<StoryId>('noe');
+  const [story, setStory] = useState<StoryId>(() =>
+    location.hash === DAVID ? 'davi' : 'noe',
+  );
+  // As telas de escolha só mostram as histórias oferecidas.
+  const choice = STORY_IDS.includes(story) ? story : 'noe';
   const goHome = () => {
     // O estado fica: é nele que está a profundidade do voltar.
     if (location.hash) {
@@ -68,11 +80,12 @@ export function App() {
 
   useEffect(() => {
     const follow = () => {
+      if (location.hash === DAVID) setStory('davi');
       const next = hashScreen();
       if (next) setScreen(next);
-      else dropUnknownHash();
+      dropHash();
     };
-    dropUnknownHash();
+    dropHash();
     addEventListener('hashchange', follow);
     return () => removeEventListener('hashchange', follow);
   }, []);
@@ -93,10 +106,11 @@ export function App() {
   if (screen === 'profiles') return <ProfilesScreen onDone={goHome} />;
   if (screen !== 'home') {
     const content = {
-      episode: <EpisodeScreen story={story} onExit={goHome} />,
-      stories: <StoriesScreen initial={story} onExit={goHome} onPlay={play} />,
-      characters: <CharactersScreen initial={story} onExit={goHome} />,
-      collection: <CollectionScreen initial={story} onExit={goHome} />,
+      // A key recomeça a tela se o endereço trocar a história aberta.
+      episode: <EpisodeScreen key={story} story={story} onExit={goHome} />,
+      stories: <StoriesScreen initial={choice} onExit={goHome} onPlay={play} />,
+      characters: <CharactersScreen initial={choice} onExit={goHome} />,
+      collection: <CollectionScreen initial={choice} onExit={goHome} />,
       parents: <ParentsScreen onExit={goHome} />,
     }[screen];
     return (

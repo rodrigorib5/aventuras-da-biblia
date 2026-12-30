@@ -30,7 +30,9 @@ const lines = () => [...allLines(), ...quizLines()];
 describe('episódio de Moisés', () => {
   // Vale também depois de aprovado, com o código do texto que a pessoa leu.
   it('o início usa os nomes e os registros dos episódios', () => {
-    expect(STORY_IDS).toEqual(Object.keys(episodes));
+    expect(Object.keys(STORIES)).toEqual(Object.keys(episodes));
+    // Davi existe, mas ainda não é oferecido.
+    expect(STORY_IDS).toEqual(['noe', 'moises']);
     for (const id of STORY_IDS) {
       const { story, nameLine } = episodes[id];
       expect(STORIES[id].name).toBe(story.title);

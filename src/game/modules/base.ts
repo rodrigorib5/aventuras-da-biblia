@@ -96,17 +96,21 @@ export abstract class SceneBase extends Phaser.Scene {
       radius: number;
       run: () => void;
       wait?: number;
+      /** Ver `hotspot`. */
+      ringAfter?: number;
     }[],
   ): void {
-    const spots = steps.map(({ id, x, y, radius, run, wait = 800 }, i) =>
-      this.hotspot(x, y, radius, () => {
+    const spots = steps.map((step, i) => {
+      const { id, x, y, radius, run, wait = 800, ringAfter } = step;
+      const tap = () => {
         spots[i].show(false);
         this.emit({ type: 'HOTSPOT_TAPPED', id });
         run();
         const next = spots[i + 1];
         if (next) this.time.delayedCall(wait, () => next.show(true));
-      }),
-    );
+      };
+      return this.hotspot(x, y, radius, tap, ringAfter);
+    });
     spots.slice(1).forEach((spot) => spot.show(false));
   }
 
@@ -152,8 +156,18 @@ export abstract class SceneBase extends Phaser.Scene {
     }
   }
 
-  /** Alvo redondo e grande, com um anel que chama atenção. */
-  protected hotspot(x: number, y: number, radius: number, onTap: () => void) {
+  /**
+   * Alvo redondo e grande, com um anel que chama atenção. Com `ringAfter`, o
+   * alvo responde desde o começo (também a "Ajudar"), mas o anel só aparece
+   * depois desse tempo (ms): antes disso, achar é procurar.
+   */
+  protected hotspot(
+    x: number,
+    y: number,
+    radius: number,
+    onTap: () => void,
+    ringAfter = 0,
+  ) {
     const ring = this.add
       .circle(x, y, radius)
       .setStrokeStyle(10, 0xffffff)
@@ -187,13 +201,16 @@ export abstract class SceneBase extends Phaser.Scene {
     }
     const tap = { visible: true, onTap: act };
     this.taps.push(tap);
-    return {
-      show: (visible: boolean) => {
-        tap.visible = visible;
-        ring.setVisible(visible);
-        if (zone.input) zone.input.enabled = visible;
-      },
+    const show = (visible: boolean) => {
+      tap.visible = visible;
+      ring.setVisible(visible && !ringAfter);
+      if (zone.input) zone.input.enabled = visible;
+      if (visible && ringAfter) {
+        this.time.delayedCall(ringAfter, () => ring.setVisible(tap.visible));
+      }
     };
+    if (ringAfter) show(true);
+    return { show };
   }
 
   /**

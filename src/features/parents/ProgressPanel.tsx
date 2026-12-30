@@ -66,11 +66,12 @@ export function ProgressPanel() {
     let cancelled = false;
     const ids = [...profiles.map((profile) => profile.id), NOBODY];
     const load = async (id: string) => {
-      const [noe, moises] = await Promise.all([
+      const [noe, moises, davi] = await Promise.all([
         loadState('noe', id || null),
         loadState('moises', id || null),
+        loadState('davi', id || null),
       ]);
-      return [id, { noe, moises }] as const;
+      return [id, { noe, moises, davi }] as const;
     };
     void Promise.all(ids.map(load)).then((read) => {
       if (!cancelled) setStates(new Map(read));

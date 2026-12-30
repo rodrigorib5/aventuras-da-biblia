@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   BACKUP_LIMIT,
+  BACKUP_STORIES,
   parseBackup,
   readDeviceBackup,
   type Backup,
   type BackupProblem,
+  type BackupStory,
   type StoryRecord,
   type StoryRecords,
 } from '../../services/backupService';
-import type { StoryId } from '../../content/episode';
 import { episodes } from '../../content/episodes';
-import { STORIES, STORY_IDS } from '../../content/storyIndex';
+import { STORIES } from '../../content/storyIndex';
 import {
   loadState,
   PHASES,
@@ -38,7 +39,7 @@ const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
 /** Há registro de quem jogou sem perfil. */
 const played = (records: StoryRecords) =>
-  STORY_IDS.some(
+  BACKUP_STORIES.some(
     (story) =>
       records[story].progress !== null || records[story].activities.length > 0,
   );
@@ -49,7 +50,7 @@ const onDevice = (state: StoryState | undefined) =>
 
 /** Até onde chegou, com as palavras da tela. */
 function reached(
-  story: StoryId,
+  story: BackupStory,
   { progress, activities }: StoryRecord,
 ): string {
   const completed = progress ?? 0;
@@ -80,7 +81,7 @@ const Incoming = ({
 }) => (
   <li>
     <strong>{name}</strong>
-    {STORY_IDS.map((story) => (
+    {BACKUP_STORIES.map((story) => (
       <span key={story} className="backup-story">
         {' '}
         {STORIES[story].name}: {reached(story, records[story])}
@@ -177,7 +178,7 @@ export function BackupPanel() {
     if ('problem' in result) return refuse(result.problem);
 
     const nobody = await Promise.all(
-      STORY_IDS.map((story) => loadState(story, null)),
+      BACKUP_STORIES.map((story) => loadState(story, null)),
     );
     let older: string | undefined;
     if (result.older) {

@@ -5,7 +5,10 @@
 import type { ArtName } from '../art/art';
 import type { Story } from './storySchema.ts';
 
-export type StoryId = 'noe' | 'moises';
+export type StoryId = 'noe' | 'moises' | 'davi';
+
+/** As pastas de áudio além da de Noé. */
+type Folder = Exclude<StoryId, 'noe'>;
 
 /** Um trecho narrado: um arquivo em public/audio/<pasta>/<id>.mp3. */
 export interface NarrationLine {
@@ -13,7 +16,7 @@ export interface NarrationLine {
   text: string;
   kind: 'narration' | 'dramatization';
   /** A pasta do áudio. Sem ela, vale a de Noé, onde estão as falas comuns. */
-  folder?: 'moises';
+  folder?: Folder;
   /** Quem diz uma fala encenada. Sem ele, Noé. */
   speaker?: string;
 }
@@ -128,6 +131,8 @@ export interface Scene {
     order: 'qualquer' | 'sequencia';
     hotspots: Hotspot[];
     done: string;
+    /** A instrução escrita vale só para os primeiros toques; sem isto, todos. */
+    instructionTaps?: number;
   };
   game?: Game;
 }
@@ -185,7 +190,7 @@ export interface Gift {
  * Monta as falas de uma história. Sem pasta, saem exatamente como as de Noé: um
  * campo a mais mudaria o código do texto que o revisor leu.
  */
-export function makeVoice(folder?: 'moises', speaker?: string) {
+export function makeVoice(folder?: Folder, speaker?: string) {
   const narration = (id: string, text: string): NarrationLine => ({
     id,
     text,
@@ -296,7 +301,7 @@ export function makeVoice(folder?: 'moises', speaker?: string) {
 
 export type Voice = ReturnType<typeof makeVoice>;
 
-// As falas comuns não citam ninguém: as duas histórias usam as mesmas, com o
+// As falas comuns não citam ninguém: todas as histórias usam as mesmas, com o
 // áudio em audio/noe.
 const common = makeVoice();
 

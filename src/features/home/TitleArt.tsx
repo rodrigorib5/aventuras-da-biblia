@@ -1,5 +1,5 @@
 /**
- * As cenas dos dois desenhos do início e o céu. Os fundos passam muito das
+ * As cenas dos desenhos do início e o céu. Os fundos passam muito das
  * bordas: o quadro pode ser alto ou largo sem sobrar faixa vazia.
  */
 import type { ReactNode } from 'react';
@@ -74,9 +74,24 @@ function MosesArt() {
   );
 }
 
+/** Davi menino no pasto, com uma ovelha. */
+function DavidArt() {
+  return (
+    <Frame>
+      <rect x="-600" y="-600" width="1400" height="1420" fill="#9bdcff" />
+      <path d="M-600 150Q100 120 800 150V900H-600Z" fill="#7ed15a" />
+      <Sprite name="ovelha" x={52} y={206} size={74} ay={0.94} />
+      <g className="title-hop">
+        <Sprite name="davi" x={122} y={214} size={150} ay={0.93} />
+      </g>
+    </Frame>
+  );
+}
+
 export const STORY_ART: Record<StoryId, () => ReactNode> = {
   noe: NoeArt,
   moises: MosesArt,
+  davi: DavidArt,
 };
 
 /** Céu com sol e nuvens, por trás de tudo. */

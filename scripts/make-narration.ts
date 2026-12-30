@@ -20,6 +20,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { allLines as daviLines } from '../src/content/davi.ts';
+import { quizLines as daviQuizLines } from '../src/content/davi-quiz.ts';
 import { allLines as moisesLines } from '../src/content/moises.ts';
 import { quizLines as moisesQuizLines } from '../src/content/moises-quiz.ts';
 import { allLines as noeLines } from '../src/content/noe.ts';
@@ -52,6 +54,7 @@ const temp = mkdtempSync(join(tmpdir(), 'narracao-'));
 const stories = {
   noe: [...noeLines(), ...noeQuizLines()],
   moises: [...moisesLines(), ...moisesQuizLines()],
+  davi: [...daviLines(), ...daviQuizLines()],
 };
 
 for (const [story, lines] of Object.entries(stories)) {

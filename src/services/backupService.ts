@@ -29,12 +29,18 @@ const APP = 'aventuras-da-biblia';
 /** O maior número que o Date aceita. */
 const MAX_DATE = 8.64e15;
 
-const STORIES = Object.keys(PHASES) as StoryId[];
+/**
+ * As histórias que o formato 2 guarda. Uma história nova só entra com um
+ * formato novo: a de Davi ainda não vai na cópia.
+ */
+export const BACKUP_STORIES = ['noe', 'moises'] as const satisfies StoryId[];
+
+export type BackupStory = (typeof BACKUP_STORIES)[number];
 
 // As atividades saem das cenas: uma nova não exige outra lista.
 const ids = (scenes: { game?: { id: string } }[]) =>
   scenes.flatMap((scene) => scene.game?.id ?? []);
-const ACTIVITY_IDS: Record<StoryId, string[]> = {
+const ACTIVITY_IDS: Record<BackupStory, string[]> = {
   noe: ids(noeStory.scenes),
   moises: ids(moisesStory.scenes),
 };
@@ -45,9 +51,11 @@ export interface StoryRecord {
   activities: string[];
 }
 
-export type StoryRecords = Record<StoryId, StoryRecord>;
+export type StoryRecords = Record<BackupStory, StoryRecord>;
 
-const byStory = (record: (story: StoryId) => StoryRecord): StoryRecords => ({
+const byStory = (
+  record: (story: BackupStory) => StoryRecord,
+): StoryRecords => ({
   noe: record('noe'),
   moises: record('moises'),
 });
@@ -98,7 +106,7 @@ function integer(value: unknown, max: number): number {
   return value;
 }
 
-function storyRecord(story: StoryId, value: unknown): StoryRecord {
+function storyRecord(story: BackupStory, value: unknown): StoryRecord {
   const { progress, activities } = fields(value, 'progress', 'activities');
   const done = list(activities).map((id) => {
     check(typeof id === 'string' && ACTIVITY_IDS[story].includes(id));
@@ -115,7 +123,8 @@ function storyRecord(story: StoryId, value: unknown): StoryRecord {
 const NO_RECORD = (): StoryRecord => ({ progress: null, activities: [] });
 
 function profile(value: unknown, version: 1 | 2): Backup['profiles'][number] {
-  const stories: StoryId[] = version === 1 ? ['noe'] : STORIES;
+  const stories: readonly BackupStory[] =
+    version === 1 ? ['noe'] : BACKUP_STORIES;
   const data = fields<string>(
     value,
     'id',
@@ -147,7 +156,7 @@ function withoutProfile(value: unknown, version: 1 | 2): StoryRecords {
   if (version === 1) {
     return { noe: storyRecord('noe', value), moises: NO_RECORD() };
   }
-  const data = fields<string>(value, ...STORIES);
+  const data = fields<string>(value, ...BACKUP_STORIES);
   return byStory((story) => storyRecord(story, data[story]));
 }
 
@@ -301,7 +310,7 @@ export async function replaceAllData(backup: Backup): Promise<void> {
     [null, backup.withoutProfile] as const,
   ];
   for (const [id, stories] of owners) {
-    for (const story of STORIES) {
+    for (const story of BACKUP_STORIES) {
       const { progress, activities } = stories[story];
       if (progress !== null) {
         records.push({

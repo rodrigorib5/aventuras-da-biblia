@@ -6,7 +6,8 @@ import { reviewDocument, reviewFile } from './review-doc.ts';
 
 const docs = fileURLToPath(new URL('../docs/', import.meta.url));
 mkdirSync(docs, { recursive: true });
-for (const episode of Object.values(episodes)) {
+// Davi ainda não tem documento (ver review-doc.ts).
+for (const episode of [episodes.noe, episodes.moises]) {
   const path = `${docs}${reviewFile(episode)}`;
   writeFileSync(path, reviewDocument(episode));
   console.log(path);

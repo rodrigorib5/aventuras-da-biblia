@@ -2,6 +2,8 @@
  * As histórias que as telas jogam. Só as telas baixadas depois do início
  * importam este arquivo: ele traz o texto de todas.
  */
+import * as davi from './davi.ts';
+import * as daviQuiz from './davi-quiz.ts';
 import type { Episode, StoryId } from './episode.ts';
 import * as moises from './moises.ts';
 import * as moisesQuiz from './moises-quiz.ts';
@@ -113,6 +115,36 @@ export const episodes: Record<StoryId, Episode> = {
           ['ovelha', 252, 156, 84],
         ],
       },
+    },
+  },
+  davi: {
+    id: 'davi',
+    story: davi.daviStory,
+    nameLine: davi.nameLine,
+    storyLine: davi.storyLine,
+    peopleLine: davi.peopleLine,
+    characterLine: davi.characterLine,
+    closedGiftLine: davi.closedGiftLine,
+    celebrations: davi.celebrations,
+    gifts: davi.gifts,
+    cards: davi.cards,
+    questionsOf: daviQuiz.questionsOf,
+    phaseLine: davi.phaseLine,
+    celebrationLine: davi.celebrationLine,
+    gatherOf: davi.gatherOf,
+    introLines: davi.introLines,
+    tapLines: davi.tapLines,
+    gameIntro: davi.gameIntro,
+    gameRight: davi.gameRight,
+    gameDone: davi.gameDone,
+    promptLine: daviQuiz.promptLine,
+    rightLine: daviQuiz.rightLine,
+    optionLine: daviQuiz.optionLine,
+    look: {
+      walker: 'davi',
+      goal: { art: 'coroa', size: 120 },
+      parties: ['ovelha'],
+      gifts: { ovelha: 'ovelha' },
     },
   },
 };

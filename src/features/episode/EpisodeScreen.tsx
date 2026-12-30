@@ -303,7 +303,9 @@ function SceneView({
       reference={`${scene.reference} · cena ${position}`}
       lines={lines}
       hint={
-        activity && found.length > 0 && !complete
+        activity &&
+        found.length > 0 &&
+        found.length < (activity.instructionTaps ?? ids.length)
           ? activity.instruction
           : undefined
       }

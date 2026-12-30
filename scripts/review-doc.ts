@@ -78,7 +78,10 @@ function moisesPoints(): string[] {
   ];
 }
 
-const BOOKS: Record<StoryId, Book> = {
+// Davi ainda não tem documento: o texto não está completo.
+type Reviewed = Exclude<StoryId, 'davi'>;
+
+const BOOKS: Record<Reviewed, Book> = {
   noe: {
     file: 'revisao-noe.md',
     review: 'noe-review.ts',
@@ -149,14 +152,16 @@ const BOOKS: Record<StoryId, Book> = {
   },
 };
 
-export const reviewFile = (episode: Episode) => BOOKS[episode.id].file;
+const bookOf = (episode: Episode) => BOOKS[episode.id as Reviewed];
+
+export const reviewFile = (episode: Episode) => bookOf(episode).file;
 
 const questions = (episode: Episode) =>
   episode.story.scenes.flatMap((_, i) => episode.questionsOf(i));
 
 /** Muda com qualquer texto, referência ou resposta; o registro não entra. */
 export function textCode(episode: Episode): string {
-  const book = BOOKS[episode.id];
+  const book = bookOf(episode);
   const content = JSON.stringify(
     [
       episode.story,
@@ -196,7 +201,7 @@ function question(q: QuizQuestion): string[] {
 }
 
 function play(episode: Episode, scene: Scene): string[] {
-  const book = BOOKS[episode.id];
+  const book = bookOf(episode);
   const { activity, game } = scene;
   const gather = episode.gatherOf(scene);
   const out: string[] = [];
@@ -286,7 +291,7 @@ function phase(episode: Episode, scene: Scene, index: number): string[] {
     '',
     ...episode
       .introLines(scene)
-      .flatMap((line) => [spoken(BOOKS[episode.id])(line), '']),
+      .flatMap((line) => [spoken(bookOf(episode))(line), '']),
     ...play(episode, scene),
     `**Cartão ao concluir** (${episode.celebrations[index].sober ? 'sem festa' : 'com festa'}): ${episode.celebrationLine(index).text}`,
     '',
@@ -295,7 +300,7 @@ function phase(episode: Episode, scene: Scene, index: number): string[] {
 }
 
 export function reviewDocument(episode: Episode): string {
-  const book = BOOKS[episode.id];
+  const book = bookOf(episode);
   const { story, gifts } = episode;
   const code = textCode(episode);
   const points = book.decide();

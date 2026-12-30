@@ -3,6 +3,7 @@
  * ainda não tem ilustração, os SVG (symbols.ts e os complementos). Sem React
  * nem Phaser. Deus nunca é desenhado, e não há imagem de Jesus.
  */
+import { DAVI_ART } from './davi';
 import { MOISES_ART } from './moises';
 import { SYMBOLS } from './symbols';
 
@@ -11,7 +12,7 @@ import { SYMBOLS } from './symbols';
  * trata as duas do mesmo jeito. A aparência é ilustrativa.
  */
 export const PICTURES = {
-  /** As que as duas histórias usam. */
+  /** As que todas as histórias usam. */
   comuns: ['ovelha'],
   noe: [
     'noe',
@@ -48,6 +49,8 @@ export const PICTURES = {
     'cestoBebe',
     'boi',
   ],
+  /** Provisórios (D-07): trocar é substituir o arquivo de mesmo nome. */
+  davi: ['davi', 'jesse', 'samuel', 'irmao1', 'irmao2', 'irmao3'],
   /** Só nas telas: as cenas não as carregam. */
   telas: ['animais', 'esposas', 'pessoas1', 'pessoas3', 'pessoas8', 'logo'],
 } as const;
@@ -62,6 +65,7 @@ const hand = `<g transform="rotate(-35 50 50)" fill="#f2c08f" stroke="${INK}" st
 export const ART = {
   ...SYMBOLS,
   ...MOISES_ART,
+  ...DAVI_ART,
   mao: hand,
   arcoirisSemNuvens: SYMBOLS.arcoiris.slice(
     0,

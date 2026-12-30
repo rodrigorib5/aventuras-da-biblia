@@ -26,8 +26,15 @@ export const storyButton = (page: Page, story: StoryId) =>
     exact: true,
   });
 
-export const openStory = (page: Page, story: StoryId): Promise<void> =>
-  storyButton(page, story).click();
+/** Davi não está no início: a história abre pelo endereço. */
+export async function openStory(page: Page, story: StoryId): Promise<void> {
+  if (story !== 'davi') return storyButton(page, story).click();
+  await expect(page.locator('h1, .game-screen').first()).toBeVisible();
+  await backDone(page);
+  await page.evaluate(() => {
+    location.hash = 'davi';
+  });
+}
 
 /** Os desenhos que trocam de história, nas telas de conhecer e lembrar. */
 export const pickStory = (page: Page, story: StoryId) =>

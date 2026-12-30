@@ -32,7 +32,10 @@ function seeded(seed: number): () => number {
   return next;
 }
 
-describe.each(Object.values(episodes))('deal: $id', ({ cards }) => {
+// Só as histórias com jogo de pares.
+describe.each(
+  Object.values(episodes).filter((episode) => episode.cards.length > 0),
+)('deal: $id', ({ cards }) => {
   const ids = cards.map((card) => card.id);
   const randoms: [string, () => number][] = [
     ['sempre 0', () => 0],

@@ -7,6 +7,7 @@ import {
   svgFile,
   type ArtName,
 } from '../../art/art';
+import { DAVI_ART } from '../../art/davi';
 import { MOISES_ART } from '../../art/moises';
 import type { StoryId } from '../../content/episode';
 
@@ -22,7 +23,7 @@ const BIG: Partial<Record<ArtName, number>> = {
   arcoirisSemNuvens: 1024,
 };
 
-// Os desenhos de sempre que as cenas de Moisés também usam.
+// Os desenhos de sempre que as cenas das outras histórias também usam.
 const SHARED: Drawing[] = [
   'mao',
   'sol',
@@ -33,11 +34,24 @@ const SHARED: Drawing[] = [
   'pedra',
 ];
 
-/** Os SVG comuns e os da história: a cena não carrega os da outra. */
+/** Os SVG comuns e os da história: a cena não carrega os das outras. */
 function drawingsOf(story: StoryId): Drawing[] {
-  return story === 'moises'
-    ? [...SHARED, ...(Object.keys(MOISES_ART) as Drawing[])]
-    : (Object.keys(ART) as Drawing[]).filter((name) => !(name in MOISES_ART));
+  if (story === 'moises') {
+    return [...SHARED, ...(Object.keys(MOISES_ART) as Drawing[])];
+  }
+  if (story === 'davi') {
+    // O gramado de ground() e a casa de Jessé.
+    return [
+      ...SHARED,
+      'arvore',
+      'pinheiro',
+      'casa',
+      ...(Object.keys(DAVI_ART) as Drawing[]),
+    ];
+  }
+  return (Object.keys(ART) as Drawing[]).filter(
+    (name) => !(name in MOISES_ART) && !(name in DAVI_ART),
+  );
 }
 
 /** Põe os desenhos da história na fila; devolve como liberar as URLs. */

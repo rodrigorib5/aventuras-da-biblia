@@ -12,7 +12,6 @@ import {
   type MemoryCard,
   type NarrationLine,
   type Scene,
-  type StoryId,
 } from './episode.ts';
 import { moisesReview } from './moises-review.ts';
 
@@ -539,7 +538,7 @@ export const cards: MemoryCard[] = [
  * O nome de cada história, dito ao abrir o mapa dela. Só falado. O de Noé mora
  * aqui porque em noe.ts uma fala nova mudaria o código do texto revisado.
  */
-export const nameLines: Record<StoryId, NarrationLine> = {
+export const nameLines: Record<'noe' | 'moises', NarrationLine> = {
   noe: voice.narration('nome-noe', 'Noé e a arca.'),
   moises: voice.narration('nome-moises', 'Moisés e o êxodo.'),
 };
