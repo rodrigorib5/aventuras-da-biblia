@@ -1,32 +1,83 @@
-/** A cena de abertura: arco-íris, arca, Noé e alguns animais. */
+/**
+ * As cenas dos dois desenhos do início e o céu. Os fundos passam muito das
+ * bordas: o quadro pode ser alto ou largo sem sobrar faixa vazia.
+ */
+import type { ReactNode } from 'react';
+import type { StoryId } from '../../content/episode';
 import { Sprite } from '../episode/mapArt';
 
-export function TitleArt() {
+/** Só enfeite: o botão em volta dá o nome. */
+const Frame = ({ children }: { children: ReactNode }) => (
+  <svg
+    className="title-art"
+    viewBox="0 0 200 220"
+    preserveAspectRatio="xMidYMax meet"
+    aria-hidden="true"
+  >
+    {children}
+  </svg>
+);
+
+/** A arca sob o arco-íris, com Noé e alguns animais. */
+function NoeArt() {
   return (
-    <svg
-      className="title-art"
-      viewBox="0 0 400 270"
-      preserveAspectRatio="xMidYMax meet"
-      role="img"
-      aria-label="A arca sob o arco-íris, com Noé e alguns animais"
-    >
-      <Sprite name="arcoirisSemNuvens" x={200} y={250} size={640} ay={0.76} />
-      {/* O gramado passa das bordas: os pés nunca ficam no ar. */}
-      <path d="M-600 250Q200 205 1000 250V900H-600Z" fill="#7ed15a" />
-      <Sprite name="arca" x={200} y={228} size={300} ay={0.92} />
-      <Sprite name="girafa" x={352} y={244} size={142} ay={0.95} />
-      <Sprite name="elefante" x={50} y={252} size={118} ay={0.94} />
-      <Sprite name="leao" x={118} y={262} size={86} ay={0.94} />
-      <Sprite name="ovelha" x={290} y={264} size={80} ay={0.94} />
+    <Frame>
+      <rect x="-600" y="-600" width="1400" height="1420" fill="#9bdcff" />
+      <Sprite name="arcoirisSemNuvens" x={100} y={156} size={262} ay={0.76} />
+      <path d="M-600 166Q100 134 800 166V900H-600Z" fill="#7ed15a" />
+      <Sprite name="arca" x={100} y={150} size={168} ay={0.92} />
+      <Sprite name="girafa" x={176} y={184} size={84} ay={0.95} />
+      <Sprite name="elefante" x={28} y={188} size={66} ay={0.94} />
+      <Sprite name="leao" x={50} y={212} size={52} ay={0.94} />
+      <Sprite name="ovelha" x={152} y={212} size={48} ay={0.94} />
       <g className="title-hop">
-        <Sprite name="noe" x={205} y={268} size={124} ay={0.95} />
+        <Sprite name="noe" x={101} y={214} size={86} ay={0.95} />
       </g>
       <g className="title-float">
-        <Sprite name="pombaFolha" x={318} y={52} size={66} />
+        <Sprite name="pombaFolha" x={164} y={30} size={42} />
       </g>
-    </svg>
+    </Frame>
   );
 }
+
+/** Moisés com o cajado, no caminho aberto no mar, sob o sol. */
+function MosesArt() {
+  return (
+    <Frame>
+      <rect x="-600" y="-600" width="1400" height="1420" fill="#ffd9a0" />
+      <g className="title-float">
+        <Sprite name="sol" x={100} y={46} size={86} />
+      </g>
+      {/* O chão seco, do horizonte até a beira de baixo. */}
+      <rect x="-600" y="98" width="1400" height="800" fill="#e6cf9a" />
+      {/* As águas como um muro, dos dois lados. */}
+      <path
+        d="M-600 60H6Q34 40 44 70Q70 58 84 102L40 900H-600Z"
+        fill="#2b86d9"
+      />
+      <path
+        d="M800 60H194Q166 40 156 70Q130 58 116 102L160 900H800Z"
+        fill="#2b86d9"
+      />
+      <path
+        d="M10 96q14-9 26 2M8 140q12-8 24 0M4 184q12-8 24 0M164 98q14-11 26-2M168 140q12-8 24 0M172 184q12-8 24 0"
+        fill="none"
+        stroke="#c9ecff"
+        strokeWidth="6"
+        strokeLinecap="round"
+      />
+      <Sprite name="colunaNuvem" x={100} y={108} size={52} ay={0.95} />
+      <g className="title-hop">
+        <Sprite name="moises" x={100} y={214} size={132} ay={0.95} />
+      </g>
+    </Frame>
+  );
+}
+
+export const STORY_ART: Record<StoryId, () => ReactNode> = {
+  noe: NoeArt,
+  moises: MosesArt,
+};
 
 /** Céu com sol e nuvens, por trás de tudo. */
 export function TitleSky() {

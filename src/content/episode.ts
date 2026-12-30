@@ -384,9 +384,17 @@ export interface Episode extends Pick<
   | 'promptLine'
   | 'rightLine'
   | 'optionLine'
+  | 'closedGiftLine'
 > {
   id: StoryId;
   story: Omit<Story, 'scenes'> & { scenes: Scene[] };
+  /** O nome, dito ao abrir o mapa e ao trocar de história. */
+  nameLine: NarrationLine;
+  /** Ao abrir "Histórias". */
+  storyLine: NarrationLine;
+  /** Ao abrir "Pessoas". */
+  peopleLine: NarrationLine;
+  characterLine: (id: string) => NarrationLine;
   celebrations: Celebration[];
   gifts: Gift[];
   /** De onde o jogo de pares sorteia três. */

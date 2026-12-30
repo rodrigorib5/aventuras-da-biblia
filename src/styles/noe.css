@@ -1520,15 +1520,93 @@
   inset: 0;
 }
 
-/* A arca é menor que o arco, que aparece por trás dela. */
+/* A arca é menor que o arco, que aparece por trás dela; o mar, que o sol. */
 .story-art .art {
   inset: 32% 0 0;
   height: 68%;
 }
 
-.story-art .story-bow {
+.story-art .story-back {
   inset: 0;
   height: 100%;
+}
+
+.story-art[data-story='moises'] .story-back {
+  height: 45%;
+}
+
+/* Os desenhos para trocar de história, em "Histórias", "Pessoas" e "Presentes". */
+.story-picker {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.story-picker button {
+  width: 4.5rem;
+  min-height: 56px;
+  height: 56px;
+  padding: 2px;
+  border: 3px solid var(--line);
+  background: var(--white);
+  box-shadow: 0 5px 0 var(--line);
+}
+
+/* Borda grossa e fundo: a escolhida não depende só de cor. */
+.story-picker button[aria-pressed='true'] {
+  border: 6px solid var(--green);
+  background: var(--green-light);
+  box-shadow: 0 5px 0 var(--green);
+}
+
+.noe-screen > .story-picker {
+  margin-bottom: var(--space-3);
+}
+
+/* Pouca altura: os desenhos encolhem, sem passar de 48 px, e a instrução de
+   "Pessoas", que continua falada, sai da tela. */
+@media (max-height: 599px) {
+  .story-picker button {
+    min-height: 48px;
+    height: 48px;
+  }
+
+  .noe-screen > .story-picker {
+    margin-bottom: var(--space-2);
+  }
+
+  .people-instruction {
+    display: none;
+  }
+}
+
+/* Deitado e baixo não há altura para uma fileira a mais: os dois desenhos vão
+   para o lado do cartão, um embaixo do outro. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .library {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    column-gap: var(--space-2);
+  }
+
+  .library > .story-picker {
+    grid-column: 1;
+    flex-direction: column;
+    align-self: center;
+  }
+
+  .library > :is(.story-card, .person-card) {
+    grid-column: 2;
+    align-self: stretch;
+    justify-self: center;
+  }
+
+  .library > .people {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
 }
 
 .story-info,

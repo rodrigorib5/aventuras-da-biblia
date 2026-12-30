@@ -5,8 +5,10 @@ import {
   PlusIcon,
   SwapIcon,
 } from '../../ui/icons';
-import { TitleArt, TitleSky } from './TitleArt';
-import { isApproved, noeReview } from '../../content/noe-review';
+import { STORY_ART, TitleSky } from './TitleArt';
+import type { StoryId } from '../../content/episode';
+import { isApproved } from '../../content/noe-review';
+import { STORIES, STORY_IDS } from '../../content/storyIndex';
 import { askToInstall, useInstallStore } from '../../stores/installStore';
 import { useProfileStore } from '../../stores/profileStore';
 import { OfflineStatusLine } from '../offline/OfflineStatusLine';
@@ -15,7 +17,7 @@ import { avatarOf } from '../profiles/avatars';
 import { StorageWarning } from '../profiles/StorageWarning';
 
 interface HomeScreenProps {
-  onPlay: () => void;
+  onPlay: (story: StoryId) => void;
   onStories: () => void;
   onCharacters: () => void;
   onCollection: () => void;
@@ -45,7 +47,7 @@ export function HomeScreen({
       <TitleSky />
       <header className="home-top">
         {/* O span vazio mantém a ficha do perfil à direita. */}
-        {isApproved(noeReview) ? (
+        {STORY_IDS.every((id) => isApproved(STORIES[id].review)) ? (
           <span />
         ) : (
           <span className="badge">Rascunho</span>
@@ -86,11 +88,33 @@ export function HomeScreen({
         <span>Aventuras</span> <span>da Bíblia</span>
       </h1>
       <StorageWarning />
-      <TitleArt />
-      <button type="button" className="play-button" onClick={onPlay}>
-        <PlayIcon />
-        Jogar
-      </button>
+      {/* Cada desenho é o botão da história: quem não lê escolhe por ele. */}
+      <div
+        className="home-stories"
+        role="group"
+        aria-label="Escolher uma história"
+      >
+        {STORY_IDS.map((id) => {
+          const Scene = STORY_ART[id];
+          return (
+            <button
+              key={id}
+              type="button"
+              className="story-button"
+              aria-label={`Jogar: ${STORIES[id].name}`}
+              onClick={() => onPlay(id)}
+            >
+              <span className="story-scene">
+                <Scene />
+                <span className="story-play">
+                  <PlayIcon />
+                </span>
+              </span>
+              <span className="story-name">{STORIES[id].name}</span>
+            </button>
+          );
+        })}
+      </div>
       <nav className="home-shortcuts" aria-label="Conhecer e lembrar">
         {/* Deitado e baixo, só o desenho: o nome continua no aria-label. */}
         {(

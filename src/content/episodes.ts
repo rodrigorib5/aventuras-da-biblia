@@ -12,6 +12,11 @@ export const episodes: Record<StoryId, Episode> = {
   noe: {
     id: 'noe',
     story: noe.noeStory,
+    nameLine: moises.nameLines.noe,
+    storyLine: noe.storyLine,
+    peopleLine: noe.peopleLine,
+    characterLine: (id) => noe.characterLine(id as noe.NoeCharacter['id']),
+    closedGiftLine: noe.closedGiftLine,
     celebrations: noe.celebrations,
     gifts: noe.gifts,
     cards: (Object.keys(noe.cardNames) as noe.CardId[]).map((id) => ({
@@ -62,6 +67,11 @@ export const episodes: Record<StoryId, Episode> = {
   moises: {
     id: 'moises',
     story: moises.moisesStory,
+    nameLine: moises.nameLines.moises,
+    storyLine: moises.storyLine,
+    peopleLine: moises.peopleLine,
+    characterLine: moises.characterLine,
+    closedGiftLine: moises.closedGiftLine,
     celebrations: moises.celebrations,
     gifts: moises.gifts,
     cards: moises.cards,

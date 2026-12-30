@@ -54,6 +54,9 @@ export function EpisodeScreen({
   const storage = useProfileStore((state) => state.storage);
   const profileId = useProfileStore((state) => state.activeProfileId);
   const [completed, setCompleted] = useState<number>();
+  // O nome é dito só ao chegar pelo início ou por "Histórias", e não de volta
+  // de uma fase.
+  const [arriving, setArriving] = useState(true);
   const [activities, setActivities] = useState<string[]>([]);
   // A fase cuja atividade está na tela, entre a cena e o desafio.
   const [building, setBuilding] = useState<number>();
@@ -191,11 +194,13 @@ export function EpisodeScreen({
         <LevelMap
           episode={episode}
           completed={completed}
+          greeting={arriving ? episode.nameLine : undefined}
           finished={finished}
           newGift={finished === undefined ? undefined : earned}
           onExit={onExit}
           onProceed={() => setFinished(undefined)}
           onPlay={(index) => {
+            setArriving(false);
             void startStory(story, profileId);
             setFinished(undefined);
             setPhase(index);

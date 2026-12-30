@@ -5,8 +5,8 @@
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
-  grid-template-areas: 'top' 'logo' 'warn' 'art' 'play' 'tools' 'adults';
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'top' 'logo' 'warn' 'stories' 'tools' 'adults';
   justify-items: center;
   row-gap: var(--space-2);
   height: 100dvh;
@@ -105,33 +105,72 @@
   margin: 0;
 }
 
-.title-art {
-  overflow: visible;
-  grid-area: art;
-  align-self: stretch;
-  width: 100%;
-  max-width: 48rem;
-  height: 100%;
+/* Os dois desenhos grandes: cada um é o botão da sua história. */
+.home-stories {
+  grid-area: stories;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-3);
+  justify-self: stretch;
   min-height: 0;
+  padding-bottom: var(--space-2);
 }
 
-.play-button {
-  grid-area: play;
-  min-width: min(17rem, 100%);
-  min-height: 84px;
+.story-button {
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  min-width: 0;
+  height: 100%;
+  max-width: 22rem;
+  max-height: min(24rem, 72vw);
+  min-height: 9rem;
+  padding: var(--space-1);
   border: 5px solid var(--white);
   border-radius: var(--radius-lg);
   background: var(--sun);
   box-shadow: 0 8px 0 var(--sun-edge);
-  font-size: 2.25rem;
 }
 
-.play-button .icon {
-  width: 2.25rem;
-  height: 2.25rem;
+.story-scene {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
 }
 
-/* Uma fileira de botões menores, para "Jogar" continuar sendo o maior. */
+/* Fora do fluxo: o desenho não empurra a altura do botão. */
+.title-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.story-play {
+  position: absolute;
+  right: var(--space-1);
+  bottom: var(--space-1);
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 3px solid var(--white);
+  border-radius: 50%;
+  background: var(--sun);
+}
+
+.story-name {
+  font-size: var(--text-sm);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* Uma fileira de botões menores: os desenhos das histórias são os maiores. */
 .home-shortcuts {
   grid-area: tools;
   display: flex;
@@ -165,10 +204,28 @@
   min-height: 100dvh;
 }
 
-/* Em pé e baixo, o desenho do título dá lugar aos botões. */
+/* Em pé e baixo, o que é de cima e de baixo encolhe para os desenhos caberem. */
 @media (orientation: portrait) and (max-height: 599px) {
-  .title-art {
-    display: none;
+  .home-screen .logo {
+    margin: 0;
+    font-size: clamp(2rem, 7vh, 3rem);
+  }
+
+  .home-screen .home-adults {
+    margin-top: 0;
+  }
+}
+
+/* Cartão pequeno: o sinal de tocar não pode cobrir o desenho. */
+@media (max-height: 599px) {
+  .story-play {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .story-play .icon {
+    width: 1rem;
+    height: 1rem;
   }
 }
 
@@ -274,30 +331,28 @@
   }
 }
 
-/* Deitado: título e botão à esquerda, cenário à direita. */
+/* Deitado: título à esquerda, os desenhos à direita. */
 @media (orientation: landscape) and (max-height: 600px) {
   .home-screen {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
     grid-template-areas:
       'top top'
-      'logo art'
-      'warn art'
-      'play art'
+      'logo stories'
+      'warn stories'
       'adults adults';
     column-gap: var(--space-4);
     min-height: 20rem;
   }
 
   .logo {
-    align-self: end;
+    align-self: center;
     margin: 0;
     font-size: clamp(2rem, 13vh, 3.5rem);
   }
 
-  .play-button {
-    min-height: 68px;
-    font-size: 1.75rem;
+  .home-screen .story-name {
+    font-size: var(--text-xs);
   }
 
   /* Não há altura para outra fileira: os botões vão para a linha do topo,

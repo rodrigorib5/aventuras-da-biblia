@@ -1,7 +1,7 @@
 /**
- * Episódio "Moisés e o êxodo" (Êxodo 1–14), ainda fora do menu. O estado editorial
- * fica em moises-review.ts, que só um revisor humano muda. Tudo é paráfrase: não
- * há falas bíblicas nem citações, e Deus nunca é desenhado.
+ * Episódio "Moisés e o êxodo" (Êxodo 1–14). O estado editorial fica em
+ * moises-review.ts, que só um revisor humano muda. Tudo é paráfrase: não há
+ * falas bíblicas nem citações, e Deus nunca é desenhado.
  */
 import {
   makeVoice,
@@ -12,6 +12,7 @@ import {
   type MemoryCard,
   type NarrationLine,
   type Scene,
+  type StoryId,
 } from './episode.ts';
 import { moisesReview } from './moises-review.ts';
 
@@ -534,6 +535,15 @@ export const cards: MemoryCard[] = [
   card('jarro-prata', 'jarroPrata', 'Jarro de prata', 'par'),
 ];
 
+/**
+ * O nome de cada história, dito ao abrir o mapa dela. Só falado. O de Noé mora
+ * aqui porque em noe.ts uma fala nova mudaria o código do texto revisado.
+ */
+export const nameLines: Record<StoryId, NarrationLine> = {
+  noe: voice.narration('nome-noe', 'Noé e a arca.'),
+  moises: voice.narration('nome-moises', 'Moisés e o êxodo.'),
+};
+
 /** Ao abrir "Histórias". */
 export const storyLine = voice.narration(
   'historia-moises',
@@ -562,6 +572,7 @@ export function allLines(): NarrationLine[] {
     ...gifts.map((gift) => gift.line),
     ...cards.map((card) => card.line),
     touchLine,
+    ...Object.values(nameLines),
     storyLine,
     peopleLine,
     ...moisesStory.characters.map((person) => characterLine(person.id)),

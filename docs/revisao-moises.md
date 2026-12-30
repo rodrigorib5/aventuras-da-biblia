@@ -4,11 +4,11 @@
 
 Este documento traz o que a criança ouve e lê no episódio, para uma pessoa revisar antes da publicação. Não é preciso saber programar.
 
-Os desenhos e a voz só aparecem no app, pelo endereço <https://rodrigorib5.github.io/aventuras-da-biblia/#moises>: a história ainda não aparece nas telas. Vale a pena jogar as sete fases além de ler.
+Os desenhos e a voz só aparecem no app: <https://rodrigorib5.github.io/aventuras-da-biblia/>, tocando no desenho de Moisés, no início. Vale a pena jogar as sete fases além de ler.
 
 ## 1. Estado e código do texto
 
-- **Código deste texto:** `b23fcac8f8fd`
+- **Código deste texto:** `be4a4eda3c94`
 - **Estado:** fica registrado no arquivo `src/content/moises-review.ts`. Enquanto não for `approved` (aprovado) ou `published` (publicado), o app mostra "Rascunho – aguardando revisão bíblica".
 
 ## 2. O que conferir
@@ -376,6 +376,8 @@ A fase inteira é sem música e sem confete, porque o fim fala do juízo; a aleg
 
 ## 5. Mapa das fases e presentes
 
+- Ao abrir o mapa desta história, pelo início ou por "Histórias", e ao escolhê-la em "Presentes" (só falado): Moisés e o êxodo.
+- O mesmo na outra história, gravado junto com esta: Noé e a arca.
 - No mapa: Toque em um número para jogar. Cada fase concluída abre o próximo lugar.
 - Ao tocar em uma fase fechada: Este lugar ainda está fechado. Jogue a fase anterior primeiro.
 - Ao tocar em um presente fechado: Este presente ainda está fechado.
@@ -440,7 +442,7 @@ Para registrar a aprovação:
    editorialStatus: 'approved',
    reviewer: 'nome do revisor',
    approvedAt: 'AAAA-MM-DD',
-   textCode: 'b23fcac8f8fd',
+   textCode: 'be4a4eda3c94',
    ```
 
 3. Grave com o botão "Commit changes", direto na `main`.

@@ -39,6 +39,8 @@ interface Book {
   gather: { people: string; gathered: string; calls?: string; closing: string };
   /** Depois das personagens. */
   check: string[];
+  /** Falas ditas antes da instrução do mapa. */
+  opening: string[];
   /** As falas das telas "Histórias", "Pessoas" e "Presentes". */
   storyLine: NarrationLine;
   peopleLine: NarrationLine;
@@ -90,6 +92,7 @@ const BOOKS: Record<StoryId, Book> = {
       calls: 'Chamar os animais',
       closing: 'Ao fechar a porta',
     },
+    opening: [],
     check: [
       '**Confira a ligação de Sem com Jesus:** a descrição de Sem diz que Jesus nasceu da família dele (Lucas 3.23, 36).',
     ],
@@ -106,7 +109,7 @@ const BOOKS: Record<StoryId, Book> = {
   moises: {
     file: 'revisao-moises.md',
     review: 'moises-review.ts',
-    play: `Os desenhos e a voz só aparecem no app, pelo endereço <${APP}#moises>: a história ainda não aparece nas telas. Vale a pena jogar as sete fases além de ler.`,
+    play: `Os desenhos e a voz só aparecem no app: <${APP}>, tocando no desenho de Moisés, no início. Vale a pena jogar as sete fases além de ler.`,
     drama: 'fala criada para Moisés',
     memory: 'Achar os pares do que o povo levou',
     puzzle: 'Montar o desenho',
@@ -117,6 +120,10 @@ const BOOKS: Record<StoryId, Book> = {
       closing: 'Ao terminar',
     },
     check: [],
+    opening: [
+      `Ao abrir o mapa desta história, pelo início ou por "Histórias", e ao escolhê-la em "Presentes" (só falado): ${moises.nameLines.moises.text}`,
+      `O mesmo na outra história, gravado junto com esta: ${moises.nameLines.noe.text}`,
+    ],
     storyLine: moises.storyLine,
     peopleLine: moises.peopleLine,
     closedGiftLine: moises.closedGiftLine,
@@ -371,6 +378,7 @@ export function reviewDocument(episode: Episode): string {
     '## 5. Mapa das fases e presentes',
     '',
     ...bullets([
+      ...book.opening,
       `No mapa: ${noe.levelMap.instruction.text}`,
       `Ao tocar em uma fase fechada: ${noe.levelMap.locked.text}`,
       `Ao tocar em um presente fechado: ${noe.levelMap.giftLocked.text}`,

@@ -24,6 +24,8 @@ import { useBackLevel } from '../../ui/useBackLevel';
 interface LevelMapProps {
   episode: Episode;
   completed: number;
+  /** Dito antes da instrução, quando o mapa acaba de ser aberto. */
+  greeting?: NarrationLine;
   /** Índice da fase que acabou de ser concluída. */
   finished?: number;
   /** O presente que essa conclusão acabou de abrir, se abriu algum. */
@@ -53,6 +55,7 @@ function useLayout(phases: number) {
 export function LevelMap({
   episode,
   completed,
+  greeting,
   finished,
   newGift,
   onExit,
@@ -100,7 +103,13 @@ export function LevelMap({
   const narration = useNarration();
   const { play, stop, unavailable } = narration;
   // O cartão termina dizendo onde tocar para sair dele.
-  const first = useRef(finished === undefined ? lines : [...lines, cueLine]);
+  const first = useRef(
+    finished !== undefined
+      ? [...lines, cueLine]
+      : greeting
+        ? [greeting, ...lines]
+        : lines,
+  );
 
   function walk(target: number, done?: () => void) {
     cancelAnimationFrame(frame.current);

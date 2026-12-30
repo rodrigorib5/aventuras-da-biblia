@@ -14,12 +14,11 @@ o que cada perfil já fez e como conversar sobre a história.
 dele dizem isso. Os desenhos e a voz são provisórios. Veja
 [Revisão bíblica](#revisão-bíblica).
 
-A tela inicial tem o botão "Jogar", que leva ao mapa das fases, e três botões
+A tela inicial tem um desenho grande para cada história, "Noé e a arca" e
+"Moisés e o êxodo" (Êxodo 1–14), que leva ao mapa das fases dela, e três botões
 menores, cada um com o seu desenho: "Histórias", "Pessoas" e "Presentes". A
 antiga cena de teste do motor saiu do menu e só abre pelo endereço, com
-`#teste-motor` no fim. Do mesmo jeito, `#moises` abre a história "Moisés e o
-êxodo" (Êxodo 1–14), em sete fases e quatro presentes, ainda em rascunho e que
-nenhuma tela oferece; o `#` sai do endereço assim que ela abre.
+`#teste-motor` no fim.
 
 **Estado:** publicado como rascunho. Os testes automáticos passam; aparelhos
 reais, uso com crianças e revisão bíblico-teológica ainda dependem de uma pessoa.

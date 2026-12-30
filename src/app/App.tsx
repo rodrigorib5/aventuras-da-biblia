@@ -1,4 +1,5 @@
 import { lazy, useEffect, useState } from 'react';
+import type { StoryId } from '../content/episode';
 import { GameScreen } from '../features/game/GameScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { unlockAudio } from '../features/episode/narrationPlayer';
@@ -28,28 +29,33 @@ const ParentsScreen = lazy(async () => ({
 
 // A cena de teste do motor saiu do menu: só abre pelo endereço.
 const ENGINE_TEST = '#teste-motor';
-// A história em construção: nenhuma tela a oferece, só o endereço.
-const MOSES = '#moises';
 
 const hashScreen = () =>
-  location.hash === ENGINE_TEST
-    ? 'game'
-    : location.hash === MOSES
-      ? 'moises'
-      : undefined;
+  location.hash === ENGINE_TEST ? ('game' as const) : undefined;
+
+/**
+ * Um "#" que não abre nada sai do endereço: com ele, o voltar do aparelho não
+ * desfaria os passos dentro de uma história (useBackLevel).
+ */
+function dropUnknownHash() {
+  if (location.hash && !hashScreen()) {
+    history.replaceState(history.state, '', location.pathname);
+  }
+}
 
 export function App() {
   const [screen, setScreen] = useState<
     | 'home'
     | 'game'
-    | 'noe'
-    | 'moises'
+    | 'episode'
     | 'stories'
     | 'characters'
     | 'collection'
     | 'profiles'
     | 'parents'
   >(() => hashScreen() ?? 'home');
+  // A última história jogada nesta sessão, em que as telas abrem. Não é gravada.
+  const [story, setStory] = useState<StoryId>('noe');
   const goHome = () => {
     // O estado fica: é nele que está a profundidade do voltar.
     if (location.hash) {
@@ -64,35 +70,33 @@ export function App() {
     const follow = () => {
       const next = hashScreen();
       if (next) setScreen(next);
+      else dropUnknownHash();
     };
+    dropUnknownHash();
     addEventListener('hashchange', follow);
     return () => removeEventListener('hashchange', follow);
   }, []);
 
-  // O "#" sai assim que a história abre: com ele no endereço, o voltar do
-  // aparelho não desfaria os passos dentro dela (useBackLevel).
-  useEffect(() => {
-    if (screen === 'moises' && location.hash) {
-      history.replaceState(history.state, '', location.pathname);
-    }
-  }, [screen]);
-
   // O áudio precisa ser liberado dentro do toque, antes de a tela carregar.
   const openWithSound =
-    (next: 'noe' | 'stories' | 'characters' | 'collection') => () => {
+    (next: 'stories' | 'characters' | 'collection') => () => {
       unlockAudio();
       setScreen(next);
     };
+  const play = (next: StoryId) => {
+    unlockAudio();
+    setStory(next);
+    setScreen('episode');
+  };
 
   if (screen === 'game') return <GameScreen onExit={goHome} />;
   if (screen === 'profiles') return <ProfilesScreen onDone={goHome} />;
   if (screen !== 'home') {
     const content = {
-      noe: <EpisodeScreen story="noe" onExit={goHome} />,
-      moises: <EpisodeScreen story="moises" onExit={goHome} />,
-      stories: <StoriesScreen onExit={goHome} onPlay={openWithSound('noe')} />,
-      characters: <CharactersScreen onExit={goHome} />,
-      collection: <CollectionScreen onExit={goHome} />,
+      episode: <EpisodeScreen story={story} onExit={goHome} />,
+      stories: <StoriesScreen initial={story} onExit={goHome} onPlay={play} />,
+      characters: <CharactersScreen initial={story} onExit={goHome} />,
+      collection: <CollectionScreen initial={story} onExit={goHome} />,
       parents: <ParentsScreen onExit={goHome} />,
     }[screen];
     return (
@@ -104,7 +108,7 @@ export function App() {
   }
   return (
     <HomeScreen
-      onPlay={openWithSound('noe')}
+      onPlay={play}
       onStories={openWithSound('stories')}
       onCharacters={openWithSound('characters')}
       onCollection={openWithSound('collection')}
