@@ -8,7 +8,7 @@ import {
 } from './adult';
 import { noeStory } from '../../src/content/noe';
 import { isApproved, noeReview } from '../../src/content/noe-review';
-import { finishScene, passQuiz } from './engine';
+import { finishScene, openStory, passQuiz } from './engine';
 import { expectLayout } from './layout';
 import {
   activeProfile,
@@ -241,7 +241,7 @@ test('editar um perfil mantém o progresso e o perfil ativo', async ({
   await openProfiles(page);
   await page.getByRole('button', { name: 'Aninha' }).click();
   await expect(chip.getByRole('img', { name: 'Leão' })).toBeVisible();
-  await page.getByRole('button', { name: 'Jogar' }).click();
+  await openStory(page, 'noe');
   await expect(
     page.getByRole('button', { name: /^Fase 4:.*aberta/ }),
   ).toBeVisible();
@@ -456,7 +456,7 @@ test('apagar tudo deixa o aparelho vazio e o app abrindo', async ({ page }) => {
     'Pronto para usar sem internet',
     { timeout: 120_000 },
   );
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await expect(
     page.getByRole('button', { name: /^Fase 1:.*aberta/ }),
   ).toBeVisible();
@@ -469,7 +469,7 @@ test('apagar tudo vale também para o que já estava na memória', async ({
   page,
 }) => {
   await page.goto('./');
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await page.getByRole('button', { name: /^Fase 1:/ }).click();
   await finishScene(page);
   await passQuiz(page, 0);
@@ -485,7 +485,7 @@ test('apagar tudo vale também para o que já estava na memória', async ({
   await expect(page.getByText('Dados apagados.')).toBeVisible();
   await button(page, 'Voltar').click();
 
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await expect(
     page.getByRole('button', { name: /^Fase 2:.*fechada/ }),
   ).toBeVisible();

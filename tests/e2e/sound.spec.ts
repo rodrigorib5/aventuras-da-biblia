@@ -1,7 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { promptLine, questionsOf, rightLine } from '../../src/content/noe-quiz';
 import { openParents } from './adult';
-import { clickUntilGone, finishScene, passGame, passQuiz } from './engine';
+import {
+  clickUntilGone,
+  finishScene,
+  openStory,
+  passGame,
+  passQuiz,
+  storyButton,
+} from './engine';
 import { readRecord, writeRecord } from './profiles';
 import { reload } from './reload';
 
@@ -36,7 +43,7 @@ const asked = (requests: string[], file: string) =>
 test('por padrão, abrir a fase 1 narra a introdução', async ({ page }) => {
   const requests = narrationRequests(page);
   await page.goto('./');
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await node(page, 1).click();
   await expect.poll(() => asked(requests, INTRO)).toBe(true);
 });
@@ -56,7 +63,7 @@ test('narração desligada: joga a fase 1 em silêncio, e a escolha fica', async
   await expect(narration).toContainText('Desligada');
   await button(page, 'Voltar').click();
 
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await expect(node(page, 1)).toBeVisible();
   await expect(page.locator('.level-caption')).toContainText(
     'Toque em um número',
@@ -85,7 +92,7 @@ test('narração desligada: joga a fase 1 em silêncio, e a escolha fica', async
     .poll(async () => (await readRecord(page, 'settings', 'sound'))?.value)
     .toContain('"narration":true');
   await button(page, 'Voltar').click();
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await node(page, 1).click();
   await expect.poll(() => asked(requests, INTRO)).toBe(true);
 });
@@ -106,7 +113,7 @@ test('gravação que falha: a escolha vale até fechar e o painel avisa', async 
   await expect(toggle(page, 'Narração')).not.toBeChecked();
 
   await button(page, 'Voltar').click();
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await node(page, 1).click();
   await expect(page.locator('.noe-text')).toContainText('Há muito tempo');
   expect(requests).toEqual([]);
@@ -205,9 +212,11 @@ async function seed(
 test('a música toca nas partes alegres e cala nas do juízo', async ({
   page,
 }) => {
+  // Joga várias fases: perto de 30 s.
+  test.setTimeout(90_000);
   await watchAudio(page);
   await seed(page, 3);
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await expectMusic(page, true);
 
   // Fase 2: cena alegre.
@@ -237,14 +246,14 @@ test('a música toca nas partes alegres e cala nas do juízo', async ({
   }
 
   await button(page, 'Início').click();
-  await expect(button(page, 'Jogar')).toBeVisible();
+  await expect(storyButton(page, 'noe')).toBeVisible();
   await expect.poll(async () => (await audioState(page)).loops).toBe(0);
 });
 
 test('com o app escondido a música para, e volta com ele', async ({ page }) => {
   await watchAudio(page);
   await page.goto('./');
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await expectMusic(page, true);
   await setHidden(page, true);
   await expectMusic(page, false);
@@ -285,7 +294,7 @@ for (const off of ['music', 'effects'] as const) {
     const requests = narrationRequests(page);
     await watchAudio(page);
     await seed(page, 2, { [off]: false });
-    await button(page, 'Jogar').click();
+    await openStory(page, 'noe');
     await expectMusic(page, off !== 'music');
     await node(page, 3).click();
     await gather(page);
@@ -317,7 +326,7 @@ test('sem AudioContext, chamar os leões mostra o texto e toca a voz', async ({
   });
   const requests = narrationRequests(page);
   await seed(page, 2);
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await expect(page.locator('main')).toHaveAttribute('data-music', 'off');
   await node(page, 3).click();
   await gather(page);
@@ -424,7 +433,7 @@ const skipToEnd = (page: Page) =>
  */
 async function openPhase2(page: Page, files = true): Promise<void> {
   await seed(page, 1);
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await node(page, 2).click();
   // O nome da fase ainda toca no mapa enquanto Noé anda.
   if (files) await playingFile(page, 'arca-narracao.mp3');
@@ -514,7 +523,7 @@ test('no mapa há um botão só: pausar, tocar e ouvir de novo', async ({
 }) => {
   await watchNarration(page);
   await page.goto('./');
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await playingPast(page, 0.2);
   await expect(listen(page)).toHaveCount(1);
   await button(page, 'Pausar').click();
@@ -637,7 +646,7 @@ const usedVoices = (page: Page) =>
 async function openWithoutFiles(page: Page): Promise<void> {
   await page.route('**/*.mp3', (route) => route.abort());
   await page.goto('./');
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await node(page, 1).click();
 }
 
@@ -753,7 +762,7 @@ for (const [phase, intro] of [
     await watchNarration(page);
     const requests = narrationRequests(page);
     await seed(page, phase - 1);
-    await button(page, 'Jogar').click();
+    await openStory(page, 'noe');
     await node(page, phase).click();
     await playingFile(page, intro);
     await expect(finish(page)).toHaveAttribute('aria-disabled', 'true');
@@ -828,7 +837,7 @@ test('no desafio certo e no cartão, a mesma fala e a mão em "Continuar"', asyn
   await watchNarration(page);
   const requests = narrationRequests(page);
   await seed(page, 0);
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await node(page, 1).click();
   await finishScene(page);
 
@@ -884,7 +893,7 @@ for (const [silent, phase] of [
       await page.route('**/*.mp3', (route) => route.abort());
       await seed(page, phase - 1);
     }
-    await button(page, 'Jogar').click();
+    await openStory(page, 'noe');
     await node(page, phase).click();
     await clickUntilGone(page, 'Ajudar');
     await expect(hand(page, 'Concluir fase')).toBeVisible();

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { allLines, gifts, noeStory } from '../../../src/content/noe';
 import { quizLines } from '../../../src/content/noe-quiz';
 import { openParents } from '../adult';
-import { playPhase } from '../engine';
+import { openStory, playPhase } from '../engine';
 import { collectProblems } from '../problems';
 import { createProfile, openProfiles, waitForStored } from '../profiles';
 import { openApp } from './launch';
@@ -15,8 +15,7 @@ const READY = 'Pronto para usar sem internet';
 const node = (page: Page, n: number) =>
   page.getByRole('button', { name: new RegExp(`^Fase ${n}:`) });
 
-const openNoe = (page: Page) =>
-  page.getByRole('button', { name: 'Jogar' }).click();
+const openNoe = (page: Page) => openStory(page, 'noe');
 
 /** Abre "Presentes", confere quantos estão abertos e volta ao início. */
 async function expectGifts(page: Page, open: number): Promise<void> {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { finishScene, passQuiz } from './engine';
+import { finishScene, openStory, passQuiz, storyButton } from './engine';
 import { collectProblems } from './problems';
 import {
   activeProfile,
@@ -163,7 +163,7 @@ for (const { name, breakStorage } of FAILURES) {
     await page.getByRole('button', { name: 'Ana' }).click();
 
     // Joga a primeira fase inteira, sem o aviso aparecer no caminho.
-    await page.getByRole('button', { name: 'Jogar' }).click();
+    await openStory(page, 'noe');
     await page.getByRole('button', { name: /^Fase 1:/ }).click();
     await expect(
       page.locator('.noe-stage[data-state=ready] canvas'),
@@ -194,15 +194,14 @@ for (const { name, breakStorage } of FAILURES.slice(0, 2)) {
     await page.goto('./');
 
     await expect(page.getByRole('alert')).toHaveText(WARNING);
-    await expect(page.getByRole('button', { name: 'Jogar' })).toBeEnabled();
+    await expect(storyButton(page, 'noe')).toBeEnabled();
   });
 }
 
 const phase = (page: Page, n: number, state: string) =>
   page.getByRole('button', { name: new RegExp(`^Fase ${n}:.*${state}`) });
 
-const play = (page: Page) =>
-  page.getByRole('button', { name: 'Jogar' }).click();
+const play = (page: Page) => openStory(page, 'noe');
 
 /**
  * Um upgrade aberto segura a fila do banco, como um aparelho lento. Ao soltar,

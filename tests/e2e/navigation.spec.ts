@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { holdButton, holdUntilQuestion, passAdultGate } from './adult';
-import { openEngine } from './engine';
+import { episodes } from '../../src/content/episodes';
+import { openEngine, openStory, pickStory, storyButton } from './engine';
 import { expectLayout, expectNoScroll } from './layout';
 import { activeProfile, createProfile, openProfiles } from './profiles';
 
@@ -26,6 +27,8 @@ const phase1 = (page: Page) => page.getByRole('button', { name: /^Fase 1:/ });
 
 for (const [width, height] of SIZES) {
   test(`cabe e dá para tocar em ${width}x${height}`, async ({ page }) => {
+    // Passa por todas as telas das duas histórias: perto de 30 s.
+    test.setTimeout(90_000);
     await page.setViewportSize({ width, height });
     await page.goto('./');
     await expect(button(page, 'Criar perfil')).toBeVisible();
@@ -45,20 +48,36 @@ for (const [width, height] of SIZES) {
     await expectWhole(page, 'coleção');
     await button(page, 'Início').click();
 
-    for (const [name, content] of [
-      ['Histórias', '.story-card'],
-      ['Pessoas', '.person-card'],
-    ]) {
-      await button(page, name).click();
-      await expect(page.locator(content)).toBeVisible();
-      await page.waitForTimeout(500);
-      await expectLayout(page, name);
-      await expectNoScroll(page, `${name} em ${width}x${height}`);
-      await expectWhole(page, name);
-      // Nada escrito fica cortado dentro do cartão.
-      await expectUncut(page, content);
-      await button(page, 'Início').click();
+    for (const story of ['moises', 'noe'] as const) {
+      for (const [name, content] of [
+        ['Histórias', '.story-card'],
+        ['Pessoas', '.person-card'],
+        ['Presentes', '.gift-grid'],
+      ]) {
+        const screen = `${name} (${story}) em ${width}x${height}`;
+        await button(page, name).click();
+        await expect(page.locator(content)).toBeVisible();
+        await pickStory(page, story).click();
+        await expect(page.locator(content)).toBeVisible();
+        await page.waitForTimeout(500);
+        await expectLayout(page, screen);
+        await expectNoScroll(page, screen);
+        await expectWhole(page, screen);
+        // Nada escrito fica cortado dentro do cartão.
+        if (name !== 'Presentes') await expectUncut(page, content);
+        // Cada pessoa da história cabe, com a descrição e a referência.
+        if (name === 'Pessoas') {
+          for (const person of episodes[story].story.characters) {
+            await button(page, person.name).click();
+            await expectNoScroll(page, `${person.name}: ${screen}`);
+            await expectUncut(page, content);
+          }
+        }
+        await button(page, 'Início').click();
+      }
     }
+    await expectNoScroll(page, `início em ${width}x${height}`);
+    await expectWhole(page, 'início');
 
     await openProfiles(page);
     await expectLayout(page, 'quem vai jogar');
@@ -113,7 +132,7 @@ for (const [width, height] of SIZES) {
     await expectLayout(page, 'confirmação de remoção');
     await button(page, 'Voltar').click();
 
-    await button(page, 'Jogar').click();
+    await openStory(page, 'noe');
     await expect(phase1(page)).toBeVisible();
     await expectLayout(page, 'mapa');
 
@@ -204,9 +223,12 @@ for (const [width, height] of SIZES) {
     await expect(button(page, 'Presentes')).toBeVisible();
     await expectLayout(page, 'início com aviso');
     await expectWhole(page, 'início com aviso');
-    // O que passa da tela se alcança rolando.
+    // O que passa da tela se alcança rolando. Ao centro: a rolagem mínima pode
+    // parar uma fração de pixel antes.
     const last = button(page, 'Área dos responsáveis');
-    await last.scrollIntoViewIfNeeded();
+    await last.evaluate((element) =>
+      element.scrollIntoView({ block: 'center' }),
+    );
     await expect(last).toBeInViewport({ ratio: 1 });
   });
 }
@@ -224,14 +246,14 @@ for (const [name, heading] of [
     await button(page, name).tap();
     await expect(title).toBeVisible();
     await button(page, 'Início').tap();
-    await expect(button(page, 'Jogar')).toBeVisible();
+    await expect(storyButton(page, 'noe')).toBeVisible();
 
     await tabTo(page, button(page, name));
     await page.keyboard.press('Enter');
     await expect(title).toBeVisible();
     await tabTo(page, button(page, 'Início'));
     await page.keyboard.press('Enter');
-    await expect(button(page, 'Jogar')).toBeVisible();
+    await expect(storyButton(page, 'noe')).toBeVisible();
   });
 }
 
@@ -261,9 +283,9 @@ async function tabTo(page: Page, target: Locator): Promise<void> {
 
 test('só com o teclado: jogar, abrir a fase 1 e voltar', async ({ page }) => {
   await page.goto('./');
-  await expect(button(page, 'Jogar')).toBeVisible();
+  await expect(storyButton(page, 'noe')).toBeVisible();
 
-  await tabTo(page, button(page, 'Jogar'));
+  await tabTo(page, storyButton(page, 'noe'));
   await page.keyboard.press('Enter');
   await expect(phase1(page)).toBeVisible();
 
@@ -278,22 +300,44 @@ test('só com o teclado: jogar, abrir a fase 1 e voltar', async ({ page }) => {
 
   await tabTo(page, button(page, 'Início'));
   await page.keyboard.press('Enter');
-  await expect(button(page, 'Jogar')).toBeVisible();
+  await expect(storyButton(page, 'noe')).toBeVisible();
 });
 
 test('um toque em "Jogar" chega ao mapa; a cena de teste só pelo endereço', async ({
   page,
 }) => {
   await page.goto('./');
-  await expect(button(page, 'Jogar')).toBeVisible();
+  await expect(storyButton(page, 'noe')).toBeVisible();
   await expect(
     page.getByRole('button', { name: /teste|motor|estrela/i }),
   ).toHaveCount(0);
 
-  await button(page, 'Jogar').tap();
+  await storyButton(page, 'noe').tap();
   await expect(phase1(page)).toBeVisible();
 
   await button(page, 'Início').tap();
   await openEngine(page);
   await expect(page.locator('.game-screen')).toBeVisible();
+});
+
+test('os dois desenhos do início se alcançam e se acionam só com o teclado', async ({
+  page,
+}) => {
+  await page.goto('./');
+  for (const story of ['noe', 'moises'] as const) {
+    await expect(storyButton(page, story)).toBeVisible();
+    const box = (await storyButton(page, story).boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
+    await tabTo(page, storyButton(page, story));
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByRole('heading', {
+        level: 1,
+        name: episodes[story].story.title,
+      }),
+    ).toBeVisible();
+    await tabTo(page, button(page, 'Início'));
+    await page.keyboard.press('Enter');
+  }
+  await expect(storyButton(page, 'noe')).toBeVisible();
 });

@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { noeStory } from '../../src/content/noe';
 import { openParents } from './adult';
-import { finishScene, passGame, playPhase, slot } from './engine';
+import {
+  finishScene,
+  openStory,
+  passGame,
+  playPhase,
+  slot,
+  storyButton,
+} from './engine';
 import { createProfile, openProfiles, waitForStored } from './profiles';
 
 // O que sai do aparelho não muda com a orientação.
@@ -111,7 +118,7 @@ test('um passeio por todas as telas só busca os arquivos do app e não envia na
   await createProfile(page, NICKNAME, 'Leão');
   await waitForStored(page, NICKNAME);
 
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await expect(page.getByRole('button', { name: /^Fase 1:/ })).toBeVisible();
   await contained('mapa');
   await page.getByRole('button', { name: /^Fase 1:/ }).click();
@@ -191,7 +198,7 @@ test('o navegador barra qualquer conexão com outro endereço', async ({
 }) => {
   await watchViolations(page);
   await page.goto('./');
-  await expect(button(page, 'Jogar')).toBeVisible();
+  await expect(storyButton(page, 'noe')).toBeVisible();
 
   const fetched = await page.evaluate(async (outside) => {
     const result = await fetch(`${outside}/fetch`, { mode: 'no-cors' }).then(

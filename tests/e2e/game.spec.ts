@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openEngine } from './engine';
+import { openEngine, storyButton } from './engine';
 import { collectProblems } from './problems';
 
 // Acima do limite de 16 contextos WebGL do Chromium, para um vazamento aparecer no console.
@@ -18,7 +18,7 @@ test('joga, toca a estrela e volta várias vezes sem vazar canvas', async ({
   await expect(
     page.getByRole('heading', { name: 'Aventuras da Bíblia' }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Jogar' })).toBeVisible();
+  await expect(storyButton(page, 'noe')).toBeVisible();
 
   for (let cycle = 1; cycle <= CYCLES; cycle++) {
     await openEngine(page);

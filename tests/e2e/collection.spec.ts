@@ -5,6 +5,7 @@ import {
   gifts,
   type Gift,
 } from '../../src/content/noe';
+import { episodes } from '../../src/content/episodes';
 import {
   createProfile,
   openProfiles,
@@ -14,6 +15,7 @@ import {
   writeRecord,
 } from './profiles';
 import { reload } from './reload';
+import { openStory, pickStory, storyButton } from './engine';
 
 // Sem o Service Worker, os testes veem os pedidos e podem bloquear arquivos.
 test.use({ serviceWorkers: 'block' });
@@ -74,7 +76,7 @@ test('quem já tinha terminado encontra a folha e o arco, sem gravar nada', asyn
     value: '6',
   });
   await reload(page);
-  await expect(button(page, 'Jogar')).toBeVisible();
+  await expect(storyButton(page, 'noe')).toBeVisible();
   const keys = await storedKeys(page, 'settings');
 
   await openCollection(page);
@@ -87,7 +89,7 @@ test('quem já tinha terminado encontra a folha e o arco, sem gravar nada', asyn
   await opened(page, 'folha').click();
 
   await button(page, 'Início').click();
-  await expect(button(page, 'Jogar')).toBeVisible();
+  await expect(storyButton(page, 'noe')).toBeVisible();
   expect(await storedKeys(page, 'settings')).toEqual(keys);
   expect((await readRecord(page, 'settings', `noeProgress:${id}`))?.value).toBe(
     '6',
@@ -186,9 +188,62 @@ test('sem o arquivo da tela, há aviso, "Recarregar" e "Início"', async ({
   await expect(button(page, 'Recarregar')).toBeVisible();
   expect(blocked).toBeGreaterThan(0);
   await button(page, 'Início').click();
-  await expect(button(page, 'Jogar')).toBeVisible();
+  await expect(storyButton(page, 'noe')).toBeVisible();
 
   // As outras telas continuam abrindo.
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await expect(page.getByRole('button', { name: /^Fase 1:/ })).toBeVisible();
+});
+
+test('em Moisés, os quatro presentes dela: fechados, e abertos pelo progresso', async ({
+  page,
+}) => {
+  const moises = episodes.moises;
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    requests.push(new URL(request.url()).pathname);
+  });
+  const asked = (id: string) =>
+    requests.some((path) => path.endsWith(`audio/moises/${id}.mp3`));
+
+  await page.goto('./');
+  await createProfile(page, 'Ana', 'Leão');
+  await waitForStored(page, 'Ana');
+  const id = await activeId(page);
+  await openCollection(page);
+  await pickStory(page, 'moises').click();
+  // Ao trocar, a voz diz o nome da história.
+  await expect.poll(() => asked(moises.nameLine.id)).toBe(true);
+  await expect(page.locator('.gift-card')).toHaveCount(moises.gifts.length);
+  await expect(closed(page)).toHaveCount(moises.gifts.length);
+  const first = page.locator('.gift-card').first();
+  await first.click();
+  await expect(caption(page)).toContainText(
+    moises.closedGiftLine(moises.gifts[0]).text,
+  );
+  await button(page, 'Início').click();
+
+  await writeRecord(page, 'settings', {
+    key: `moisesProgress:${id}`,
+    value: '7',
+  });
+  await writeRecord(page, 'settings', {
+    key: `moisesActivities:${id}`,
+    value: '["pares-saida"]',
+  });
+  await reload(page);
+  const keys = await storedKeys(page, 'settings');
+  await openCollection(page);
+  await pickStory(page, 'moises').click();
+  await expect(closed(page)).toHaveCount(1);
+  for (const gift of moises.gifts.filter((item) => item.id !== 'arbusto')) {
+    const card = button(page, `Presente: ${gift.name}`);
+    await card.click();
+    await expect(caption(page)).toContainText(gift.line.text);
+    await expect.poll(() => asked(gift.line.id)).toBe(true);
+  }
+  // Os de Noé continuam os de Noé.
+  await pickStory(page, 'noe').click();
+  await expect(closed(page)).toHaveCount(gifts.length);
+  expect(await storedKeys(page, 'settings')).toEqual(keys);
 });

@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { noeStory } from '../../src/content/noe';
 import { openParents, passAdultGate } from './adult';
-import { finishScene, openEngine, slot } from './engine';
+import { finishScene, openEngine, openStory, slot } from './engine';
 import {
   createProfile,
   openProfiles,
@@ -79,7 +79,13 @@ test('de cada tela aberta pelo início, voltar leva ao início', async ({
   page,
 }) => {
   await open(page);
-  for (const name of ['Jogar', 'Histórias', 'Pessoas', 'Presentes']) {
+  for (const name of [
+    'Jogar: Noé e a arca',
+    'Jogar: Moisés e o êxodo',
+    'Histórias',
+    'Pessoas',
+    'Presentes',
+  ]) {
     await button(page, name).click();
     await deep(page, 1);
     await expect(homeOnly(page)).toHaveCount(0);
@@ -108,7 +114,7 @@ test('cena, atividade e desafio voltam ao mapa, com o cartão da fase', async ({
 }) => {
   await open(page);
   await quiet(page);
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
 
   // Cena sem terminar: volta ao mapa sem concluir, e de novo ao início.
   await node(page, 1).click();
@@ -120,7 +126,7 @@ test('cena, atividade e desafio voltam ao mapa, com o cartão da fase', async ({
   await home(page);
 
   // Desafio.
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await node(page, 1).click();
   await finishScene(page);
   await expect(page.getByRole('heading', { name: 'Desafio' })).toBeVisible();
@@ -150,7 +156,7 @@ test('o painel do adulto e os cartões fecham sozinhos', async ({ page }) => {
   await open(page);
   // Cinco fases feitas: o primeiro presente do caminho já está aberto.
   await quiet(page, 5);
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await deep(page, 1);
 
   await button(page, 'Para o adulto').click();
@@ -183,7 +189,7 @@ test('abrir e fechar pelos botões não deixa entradas sobrando', async ({
   await open(page);
   await quiet(page);
   for (let i = 0; i < 10; i++) {
-    await button(page, 'Jogar').click();
+    await openStory(page, 'noe');
     await deep(page, 1);
     await button(page, 'Para o adulto').click();
     await deep(page, 2);
@@ -201,7 +207,7 @@ test('recarregar dentro de uma fase abre o início, e voltar sai', async ({
 }) => {
   await open(page);
   await quiet(page);
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await node(page, 1).click();
   await deep(page, 2);
   await reload(page);
@@ -275,7 +281,7 @@ test('cada entrada vem depois de um clique dado desde a última volta', async ({
   });
   await open(page);
   await quiet(page);
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await node(page, 1).click();
   await finishScene(page);
   await deep(page, 2);

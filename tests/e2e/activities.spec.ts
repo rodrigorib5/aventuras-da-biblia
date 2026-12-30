@@ -7,6 +7,7 @@ import {
   card,
   clickUntilGone,
   finishScene,
+  openStory,
   passQuiz,
   slot,
   solveMemory,
@@ -78,7 +79,7 @@ async function start(page: Page, nickname = 'Ana'): Promise<string> {
     value: '{"narration":false}',
   });
   await reload(page);
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   return id;
 }
 
@@ -116,7 +117,7 @@ test('montar a arca dá o presente e fica só no perfil', async ({ page }) => {
     value: '{"narration":false}',
   });
   await reload(page);
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
 
   await openPuzzle(page);
   for (const [i, index] of PIECES.entries()) {
@@ -213,7 +214,7 @@ test('"Mapa" no meio mantém a fase concluída, sem registrar', async ({
   await expect(node(page, 3)).toHaveAccessibleName(/aberta/);
 
   await reload(page);
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await expect(node(page, 2)).toHaveAccessibleName(/concluída/);
   expect(await stored(page, id)).toBeUndefined();
 });
@@ -239,6 +240,8 @@ test('montar de novo mostra o fecho, sem outro presente', async ({ page }) => {
 test('"Recomeçar o mapa" apaga o registro, e o presente volta a ser novo', async ({
   page,
 }) => {
+  // Monta duas vezes: perto de 30 s.
+  test.setTimeout(90_000);
   const id = await start(page);
   await openPuzzle(page);
   await build(page);
@@ -337,7 +340,7 @@ async function openMemory(
   });
   await writeRecord(page, 'settings', { key: 'sound', value: sound });
   await reload(page);
-  await button(page, 'Jogar').click();
+  await openStory(page, 'noe');
   await node(page, 5).click();
   await clickUntilGone(page, 'Ajudar');
   await finishScene(page);

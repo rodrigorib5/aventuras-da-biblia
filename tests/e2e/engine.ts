@@ -19,15 +19,21 @@ export async function openEngine(page: Page): Promise<void> {
   });
 }
 
-/** A história em construção também só abre pelo endereço. */
-export async function openMoises(page: Page): Promise<void> {
-  await expect(page.locator('h1').first()).toBeVisible();
-  await backDone(page);
-  await page.evaluate(() => {
-    location.hash = 'moises';
+/** O desenho do início que abre o mapa de uma história. */
+export const storyButton = (page: Page, story: StoryId) =>
+  page.getByRole('button', {
+    name: `Jogar: ${episodes[story].story.title}`,
+    exact: true,
   });
-  await expect(page.getByRole('button', { name: /^Fase 1:/ })).toBeVisible();
-}
+
+export const openStory = (page: Page, story: StoryId): Promise<void> =>
+  storyButton(page, story).click();
+
+/** Os desenhos que trocam de história, nas telas de conhecer e lembrar. */
+export const pickStory = (page: Page, story: StoryId) =>
+  page
+    .getByRole('group', { name: 'Escolher a história' })
+    .getByRole('button', { name: episodes[story].story.title, exact: true });
 
 /** O lugar do quadro de montar (0 a 5, por linha). */
 export const slot = (page: Page, index: number) =>

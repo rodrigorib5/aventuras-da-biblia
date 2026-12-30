@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { gifts } from '../../../src/content/noe';
 import { openParents } from '../adult';
-import { playPhase } from '../engine';
+import { openStory, playPhase } from '../engine';
 import { activeProfile, createProfile, waitForStored } from '../profiles';
 import { startStaticServer } from './staticServer';
 
@@ -85,7 +85,7 @@ test('o fluxo principal roda do começo ao fim, com e sem servidor', async ({
     await playPhase(first, 1);
     await button(first, 'Início').click();
     await expectArk(first);
-    await button(first, 'Jogar').click();
+    await openStory(first, 'noe');
     await expectPhasesDone(first);
     await first.close();
 
@@ -95,7 +95,7 @@ test('o fluxo principal roda do começo ao fim, com e sem servidor', async ({
     const page = await open();
     await expect(activeProfile(page)).toContainText('Ana');
     await expectArk(page);
-    await button(page, 'Jogar').click();
+    await openStory(page, 'noe');
     await expectPhasesDone(page);
     await playPhase(page, 0);
     await expectPhasesDone(page);

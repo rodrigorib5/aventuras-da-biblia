@@ -6,12 +6,13 @@ import { PIECES } from '../../src/features/episode/puzzleLogic';
 import {
   answerQuiz,
   clickUntilGone,
-  openMoises,
+  openStory,
   painted,
   playPhase,
   playScene,
   slot,
   solveMemory,
+  storyButton,
 } from './engine';
 import { expectLayout, expectNoScroll } from './layout';
 import {
@@ -69,7 +70,7 @@ async function tapScene(page: Page, x: number, y: number): Promise<void> {
   });
 }
 
-test('pelo endereço: mapa em rascunho, voz própria e as falas comuns de sempre', async ({
+test('pelo início: mapa em rascunho, voz própria e as falas comuns de sempre', async ({
   page,
 }) => {
   const audio: string[] = [];
@@ -77,7 +78,8 @@ test('pelo endereço: mapa em rascunho, voz própria e as falas comuns de sempre
     const found = /\/audio\/(.+)$/.exec(request.url());
     if (found) audio.push(found[1]);
   });
-  await page.goto('./#moises');
+  await page.goto('./');
+  await openStory(page, 'moises');
   await expect(
     page.getByRole('heading', { name: 'Moisés e o êxodo' }),
   ).toBeVisible();
@@ -87,18 +89,19 @@ test('pelo endereço: mapa em rascunho, voz própria e as falas comuns de sempre
   );
   await expect(page.locator('.level-node')).toHaveCount(story.scenes.length);
   expect(new URL(page.url()).hash).toBe('');
+  // Tocar antes da hora cala o resto: a instrução vem depois do nome.
+  await expect.poll(() => audio).toContain('noe/mapa-instrucao.mp3');
 
   await node(page, 1).click();
   await expect(page.getByText(bebe.narratorText)).toBeVisible();
   await expect(page.getByText(DRAFT)).toBeVisible();
   await expect.poll(() => audio).toContain('moises/bebe-narracao.mp3');
-  expect(audio).toContain('noe/mapa-instrucao.mp3');
   expect(audio).toContain('moises/fase-1.mp3');
   expect(audio).not.toContain('noe/fase-1.mp3');
 
   await button(page, 'Mapa').click();
   await button(page, 'Início').click();
-  await expect(button(page, 'Jogar')).toBeVisible();
+  await expect(storyButton(page, 'noe')).toBeVisible();
   expect(new URL(page.url()).hash).toBe('');
 });
 
@@ -106,20 +109,21 @@ test('o voltar do aparelho desfaz um passo por vez também aqui', async ({
   page,
 }) => {
   await page.goto('./');
-  await openMoises(page);
+  await openStory(page, 'moises');
   await node(page, 1).click();
   await expect(page.getByText(bebe.narratorText)).toBeVisible();
   await page.goBack();
   await expect(node(page, 1)).toBeVisible();
   await page.goBack();
-  await expect(button(page, 'Jogar')).toBeVisible();
+  await expect(storyButton(page, 'noe')).toBeVisible();
 });
 
 test('a fase 1 vai do desenho ao presente, sem festa e sem música', async ({
   page,
 }) => {
   test.setTimeout(120_000);
-  await page.goto('./#moises');
+  await page.goto('./');
+  await openStory(page, 'moises');
   await node(page, 1).click();
   await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
   await expect(main(page)).toHaveAttribute('data-music', 'off');
@@ -172,7 +176,7 @@ test('o progresso é do perfil, não toca em Noé e sai junto com o perfil', asy
     value: '["monte-arca"]',
   });
   await reload(page);
-  await openMoises(page);
+  await openStory(page, 'moises');
   await playPhase(page, 0, 'moises');
 
   await expect.poll(() => value(page, `moisesProgress:${ana}`)).toBe('1');
@@ -209,7 +213,7 @@ async function openAfter(page: Page, completed: number): Promise<string> {
     value: String(completed),
   });
   await reload(page);
-  await openMoises(page);
+  await openStory(page, 'moises');
   return ana;
 }
 
@@ -696,35 +700,6 @@ test('nas partes sérias o desenho não responde fora dos alvos', async ({
   await expect(canvas(page)).toHaveAttribute('data-reply', 'toque');
 });
 
-test('nenhuma tela do app cita nem oferece Moisés', async ({ page }) => {
-  const silent = async (screen: string) => {
-    expect(await page.content(), screen).not.toMatch(/Mois[eé]s|êxodo/i);
-  };
-  await page.goto('./');
-  await expect(button(page, 'Jogar')).toBeVisible();
-  await silent('início');
-
-  await button(page, 'Jogar').click();
-  await expect(node(page, 1)).toBeVisible();
-  await silent('mapa de Noé');
-  await button(page, 'Início').click();
-
-  for (const [name, ready] of [
-    ['Histórias', '.story-card'],
-    ['Pessoas', '.person-card'],
-    ['Presentes', '.gift-grid'],
-  ]) {
-    await page.getByRole('button', { name }).click();
-    await expect(page.locator(ready)).toBeVisible();
-    await silent(name);
-    await button(page, 'Início').click();
-  }
-
-  await openParents(page);
-  await expect(page.locator('.progress-panel')).toBeVisible();
-  await silent('área dos responsáveis');
-});
-
 /** A coluna vem depois do terceiro chamado; só então os alvos aparecem. */
 const column = (page: Page, state: string) =>
   expect(canvas(page)).toHaveAttribute('data-column', state, {
@@ -1084,7 +1059,7 @@ test('concluída a história, tudo abre de novo sem repetir presente; recomeçar
     await writeRecord(page, 'settings', { key, value: stored });
   }
   await reload(page);
-  await openMoises(page);
+  await openStory(page, 'moises');
 
   for (let n = 1; n <= story.scenes.length; n++) {
     await node(page, n).click();
@@ -1120,7 +1095,8 @@ test.describe('sem o Phaser', () => {
 
   test('a fase 1 se conclui pelos botões', async ({ page }) => {
     await page.route('**/phaser-*.js', (route) => route.abort());
-    await page.goto('./#moises');
+    await page.goto('./');
+    await openStory(page, 'moises');
     await node(page, 1).click();
     await expect(page.getByRole('alert')).toContainText(
       'Não foi possível abrir o desenho.',
@@ -1223,7 +1199,8 @@ for (const [width, height] of [
     test.skip(test.info().project.name !== 'retrato', 'define os tamanhos');
     test.setTimeout(240_000);
     await page.setViewportSize({ width, height });
-    await page.goto('./#moises');
+    await page.goto('./');
+    await openStory(page, 'moises');
     await expect(node(page, 1)).toBeVisible();
     await fits(page, 'mapa');
 
@@ -1401,7 +1378,8 @@ for (const [width, height] of [
   }) => {
     test.skip(test.info().project.name !== 'retrato', 'define os tamanhos');
     await page.setViewportSize({ width, height });
-    await page.goto('./#moises');
+    await page.goto('./');
+    await openStory(page, 'moises');
     await expect(node(page, 1)).toBeVisible();
     await page.waitForTimeout(500);
     const side = (await node(page, 1).boundingBox())!.width;

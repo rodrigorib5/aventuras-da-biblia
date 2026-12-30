@@ -8,6 +8,7 @@ import {
   celebrations,
   gifts,
   moisesStory,
+  nameLines,
   tapLines,
   introLines,
   gatherOf,
@@ -18,6 +19,7 @@ import { almostLine, showLine } from '../../src/content/noe-quiz';
 import { isApproved, type Review } from '../../src/content/noe-review';
 import { moisesReview } from '../../src/content/moises-review';
 import { storyProblems } from '../../src/content/storySchema';
+import { STORIES, STORY_IDS } from '../../src/content/storyIndex';
 import { PHASES } from '../../src/services/progressService';
 
 // O maior texto que um painel de Noé mostra, e que cabe em 320x568.
@@ -27,6 +29,18 @@ const lines = () => [...allLines(), ...quizLines()];
 
 describe('episódio de Moisés', () => {
   // Vale também depois de aprovado, com o código do texto que a pessoa leu.
+  it('o início usa os nomes e os registros dos episódios', () => {
+    expect(STORY_IDS).toEqual(Object.keys(episodes));
+    for (const id of STORY_IDS) {
+      const { story, nameLine } = episodes[id];
+      expect(STORIES[id].name).toBe(story.title);
+      expect(STORIES[id].review).toBe(story.review);
+      expect(nameLine.text).toBe(`${story.title}.`);
+      expect(nameLine.id).toBe(`nome-${id}`);
+      expect(allLines()).toContain(nameLine);
+    }
+  });
+
   it('tem todos os campos do §4.4', () => {
     expect(storyProblems(moisesStory, textCode(episodes.moises))).toEqual([]);
   });
@@ -280,8 +294,10 @@ describe('documento do revisor de Moisés', () => {
       expect(points).toContain(text);
     }
     expect(doc).toContain('src/content/moises-review.ts');
-    expect(doc).toContain('#moises');
-    expect(doc).not.toMatch(
+    // A história já está no início: o endereço escondido não existe mais.
+    expect(doc).not.toContain('#moises');
+    // Fora o nome da outra história, falado e gravado junto com esta.
+    expect(doc.replace(nameLines.noe.text, '')).not.toMatch(
       /noe-review|Buscar a família|Sem com Jesus|seis fases|para o Noé|\barca\b/,
     );
   });

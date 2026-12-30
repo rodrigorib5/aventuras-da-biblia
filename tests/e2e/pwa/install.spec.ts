@@ -1,5 +1,5 @@
 import { openParents, passAdultGate } from '../adult';
-import { openEngine } from '../engine';
+import { openEngine, storyButton } from '../engine';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -203,7 +203,7 @@ test('no app instalado não há botão nem passos', async ({ baseURL }) => {
     await expect(page.getByText(ANDROID_STEPS)).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Voltar' }).click();
-    await expect(page.getByRole('button', { name: 'Jogar' })).toBeVisible();
+    await expect(storyButton(page, 'noe')).toBeVisible();
     await expect(page.getByRole('button', { name: INSTALL })).toHaveCount(0);
     await expect(page.getByRole('button', { name: HOW_TO })).toHaveCount(0);
   } finally {

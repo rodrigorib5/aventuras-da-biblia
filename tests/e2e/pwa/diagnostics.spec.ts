@@ -1,5 +1,5 @@
 import { openParents } from '../adult';
-import { openEngine } from '../engine';
+import { openEngine, openStory } from '../engine';
 import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { activeProfile, createProfile, waitForStored } from '../profiles';
@@ -175,7 +175,7 @@ test.describe('cache incompleto', () => {
 
     // E o jogo de verdade: a primeira fase abre, ainda sem internet.
     await page.getByRole('button', { name: 'Voltar' }).click();
-    await page.getByRole('button', { name: 'Jogar' }).click();
+    await openStory(page, 'noe');
     await page.getByRole('button', { name: /^Fase 1:/ }).click();
     await expect(
       page.locator('.noe-stage[data-state=ready] canvas'),

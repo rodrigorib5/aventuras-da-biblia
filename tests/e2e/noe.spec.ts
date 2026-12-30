@@ -12,9 +12,11 @@ import {
   clickUntilGone,
   finishScene,
   gatherFamily,
+  openStory,
   painted,
   passQuiz,
   playPhase,
+  storyButton,
 } from './engine';
 import { expectLayout, expectNoScroll } from './layout';
 import {
@@ -29,8 +31,7 @@ import { reload } from './reload';
 const node = (page: Page, n: number) =>
   page.getByRole('button', { name: new RegExp(`^Fase ${n}:`) });
 
-const openNoe = (page: Page) =>
-  page.getByRole('button', { name: 'Jogar' }).click();
+const openNoe = (page: Page) => openStory(page, 'noe');
 
 const adult = (page: Page) =>
   page.getByRole('button', { name: 'Para o adulto' });
@@ -340,7 +341,7 @@ test('o aviso de rascunho acompanha o registro da revisão', async ({
   const shown = isApproved(noeReview) ? 0 : 1;
   const note = page.getByText('Rascunho – aguardando revisão bíblica');
   await page.goto('./');
-  await expect(page.getByRole('button', { name: 'Jogar' })).toBeVisible();
+  await expect(storyButton(page, 'noe')).toBeVisible();
   await expect(page.getByText('Rascunho', { exact: true })).toHaveCount(shown);
 
   await openNoe(page);

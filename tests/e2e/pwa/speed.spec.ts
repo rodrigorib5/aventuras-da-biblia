@@ -5,6 +5,7 @@
  */
 import { fileURLToPath } from 'node:url';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { storyButton } from '../engine';
 import { startStaticServer, type StaticServer } from './staticServer';
 
 const DIST = fileURLToPath(new URL('../../../dist', import.meta.url));
@@ -43,8 +44,7 @@ async function slowPage(context: BrowserContext): Promise<Page> {
   return page;
 }
 
-const play = (page: Page) =>
-  page.getByRole('button', { name: 'Jogar', exact: true });
+const play = (page: Page) => storyButton(page, 'noe');
 
 /** Abre o app e devolve a função que conta os milissegundos desde então. */
 async function open(page: Page): Promise<() => number> {
