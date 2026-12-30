@@ -400,7 +400,7 @@ npm ci
 | `npm run review-doc`    | Gera os documentos do revisor, um por história           |
 | `npm run narration`     | Gera os áudios que faltam das duas histórias             |
 
-As falas de Noé e as da fase 1 de Moisés foram geradas no ElevenLabs, uma por arquivo. O
+As falas de Noé e parte das de Moisés foram geradas no ElevenLabs, uma por arquivo. O
 `narration` só refaz um arquivo quando o texto dele muda ou o arquivo falta, e
 aí a fala sai na voz do Piper: regrave-a no ElevenLabs.
 
