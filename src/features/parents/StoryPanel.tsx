@@ -1,61 +1,85 @@
-/** A passagem, o objetivo e o que conversar. Tudo sai de noeStory. */
-import { noeStory } from '../../content/noe';
-import { isApproved, noeReview } from '../../content/noe-review';
+/** A passagem, o objetivo e o que conversar, de cada história. Abre em Noé. */
+import { useState } from 'react';
+import type { StoryId } from '../../content/episode';
+import { episodes } from '../../content/episodes';
+import { isApproved } from '../../content/noe-review';
+import { STORIES, STORY_IDS } from '../../content/storyIndex';
 
 export function StoryPanel() {
+  const [chosen, setChosen] = useState<StoryId>('noe');
+  const { story } = episodes[chosen];
+
   return (
     <section className="story-panel">
       <h2>A história e a conversa</h2>
-      {!isApproved(noeReview) && (
-        <p className="draft-banner">Rascunho – aguardando revisão bíblica</p>
-      )}
-      <p>
-        <strong>{noeStory.title}</strong> ·{' '}
-        {noeStory.biblicalReferences.join(', ')}
-      </p>
-
-      <h3>Objetivo</h3>
-      <p>{noeStory.learningGoal}</p>
-      <h3>Ideia central</h3>
-      <p>{noeStory.theologicalTheme}</p>
-      <details>
-        <summary>Resumo</summary>
-        <p>{noeStory.summary}</p>
-      </details>
-
-      <h3>Fases e passagens</h3>
-      <ol>
-        {noeStory.scenes.map((scene) => (
-          <li key={scene.id}>
-            {scene.title}: {scene.reference}
-          </li>
+      <div
+        className="story-choice"
+        role="group"
+        aria-label="Escolher a história"
+      >
+        {STORY_IDS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={id === chosen}
+            onClick={() => setChosen(id)}
+          >
+            {STORIES[id].name}
+          </button>
         ))}
-      </ol>
+      </div>
+      {/* A key fecha o que estava aberto ao trocar de história. */}
+      <div key={chosen}>
+        {!isApproved(STORIES[chosen].review) && (
+          <p className="draft-banner">Rascunho – aguardando revisão bíblica</p>
+        )}
+        <p>
+          <strong>{story.title}</strong> · {story.biblicalReferences.join(', ')}
+        </p>
 
-      <h3>Orientação</h3>
-      {noeStory.parentNotes.map((note) => (
-        <p key={note}>{note}</p>
-      ))}
+        <h3>Objetivo</h3>
+        <p>{story.learningGoal}</p>
+        <h3>Ideia central</h3>
+        <p>{story.theologicalTheme}</p>
+        <details>
+          <summary>Resumo</summary>
+          <p>{story.summary}</p>
+        </details>
 
-      <h3>Para conversar com a criança</h3>
-      <ul>
-        {noeStory.talk.map(({ question, reference }) => (
-          <li key={question}>
-            {question} <span className="talk-reference">{reference}</span>
-          </li>
-        ))}
-      </ul>
+        <h3>Fases e passagens</h3>
+        <ol>
+          {story.scenes.map((scene) => (
+            <li key={scene.id}>
+              {scene.title}: {scene.reference}
+            </li>
+          ))}
+        </ol>
 
-      <details>
-        <summary>Notas de sensibilidade</summary>
-        {noeStory.sensitivityNotes.map((note) => (
+        <h3>Orientação</h3>
+        {story.parentNotes.map((note) => (
           <p key={note}>{note}</p>
         ))}
-      </details>
-      <p>
-        As falas marcadas como <strong>Encenação</strong> foram criadas para a
-        brincadeira e não são citações da Bíblia.
-      </p>
+
+        <h3>Para conversar com a criança</h3>
+        <ul>
+          {story.talk.map(({ question, reference }) => (
+            <li key={question}>
+              {question} <span className="talk-reference">{reference}</span>
+            </li>
+          ))}
+        </ul>
+
+        <details>
+          <summary>Notas de sensibilidade</summary>
+          {story.sensitivityNotes.map((note) => (
+            <p key={note}>{note}</p>
+          ))}
+        </details>
+        <p>
+          As falas marcadas como <strong>Encenação</strong> foram criadas para a
+          brincadeira e não são citações da Bíblia.
+        </p>
+      </div>
     </section>
   );
 }

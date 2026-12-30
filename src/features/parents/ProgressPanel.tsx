@@ -3,7 +3,9 @@
  * linhas seguem a ordem em que os perfis foram criados.
  */
 import { useEffect, useState } from 'react';
-import { gifts as noeGifts } from '../../content/noe';
+import type { StoryId } from '../../content/episode';
+import { episodes } from '../../content/episodes';
+import { STORIES, STORY_IDS } from '../../content/storyIndex';
 import {
   loadState,
   PHASES,
@@ -16,19 +18,38 @@ import { avatarOf } from '../profiles/avatars';
 const ACTIVITIES: Record<string, string> = {
   'monte-arca': 'montar a arca',
   pares: 'achar os pares',
+  'monte-arbusto': 'montar o desenho',
+  'pares-saida': 'achar os pares',
 };
 
 /** A chave de quem jogou sem perfil; nenhum id de perfil é vazio. */
 const NOBODY = '';
 
-function Details({ state }: { state: StoryState | undefined }) {
+type States = Record<StoryId, StoryState | undefined>;
+
+/** Há registro de alguma coisa em alguma das histórias. */
+const played = (states: States) =>
+  STORY_IDS.some((story) => {
+    const state = states[story];
+    return !!state && (state.started || state.activities.length > 0);
+  });
+
+function Details({
+  story,
+  state,
+}: {
+  story: StoryId;
+  state: StoryState | undefined;
+}) {
   // Sem resposta não é o mesmo que não ter começado.
   if (!state) return <p>Não foi possível ler o progresso.</p>;
   const done = state.activities.flatMap((id) => ACTIVITIES[id] ?? []);
-  const gifts = openGifts(noeGifts, state).map((gift) => gift.name);
+  const gifts = openGifts(episodes[story].gifts, state).map(
+    (gift) => gift.name,
+  );
   return (
     <>
-      <p>{storyWords(state, PHASES.noe)}</p>
+      <p>{storyWords(state, PHASES[story])}</p>
       <p>Atividades: {done.join(', ') || 'nenhuma ainda'}.</p>
       <p>Presentes: {gifts.join(', ') || 'nenhum ainda'}.</p>
     </>
@@ -38,15 +59,20 @@ function Details({ state }: { state: StoryState | undefined }) {
 export function ProgressPanel() {
   const storage = useProfileStore((state) => state.storage);
   const profiles = useProfileStore((state) => state.profiles);
-  const [states, setStates] = useState<Map<string, StoryState | undefined>>();
+  const [states, setStates] = useState<Map<string, States>>();
 
   useEffect(() => {
     if (storage === 'loading') return;
     let cancelled = false;
     const ids = [...profiles.map((profile) => profile.id), NOBODY];
-    void Promise.all(
-      ids.map(async (id) => [id, await loadState('noe', id || null)] as const),
-    ).then((read) => {
+    const load = async (id: string) => {
+      const [noe, moises] = await Promise.all([
+        loadState('noe', id || null),
+        loadState('moises', id || null),
+      ]);
+      return [id, { noe, moises }] as const;
+    };
+    void Promise.all(ids.map(load)).then((read) => {
       if (!cancelled) setStates(new Map(read));
     });
     return () => {
@@ -60,7 +86,9 @@ export function ProgressPanel() {
     name: profile.nickname,
     picture: avatarOf(profile.avatar).src,
   }));
-  if (nobody && (nobody.started || nobody.activities.length > 0)) {
+  // Sem resposta sobre alguma história, não dá para dizer que ninguém jogou.
+  const allRead = !!nobody && STORY_IDS.every((story) => nobody[story]);
+  if (nobody && played(nobody)) {
     rows.push({ id: NOBODY, name: 'Sem perfil', picture: '' });
   }
 
@@ -71,7 +99,7 @@ export function ProgressPanel() {
         <p>Carregando…</p>
       ) : rows.length === 0 ? (
         <p>
-          {nobody
+          {allRead
             ? 'Ninguém jogou ainda.'
             : 'Não foi possível ler o progresso.'}
         </p>
@@ -83,7 +111,12 @@ export function ProgressPanel() {
                 {picture && <img className="avatar" src={picture} alt="" />}
                 {name}
               </h3>
-              <Details state={states.get(id)} />
+              {STORY_IDS.map((story) => (
+                <div key={story} className="progress-story" data-story={story}>
+                  <h4>{STORIES[story].name}</h4>
+                  <Details story={story} state={states.get(id)?.[story]} />
+                </div>
+              ))}
             </li>
           ))}
         </ul>

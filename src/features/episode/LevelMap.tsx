@@ -374,7 +374,7 @@ export function LevelMap({
               ))}
               <ConfirmAction
                 label="Recomeçar o mapa"
-                question="Apagar o progresso e os presentes deste perfil?"
+                question={`Apagar o progresso e os presentes de ${story.title} deste perfil?`}
                 confirmLabel="Sim, recomeçar"
                 onConfirm={() => {
                   setAdult(false);

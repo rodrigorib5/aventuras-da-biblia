@@ -5,10 +5,17 @@ import {
   readDeviceBackup,
   type Backup,
   type BackupProblem,
-  type NoeRecord,
+  type StoryRecord,
+  type StoryRecords,
 } from '../../services/backupService';
-import { gifts as noeGifts } from '../../content/noe';
-import { loadState, PHASES } from '../../services/progressService';
+import type { StoryId } from '../../content/episode';
+import { episodes } from '../../content/episodes';
+import { STORIES, STORY_IDS } from '../../content/storyIndex';
+import {
+  loadState,
+  PHASES,
+  type StoryState,
+} from '../../services/progressService';
 import { openGifts, storyWords } from '../../services/rewards';
 import { restoreBackup, useProfileStore } from '../../stores/profileStore';
 import { ConfirmAction } from '../../ui/ConfirmAction';
@@ -30,17 +37,30 @@ const PROBLEMS: Record<BackupProblem | 'too-big' | 'unreadable', string> = {
 const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
 /** Há registro de quem jogou sem perfil. */
-const played = ({ progress, activities }: NoeRecord) =>
-  progress !== null || activities.length > 0;
+const played = (records: StoryRecords) =>
+  STORY_IDS.some(
+    (story) =>
+      records[story].progress !== null || records[story].activities.length > 0,
+  );
+
+/** O mesmo, do que está no aparelho. */
+const onDevice = (state: StoryState | undefined) =>
+  !!state && (state.started || state.activities.length > 0);
 
 /** Até onde chegou, com as palavras da tela. */
-function reached({ progress, activities }: NoeRecord): string {
+function reached(
+  story: StoryId,
+  { progress, activities }: StoryRecord,
+): string {
   const completed = progress ?? 0;
   const words = storyWords(
     { started: progress !== null, completed, activities },
-    PHASES.noe,
+    PHASES[story],
   );
-  const gifts = openGifts(noeGifts, { completed, activities }).length;
+  const gifts = openGifts(episodes[story].gifts, {
+    completed,
+    activities,
+  }).length;
   const count =
     gifts === 0
       ? 'Nenhum presente'
@@ -49,6 +69,25 @@ function reached({ progress, activities }: NoeRecord): string {
         : `${gifts} presentes`;
   return `${words}. ${count}.`;
 }
+
+/** Uma pessoa do resumo, com uma linha por história. */
+const Incoming = ({
+  name,
+  records,
+}: {
+  name: string;
+  records: StoryRecords;
+}) => (
+  <li>
+    <strong>{name}</strong>
+    {STORY_IDS.map((story) => (
+      <span key={story} className="backup-story">
+        {' '}
+        {STORIES[story].name}: {reached(story, records[story])}
+      </span>
+    ))}
+  </li>
+);
 
 function download(text: string): void {
   const now = new Date();
@@ -81,6 +120,8 @@ export function BackupPanel() {
   const [chosen, setChosen] = useState<{
     backup: Backup;
     hasNobody: boolean;
+    /** O aviso do arquivo anterior a Moisés; undefined se não for um deles. */
+    older?: string;
     turn: number;
   }>();
   const [restored, setRestored] = useState(false);
@@ -135,11 +176,28 @@ export function BackupPanel() {
     const result = parseBackup(text);
     if ('problem' in result) return refuse(result.problem);
 
-    const nobody = await loadState('noe', null);
+    const nobody = await Promise.all(
+      STORY_IDS.map((story) => loadState(story, null)),
+    );
+    let older: string | undefined;
+    if (result.older) {
+      const moses = await Promise.all(
+        [...profiles.map(({ id }) => id), null].map((id) =>
+          loadState('moises', id),
+        ),
+      );
+      older =
+        'Esta cópia é de uma versão anterior e não traz a história de Moisés.';
+      // Sem resposta do aparelho, o aviso vale: pode haver o que perder.
+      if (moses.some((state) => !state || onDevice(state))) {
+        older += ' O progresso de Moisés neste aparelho será apagado.';
+      }
+    }
     if (turn !== latest.current) return;
     setChosen({
       backup: result.backup,
-      hasNobody: !!nobody && (nobody.started || nobody.activities.length > 0),
+      hasNobody: nobody.some(onDevice),
+      older,
       turn,
     });
   }
@@ -218,20 +276,20 @@ export function BackupPanel() {
             Cópia de{' '}
             {new Date(chosen.backup.exportedAt).toLocaleDateString('pt-BR')}
           </h3>
+          {chosen.older && <p className="backup-older">{chosen.older}</p>}
           <p>Vai entrar:</p>
           {chosen.backup.profiles.length > 0 ||
           played(chosen.backup.withoutProfile) ? (
             <ul className="backup-incoming">
-              {chosen.backup.profiles.map(({ id, nickname, noe }) => (
-                <li key={id}>
-                  <strong>{nickname}</strong>: {reached(noe)}
-                </li>
+              {chosen.backup.profiles.map(({ id, nickname, noe, moises }) => (
+                <Incoming key={id} name={nickname} records={{ noe, moises }} />
               ))}
               {played(chosen.backup.withoutProfile) && (
-                <li key="">
-                  <strong>{NOBODY}</strong>:{' '}
-                  {reached(chosen.backup.withoutProfile)}
-                </li>
+                <Incoming
+                  key=""
+                  name={NOBODY}
+                  records={chosen.backup.withoutProfile}
+                />
               )}
             </ul>
           ) : (

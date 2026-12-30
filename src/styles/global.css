@@ -526,6 +526,14 @@ input:focus-visible {
   overflow-wrap: anywhere;
 }
 
+.backup-story {
+  display: block;
+}
+
+.backup-older {
+  font-weight: 700;
+}
+
 .backup-summary h3 {
   margin: 0;
   color: var(--ink);
@@ -668,7 +676,30 @@ input:focus-visible {
   margin: var(--space-1) 0 0;
 }
 
+.progress-story h4 {
+  margin: var(--space-2) 0 0;
+  color: var(--ink);
+}
+
 /* Texto para o adulto: corrido, com o que é longo em blocos que abrem. */
+.story-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.story-choice button {
+  min-height: 48px;
+  border: 3px solid var(--line);
+  background: var(--white);
+}
+
+/* Borda grossa: a escolhida não depende só de cor. */
+.story-choice button[aria-pressed='true'] {
+  border: 5px solid var(--green);
+  background: var(--green-light);
+}
+
 .story-panel h3 {
   margin: var(--space-4) 0 0;
   color: var(--ink);

@@ -1,8 +1,10 @@
 /**
  * A cópia dos dados em um arquivo (FR-056, FR-057): o formato, a conferência, a
  * leitura do aparelho e a troca. O formato fica com as famílias: o app tem de
- * continuar lendo a versão 1.
+ * continuar lendo a versão 1, anterior à história de Moisés. Grava sempre a 2.
  */
+import type { StoryId } from '../content/episode.ts';
+import { moisesStory } from '../content/moises.ts';
 import { noeStory } from '../content/noe.ts';
 import {
   AVATAR_IDS,
@@ -27,24 +29,36 @@ const APP = 'aventuras-da-biblia';
 /** O maior número que o Date aceita. */
 const MAX_DATE = 8.64e15;
 
-// Um episódio novo não exige outra lista.
-const ACTIVITY_IDS: string[] = noeStory.scenes.flatMap(
-  (scene) => scene.game?.id ?? [],
-);
+const STORIES = Object.keys(PHASES) as StoryId[];
+
+// As atividades saem das cenas: uma nova não exige outra lista.
+const ids = (scenes: { game?: { id: string } }[]) =>
+  scenes.flatMap((scene) => scene.game?.id ?? []);
+const ACTIVITY_IDS: Record<StoryId, string[]> = {
+  noe: ids(noeStory.scenes),
+  moises: ids(moisesStory.scenes),
+};
 
 /** progress null: este perfil nunca abriu o episódio. */
-export interface NoeRecord {
+export interface StoryRecord {
   progress: number | null;
   activities: string[];
 }
 
+export type StoryRecords = Record<StoryId, StoryRecord>;
+
+const byStory = (record: (story: StoryId) => StoryRecord): StoryRecords => ({
+  noe: record('noe'),
+  moises: record('moises'),
+});
+
 export interface Backup {
   app: typeof APP;
-  formatVersion: 1;
+  formatVersion: 2;
   exportedAt: string; // ISO, UTC
   activeProfileId: string | null;
-  profiles: (Profile & { noe: NoeRecord })[];
-  withoutProfile: NoeRecord;
+  profiles: (Profile & StoryRecords)[];
+  withoutProfile: StoryRecords;
   settings: { sound: SoundSettings };
 }
 
@@ -84,28 +98,33 @@ function integer(value: unknown, max: number): number {
   return value;
 }
 
-function noeRecord(value: unknown): NoeRecord {
+function storyRecord(story: StoryId, value: unknown): StoryRecord {
   const { progress, activities } = fields(value, 'progress', 'activities');
   const done = list(activities).map((id) => {
-    check(typeof id === 'string' && ACTIVITY_IDS.includes(id));
+    check(typeof id === 'string' && ACTIVITY_IDS[story].includes(id));
     return id;
   });
   check(new Set(done).size === done.length);
   return {
-    progress: progress === null ? null : integer(progress, PHASES.noe),
+    progress: progress === null ? null : integer(progress, PHASES[story]),
     activities: done,
   };
 }
 
-function profile(value: unknown): Backup['profiles'][number] {
-  const { id, nickname, avatar, createdAt, noe } = fields(
+/** A versão 1 não tem Moisés: ele entra sem nenhum registro. */
+const NO_RECORD = (): StoryRecord => ({ progress: null, activities: [] });
+
+function profile(value: unknown, version: 1 | 2): Backup['profiles'][number] {
+  const stories: StoryId[] = version === 1 ? ['noe'] : STORIES;
+  const data = fields<string>(
     value,
     'id',
     'nickname',
     'avatar',
     'createdAt',
-    'noe',
+    ...stories,
   );
+  const { id, nickname, avatar, createdAt } = data;
   // 'sem-perfil' é a chave de quem jogou sem escolher ninguém.
   check(typeof id === 'string' && id.length >= 1 && id.length <= 64);
   check(id !== 'sem-perfil');
@@ -118,8 +137,18 @@ function profile(value: unknown): Backup['profiles'][number] {
     nickname,
     avatar: avatar as AvatarId,
     createdAt: integer(createdAt, MAX_DATE),
-    noe: noeRecord(noe),
+    ...byStory((story) =>
+      stories.includes(story) ? storyRecord(story, data[story]) : NO_RECORD(),
+    ),
   };
+}
+
+function withoutProfile(value: unknown, version: 1 | 2): StoryRecords {
+  if (version === 1) {
+    return { noe: storyRecord('noe', value), moises: NO_RECORD() };
+  }
+  const data = fields<string>(value, ...STORIES);
+  return byStory((story) => storyRecord(story, data[story]));
 }
 
 function content(data: unknown): Backup {
@@ -133,14 +162,15 @@ function content(data: unknown): Backup {
     'withoutProfile',
     'settings',
   );
-  check(top.formatVersion === 1);
+  const version = top.formatVersion;
+  check(version === 1 || version === 2);
 
   const { exportedAt, activeProfileId } = top;
   check(typeof exportedAt === 'string');
   check(!Number.isNaN(Date.parse(exportedAt)));
   check(new Date(exportedAt).toISOString() === exportedAt);
 
-  const profiles = list(top.profiles).map(profile);
+  const profiles = list(top.profiles).map((item) => profile(item, version));
   const ids = new Set(profiles.map(({ id }) => id));
   check(ids.size === profiles.length);
   check(
@@ -158,11 +188,11 @@ function content(data: unknown): Backup {
 
   return {
     app: APP,
-    formatVersion: 1,
+    formatVersion: 2,
     exportedAt,
     activeProfileId,
     profiles,
-    withoutProfile: noeRecord(top.withoutProfile),
+    withoutProfile: withoutProfile(top.withoutProfile, version),
     settings: {
       sound: {
         narration: boolean(narration),
@@ -173,10 +203,13 @@ function content(data: unknown): Backup {
   };
 }
 
-/** Na ordem: JSON, app, versão e conteúdo. O tamanho se confere antes de ler. */
+/**
+ * Na ordem: JSON, app, versão e conteúdo. O tamanho se confere antes de ler.
+ * older: o arquivo é da versão 1, sem a história de Moisés.
+ */
 export function parseBackup(
   text: string,
-): { backup: Backup } | { problem: BackupProblem } {
+): { backup: Backup; older: boolean } | { problem: BackupProblem } {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -185,11 +218,11 @@ export function parseBackup(
   }
   const { app, formatVersion } = Object(data) as Partial<Fields<keyof Backup>>;
   if (app !== APP) return { problem: 'not-backup' };
-  if (Number.isInteger(formatVersion) && (formatVersion as number) > 1) {
+  if (Number.isInteger(formatVersion) && (formatVersion as number) > 2) {
     return { problem: 'newer' };
   }
   try {
-    return { backup: content(data) };
+    return { backup: content(data), older: formatVersion === 1 };
   } catch (error) {
     if (error instanceof Damaged) return { problem: 'damaged' };
     throw error;
@@ -217,20 +250,22 @@ export async function readDeviceBackup(): Promise<string> {
   );
   const stored = new Map(settings.map(({ key, value }) => [key, value]));
 
-  const record = (id: string | null): NoeRecord => {
-    const progress = stored.get(progressKey('noe', id));
-    return {
-      progress: progress === undefined ? null : parseProgress('noe', progress),
-      activities: parseActivities(stored.get(activitiesKey('noe', id))).filter(
-        (activity) => ACTIVITY_IDS.includes(activity),
-      ),
-    };
-  };
+  const records = (id: string | null): StoryRecords =>
+    byStory((story) => {
+      const progress = stored.get(progressKey(story, id));
+      return {
+        progress:
+          progress === undefined ? null : parseProgress(story, progress),
+        activities: parseActivities(
+          stored.get(activitiesKey(story, id)),
+        ).filter((activity) => ACTIVITY_IDS[story].includes(activity)),
+      };
+    });
 
   const active = stored.get('activeProfileId');
   const backup: Backup = {
     app: APP,
-    formatVersion: 1,
+    formatVersion: 2,
     exportedAt: new Date().toISOString(),
     activeProfileId:
       profiles.find((profile) => profile.id === active)?.id ?? null,
@@ -239,9 +274,9 @@ export async function readDeviceBackup(): Promise<string> {
       nickname: normalizeNickname(String(nickname ?? '')) ?? 'Sem nome',
       avatar: AVATAR_IDS.includes(avatar) ? avatar : ('sheep' as AvatarId),
       createdAt,
-      noe: record(id),
+      ...records(id),
     })),
-    withoutProfile: record(null),
+    withoutProfile: records(null),
     settings: { sound: parseSound(stored.get('sound')) },
   };
 
@@ -261,22 +296,25 @@ export async function replaceAllData(backup: Backup): Promise<void> {
   if (backup.activeProfileId !== null) {
     records.push({ key: 'activeProfileId', value: backup.activeProfileId });
   }
-  const noe = [
-    ...backup.profiles.map((profile) => [profile.id, profile.noe] as const),
+  const owners = [
+    ...backup.profiles.map((profile) => [profile.id, profile] as const),
     [null, backup.withoutProfile] as const,
   ];
-  for (const [id, { progress, activities }] of noe) {
-    if (progress !== null) {
-      records.push({
-        key: progressKey('noe', id),
-        value: String(progress),
-      });
-    }
-    if (activities.length > 0) {
-      records.push({
-        key: activitiesKey('noe', id),
-        value: JSON.stringify(activities),
-      });
+  for (const [id, stories] of owners) {
+    for (const story of STORIES) {
+      const { progress, activities } = stories[story];
+      if (progress !== null) {
+        records.push({
+          key: progressKey(story, id),
+          value: String(progress),
+        });
+      }
+      if (activities.length > 0) {
+        records.push({
+          key: activitiesKey(story, id),
+          value: JSON.stringify(activities),
+        });
+      }
     }
   }
 
