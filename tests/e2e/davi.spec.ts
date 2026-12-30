@@ -18,6 +18,7 @@ import {
   storedKeys,
   waitForStored,
 } from './profiles';
+import { reload } from './reload';
 
 // Sem o Service Worker, os testes veem e cortam os pedidos de áudio.
 test.use({ serviceWorkers: 'block' });
@@ -107,7 +108,7 @@ test('a fase 1 vai das ovelhas ao presente e fica concluída', async ({
 
   // Reaberta, continua concluída.
   await button(page, 'Início').click();
-  await page.reload();
+  await reload(page);
   await openStory(page, 'davi');
   await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
 });
