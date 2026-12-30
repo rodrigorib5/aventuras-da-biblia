@@ -40,8 +40,8 @@ aparelho, inclusive a escolha da história e Moisés.
 
 - O botão **"Instalar app"** só aparece quando o navegador oferece a instalação.
   Sem a oferta, o app mostra os passos escritos.
-- **Voltar:** desfaz um passo por vez (cartão ou painel, fase, tela) e só na
-  tela inicial sai do app. Depois de sair de uma atividade pelo voltar, o cartão
+- **Voltar:** desfaz um passo por vez (texto da cena, cartão ou painel, fase,
+  tela) e só na tela inicial sai do app. Depois de sair de uma atividade pelo voltar, o cartão
   da fase aparece sem que tenha havido um toque: um segundo voltar seguido vai
   direto ao início. O app não fecha.
 - **Aba anônima ou privada** não serve para guardar o progresso.

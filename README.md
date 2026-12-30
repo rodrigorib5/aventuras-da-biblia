@@ -81,8 +81,9 @@ essa área e quando volta a ficar visível.
 ## Voltar do aparelho
 
 O botão ou gesto de voltar faz o mesmo que o botão de voltar da tela: fecha o
-cartão ou o painel, sai da fase para o mapa e da tela para o início. Só na tela
-inicial ele sai do app ([useBackLevel.ts](src/ui/useBackLevel.ts)).
+texto da cena aberto pelo botão, o cartão ou o painel, sai da fase para o mapa e
+da tela para o início. Só na tela inicial ele sai do app
+([useBackLevel.ts](src/ui/useBackLevel.ts)).
 
 O que muda de um navegador ou aparelho para outro, e o que ainda não foi
 conferido, está em [docs/navegadores.md](docs/navegadores.md).
@@ -188,7 +189,7 @@ para o aparelho (não para cada perfil) e continuam como ficaram depois de fecha
 o app. Começam ligadas, e "Apagar todos os dados" as liga de novo.
 
 - **Narração:** a voz que conta a história. Desligada, nada é lido, os botões de
-  ouvir somem e o texto continua na tela para o adulto ler.
+  ouvir somem e o texto da cena aparece sozinho para o adulto ler.
 - **Música:** uma melodia original, calculada no próprio aparelho
   ([music.ts](src/features/episode/music.ts)); não há arquivo nem música de
   terceiros. Toca no mapa e nas fases alegres, mais baixa enquanto a voz fala, e
@@ -206,9 +207,21 @@ arquivo falha), "Tocar" relê o trecho que foi interrompido. Tocar no desenho ou
 em "Concluir fase" avança sem esperar a voz acabar.
 
 Com o app escondido ou a tela bloqueada, música e narração param; a narração só
-volta com "Tocar". Se o áudio falhar, a brincadeira continua: o texto fica na
-tela e, quando não há arquivo nem voz do aparelho, um aviso pede a um adulto
-para ler.
+volta com "Tocar". Se o áudio falhar, a brincadeira continua: quando não há
+arquivo nem voz do aparelho, o texto aparece na tela com um aviso que pede a um
+adulto para ler.
+
+## A cena em tela cheia
+
+Nas fases, o desenho cobre a tela inteira: céu e chão vão até as bordas, e o
+quadro de 4:3 com as pessoas e os alvos usa o maior tamanho que couber sem botão
+por cima ([view.ts](src/game/view.ts)). Os botões flutuam em cima e embaixo; com
+o aparelho deitado, os da cena vão para o lado.
+
+O texto narrado fica guardado. O botão **Ler o texto**, ao lado de "Mapa", abre
+o cartão para o adulto; o desenho se ajusta ao espaço que sobra. O cartão também
+aparece sozinho com a narração desligada, quando a fala não toca e quando o
+desenho não abre. O aviso de rascunho fica sempre à vista.
 
 ## Onde tocar para seguir
 
