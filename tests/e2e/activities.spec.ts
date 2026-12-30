@@ -253,7 +253,9 @@ test('"Recomeçar o mapa" apaga o registro, e o presente volta a ser novo', asyn
   await passAdultGate(page);
   await button(page, 'Recomeçar o mapa').click();
   await expect(
-    page.getByText('Apagar o progresso e os presentes deste perfil?'),
+    page.getByText(
+      'Apagar o progresso e os presentes de Noé e a arca deste perfil?',
+    ),
   ).toBeVisible();
   await button(page, 'Sim, recomeçar').click();
   await expect(node(page, 2)).toHaveAccessibleName(/fechada/);

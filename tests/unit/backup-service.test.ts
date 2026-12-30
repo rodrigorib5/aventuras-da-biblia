@@ -1,10 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseBackup, type Backup } from '../../src/services/backupService.ts';
+import {
+  BACKUP_LIMIT,
+  parseBackup,
+  type Backup,
+} from '../../src/services/backupService.ts';
+
+const empty = () => ({ progress: null, activities: [] });
 
 const sample = (): Backup => ({
   app: 'aventuras-da-biblia',
-  formatVersion: 1,
+  formatVersion: 2,
   exportedAt: '2026-12-29T12:34:56.789Z',
   activeProfileId: 'a1',
   profiles: [
@@ -13,7 +19,8 @@ const sample = (): Backup => ({
       nickname: 'Ana',
       avatar: 'sheep',
       createdAt: 1_000,
-      noe: { progress: null, activities: [] },
+      noe: empty(),
+      moises: { progress: 7, activities: ['monte-arbusto', 'pares-saida'] },
     },
     {
       id: 'b2',
@@ -21,18 +28,38 @@ const sample = (): Backup => ({
       avatar: 'lion',
       createdAt: 2_000,
       noe: { progress: 6, activities: ['monte-arca', 'pares'] },
+      moises: empty(),
     },
   ],
-  withoutProfile: { progress: 0, activities: ['pares'] },
+  withoutProfile: {
+    noe: { progress: 0, activities: ['pares'] },
+    moises: { progress: 3, activities: [] },
+  },
   settings: { sound: { narration: true, music: false, effects: true } },
 });
+
+/** A mesma cópia como a versão 1 a gravava: sem a história de Moisés. */
+const oldSample = () => {
+  const { profiles, withoutProfile, ...rest } = sample();
+  return {
+    ...rest,
+    formatVersion: 1,
+    profiles: profiles.map(({ id, nickname, avatar, createdAt, noe }) => ({
+      id,
+      nickname,
+      avatar,
+      createdAt,
+      noe,
+    })),
+    withoutProfile: withoutProfile.noe,
+  };
+};
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- qualquer coisa
 type Change = (data: any) => void;
 
 /** O resultado para a cópia de exemplo depois de uma mudança. */
-function changed(change: Change) {
-  const data = sample();
+function changed(change: Change, data: object = sample()) {
   change(data);
   return parseBackup(JSON.stringify(data));
 }
@@ -56,8 +83,39 @@ const DAMAGED: [string, Change][] = [
   ['falta um campo do registro', (d) => delete d.profiles[0].noe.progress],
   ['campo a mais no registro', (d) => (d.profiles[0].noe.extra = 1)],
   ['__proto__ no registro', (d) => proto(d.profiles[0].noe)],
-  ['falta um campo sem perfil', (d) => delete d.withoutProfile.activities],
+  ['falta uma história sem perfil', (d) => delete d.withoutProfile.moises],
   ['campo a mais sem perfil', (d) => (d.withoutProfile.extra = 1)],
+  ['falta um campo sem perfil', (d) => delete d.withoutProfile.noe.activities],
+  [
+    'campo a mais em uma história sem perfil',
+    (d) => (d.withoutProfile.noe.extra = 1),
+  ],
+  ['falta a história de Moisés', (d) => delete d.profiles[0].moises],
+  ['falta um campo de Moisés', (d) => delete d.profiles[0].moises.progress],
+  ['campo a mais em Moisés', (d) => (d.profiles[0].moises.extra = 1)],
+  ['__proto__ em Moisés', (d) => proto(d.profiles[0].moises)],
+  ['registro de Moisés que é lista', (d) => (d.withoutProfile.moises = [])],
+  ['progresso de Moisés 8', (d) => (d.profiles[0].moises.progress = 8)],
+  [
+    'progresso de Moisés sem perfil 8',
+    (d) => (d.withoutProfile.moises.progress = 8),
+  ],
+  [
+    'atividade desconhecida de Moisés',
+    (d) => (d.profiles[0].moises.activities = ['pescaria']),
+  ],
+  [
+    'atividade repetida de Moisés',
+    (d) => (d.profiles[0].moises.activities = ['pares-saida', 'pares-saida']),
+  ],
+  [
+    'atividade de Noé em Moisés',
+    (d) => (d.profiles[0].moises.activities = ['pares']),
+  ],
+  [
+    'atividade de Moisés em Noé',
+    (d) => (d.profiles[0].noe.activities = ['pares-saida']),
+  ],
   ['falta o som', (d) => delete d.settings.sound],
   ['campo a mais em settings', (d) => (d.settings.extra = 1)],
   ['__proto__ em settings', (d) => proto(d.settings)],
@@ -66,6 +124,7 @@ const DAMAGED: [string, Change][] = [
   ['perfis que não são lista', (d) => (d.profiles = {})],
   ['perfil que não é objeto', (d) => (d.profiles[0] = null)],
   ['registro que é lista', (d) => (d.withoutProfile = [])],
+  ['versão 2 com o registro da versão 1', (d) => (d.withoutProfile = empty())],
   ['versão 0', (d) => (d.formatVersion = 0)],
   ['versão 1.5', (d) => (d.formatVersion = 1.5)],
   ['versão "1"', (d) => (d.formatVersion = '1')],
@@ -93,7 +152,7 @@ const DAMAGED: [string, Change][] = [
   ['progresso -1', (d) => (d.profiles[0].noe.progress = -1)],
   ['progresso 2.5', (d) => (d.profiles[0].noe.progress = 2.5)],
   ['progresso "3"', (d) => (d.profiles[0].noe.progress = '3')],
-  ['progresso sem perfil 7', (d) => (d.withoutProfile.progress = 7)],
+  ['progresso sem perfil 7', (d) => (d.withoutProfile.noe.progress = 7)],
   [
     'atividade desconhecida',
     (d) => (d.profiles[0].noe.activities = ['pescaria']),
@@ -102,7 +161,10 @@ const DAMAGED: [string, Change][] = [
     'atividade repetida',
     (d) => (d.profiles[0].noe.activities = ['pares', 'pares']),
   ],
-  ['atividades que não são lista', (d) => (d.withoutProfile.activities = '')],
+  [
+    'atividades que não são lista',
+    (d) => (d.withoutProfile.noe.activities = ''),
+  ],
   ['ativo fora da lista', (d) => (d.activeProfileId = 'c3')],
   ['ativo que não é texto', (d) => (d.activeProfileId = 1)],
   ['som que não é booleano', (d) => (d.settings.sound.music = 'false')],
@@ -112,7 +174,53 @@ const DAMAGED: [string, Change][] = [
 describe('parseBackup', () => {
   it('aceita o texto de uma cópia e devolve tudo igual', () => {
     const backup = sample();
-    expect(parseBackup(JSON.stringify(backup, null, 2))).toEqual({ backup });
+    expect(parseBackup(JSON.stringify(backup, null, 2))).toEqual({
+      backup,
+      older: false,
+    });
+  });
+
+  it('a versão 1 entra como versão 2, com Moisés sem registro', () => {
+    const expected = sample();
+    for (const profile of expected.profiles) profile.moises = empty();
+    expected.withoutProfile.moises = empty();
+    expect(parseBackup(JSON.stringify(oldSample()))).toEqual({
+      backup: expected,
+      older: true,
+    });
+  });
+
+  it.each([
+    ['campo de Moisés no perfil', (d) => (d.profiles[0].moises = empty())],
+    [
+      'as duas histórias sem perfil',
+      (d) => (d.withoutProfile = { noe: empty(), moises: empty() }),
+    ],
+    [
+      'atividade de Moisés em Noé',
+      (d) => (d.profiles[0].noe.activities = ['pares-saida']),
+    ],
+    ['progresso 7', (d) => (d.profiles[0].noe.progress = 7)],
+  ] satisfies [string, Change][])('versão 1 alterada: %s', (_, change) => {
+    expect(changed(change, oldSample())).toEqual({ problem: 'damaged' });
+  });
+
+  it('vinte perfis com as duas histórias completas cabem no limite', () => {
+    const full = sample().profiles[1];
+    const backup: Backup = {
+      ...sample(),
+      activeProfileId: null,
+      profiles: Array.from({ length: 20 }, (_, i) => ({
+        ...full,
+        id: crypto.randomUUID(),
+        nickname: `${'W'.repeat(18)}${String(i).padStart(2, '0')}`,
+        createdAt: 8.64e15 - i,
+        moises: { progress: 7, activities: ['monte-arbusto', 'pares-saida'] },
+      })),
+    };
+    const text = JSON.stringify(backup, null, 2);
+    expect(new Blob([text]).size).toBeLessThan(BACKUP_LIMIT);
+    expect(parseBackup(text)).toEqual({ backup, older: false });
   });
 
   it('aceita uma cópia sem nenhum perfil', () => {
@@ -120,9 +228,12 @@ describe('parseBackup', () => {
       ...sample(),
       activeProfileId: null,
       profiles: [],
-      withoutProfile: { progress: null, activities: [] },
+      withoutProfile: { noe: empty(), moises: empty() },
     };
-    expect(parseBackup(JSON.stringify(backup))).toEqual({ backup });
+    expect(parseBackup(JSON.stringify(backup))).toEqual({
+      backup,
+      older: false,
+    });
   });
 
   it.each([
@@ -141,7 +252,7 @@ describe('parseBackup', () => {
     expect(parseBackup(text)).toEqual({ problem: 'not-backup' });
   });
 
-  it.each([2, 3, 100])(
+  it.each([3, 100])(
     'a versão %i é mais nova, mesmo com campos desconhecidos',
     (formatVersion) => {
       const text = JSON.stringify({
@@ -164,17 +275,22 @@ it('aceita a cópia baixada da versão cbd202b', () => {
   const text = readFileSync('tests/fixtures/copia-formato-1.json', 'utf8');
   const result = parseBackup(text);
   if (!('backup' in result)) throw new Error(result.problem);
-  expect(result.backup.formatVersion).toBe(1);
+  expect(result.older).toBe(true);
+  expect(result.backup.formatVersion).toBe(2);
   expect(
-    result.backup.profiles.map(({ nickname, noe }) => [nickname, noe]),
+    result.backup.profiles.map(({ nickname, noe, moises }) => [
+      nickname,
+      noe,
+      moises,
+    ]),
   ).toEqual([
-    ['Ana', { progress: 6, activities: ['monte-arca', 'pares'] }],
-    ['Bia', { progress: 2, activities: ['monte-arca'] }],
-    ['Leo', { progress: null, activities: [] }],
+    ['Ana', { progress: 6, activities: ['monte-arca', 'pares'] }, empty()],
+    ['Bia', { progress: 2, activities: ['monte-arca'] }, empty()],
+    ['Leo', empty(), empty()],
   ]);
   expect(result.backup.withoutProfile).toEqual({
-    progress: 1,
-    activities: [],
+    noe: { progress: 1, activities: [] },
+    moises: empty(),
   });
   expect(result.backup.settings.sound.effects).toBe(false);
 });

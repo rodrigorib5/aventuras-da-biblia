@@ -89,10 +89,20 @@ async function confirmRestore(page: Page): Promise<void> {
 const restored = (page: Page) =>
   page.getByRole('status').filter({ hasText: RESTORED });
 
+const NONE = { progress: null, activities: [] };
+const OLDER =
+  'Esta cópia é de uma versão anterior e não traz a história de Moisés.';
+const LOSES = ' O progresso de Moisés neste aparelho será apagado.';
+
+/** Uma linha do resumo: o nome e até onde chegou em cada história. */
+const line = (name: string, noe: string, moises: string) =>
+  `${name} Noé e a arca: ${noe} Moisés e o êxodo: ${moises}`;
+const NOTHING = 'Ainda não começou. Nenhum presente.';
+
 const copy = (profiles: { id: string; nickname: string }[]) =>
   JSON.stringify({
     app: 'aventuras-da-biblia',
-    formatVersion: 1,
+    formatVersion: 2,
     exportedAt: '2026-12-20T12:00:00.000Z',
     activeProfileId: profiles[0]?.id ?? null,
     profiles: profiles.map(({ id, nickname }, index) => ({
@@ -101,8 +111,9 @@ const copy = (profiles: { id: string; nickname: string }[]) =>
       avatar: 'dove',
       createdAt: index + 1,
       noe: { progress: 2, activities: ['monte-arca'] },
+      moises: NONE,
     })),
-    withoutProfile: { progress: null, activities: [] },
+    withoutProfile: { noe: NONE, moises: NONE },
     settings: { sound: { narration: true, music: true, effects: true } },
   });
 
@@ -122,6 +133,10 @@ test('guardar, apagar tudo e restaurar devolve o que havia', async ({
     [`noeActivities:${ids.Caio}`, '["monte-arca","pares"]'],
     ['noeProgress:sem-perfil', '2'],
     ['noeActivities:sem-perfil', '["pares"]'],
+    [`moisesProgress:${ids.Ana}`, '7'],
+    [`moisesActivities:${ids.Ana}`, '["monte-arbusto","pares-saida"]'],
+    [`moisesProgress:${ids.Bia}`, '2'],
+    ['moisesProgress:sem-perfil', '1'],
   ]) {
     await writeRecord(page, 'settings', { key, value });
   }
@@ -138,7 +153,17 @@ test('guardar, apagar tudo e restaurar devolve o que havia', async ({
 
   const file = await saveCopy(page);
   expect(file.name).toMatch(/^aventuras-da-biblia-\d{4}-\d{2}-\d{2}\.json$/);
-  expect(JSON.parse(file.text).profiles).toHaveLength(3);
+  const written = JSON.parse(file.text);
+  expect(written.formatVersion).toBe(2);
+  expect(written.profiles).toHaveLength(3);
+  expect(written.profiles[0].moises).toEqual({
+    progress: 7,
+    activities: ['monte-arbusto', 'pares-saida'],
+  });
+  expect(written.withoutProfile.moises).toEqual({
+    progress: 1,
+    activities: [],
+  });
   await expect(
     page.getByRole('status').filter({ hasText: CREATED }),
   ).toHaveText(CREATED);
@@ -151,11 +176,21 @@ test('guardar, apagar tudo e restaurar devolve o que havia', async ({
 
   await chooseFile(page, file.text);
   await expect(incoming(page)).toHaveText([
-    'Ana: Ainda não começou. Nenhum presente.',
-    'Bia: Começou: 3 de 6 fases. 1 presente.',
-    'Caio: Concluiu a história. 4 presentes.',
-    'Sem perfil: Começou: 2 de 6 fases. 1 presente.',
+    line('Ana', NOTHING, 'Concluiu a história. 4 presentes.'),
+    line(
+      'Bia',
+      'Começou: 3 de 6 fases. 1 presente.',
+      // O arbusto depende da montagem: só o cesto.
+      'Começou: 2 de 7 fases. 1 presente.',
+    ),
+    line('Caio', 'Concluiu a história. 4 presentes.', NOTHING),
+    line(
+      'Sem perfil',
+      'Começou: 2 de 6 fases. 1 presente.',
+      'Começou: 1 de 7 fases. 1 presente.',
+    ),
   ]);
+  await expect(page.getByText(OLDER)).toHaveCount(0);
   await expect(summary(page)).toContainText('nenhum perfil');
   await confirmRestore(page);
 
@@ -174,7 +209,9 @@ test('guardar, apagar tudo e restaurar devolve o que havia', async ({
     await expect(row('Bia')).toContainText('Começou: 3 de 6 fases');
     await expect(row('Bia')).toContainText('Presentes: A arca.');
     await expect(row('Caio')).toContainText('Concluiu a história');
+    await expect(row('Ana')).toContainText('Concluiu a história');
     await expect(row('Sem perfil')).toContainText('Começou: 2 de 6 fases');
+    await expect(row('Sem perfil')).toContainText('Começou: 1 de 7 fases');
     await expect(music).not.toBeChecked();
   };
   await showsAll();
@@ -202,8 +239,9 @@ test('em um aparelho com outros perfis, o resumo diz o que sai; desistir não mu
   await chooseFile(page, text);
   await expect(summary(page)).toContainText('20/12/2026');
   await expect(incoming(page)).toHaveText([
-    'Lia: Começou: 2 de 6 fases. 1 presente.',
+    line('Lia', 'Começou: 2 de 6 fases. 1 presente.', NOTHING),
   ]);
+  await expect(page.getByText(OLDER)).toHaveCount(0);
   await expect(erased(page)).toHaveText(['Duda', 'Edu']);
 
   // Guardar antes o que está no aparelho.
@@ -274,7 +312,7 @@ test('cada arquivo recusado diz o motivo e nada muda', async ({ page }) => {
   for (const [text, message] of [
     ['uma foto', NOT_BACKUP],
     ['{"app":"outro"}', NOT_BACKUP],
-    [JSON.stringify({ ...good, formatVersion: 2 }), NEWER],
+    [JSON.stringify({ ...good, formatVersion: 3 }), NEWER],
     [JSON.stringify({ ...good, extra: true }), DAMAGED],
     [JSON.stringify(good).replace('"dove"', '"dragon"'), DAMAGED],
   ]) {
@@ -428,6 +466,8 @@ test('o que está estranho no aparelho sai arrumado na cópia', async ({
   for (const [key, value] of [
     ['noeProgress:velho', '99'],
     ['noeActivities:velho', '["pares","pescaria","pares"]'],
+    ['moisesProgress:velho', '99'],
+    ['moisesActivities:velho', '["pares","pares-saida","pares-saida"]'],
     ['noeProgress:apagado', '2'],
     ['sound', 'nada'],
     ['activeProfileId', 'sumiu'],
@@ -444,10 +484,14 @@ test('o que está estranho no aparelho sai arrumado na cópia', async ({
       avatar: 'sheep',
       createdAt: 1,
       noe: { progress: 6, activities: ['pares'] },
+      moises: { progress: 7, activities: ['pares-saida'] },
     },
     expect.objectContaining({ id, noe: { progress: 4, activities: [] } }),
   ]);
-  expect(saved.withoutProfile).toEqual({ progress: null, activities: [] });
+  expect(saved.withoutProfile).toEqual({
+    noe: { progress: null, activities: [] },
+    moises: { progress: null, activities: [] },
+  });
   expect(saved.settings.sound).toEqual({
     narration: true,
     music: true,
@@ -510,7 +554,7 @@ test('outro arquivo escolhido durante a leitura: vale o último', async ({
   await chooseFile(page, copy([{ id: 'x2', nickname: 'Noa' }]));
   await expect(incoming(page)).toContainText(['Noa']);
   await page.waitForTimeout(1_500);
-  await expect(incoming(page)).toHaveText([/^Noa:/]);
+  await expect(incoming(page)).toHaveText([/^Noa /]);
 });
 
 test('apelido com marcação aparece escrito', async ({ page }) => {
@@ -519,3 +563,42 @@ test('apelido com marcação aparece escrito', async ({ page }) => {
   await expect(incoming(page)).toContainText(['<b>x</b>']);
   await expect(summary(page).locator('b')).toHaveCount(0);
 });
+
+/** A cópia que o app gravava antes de Moisés. Não se edita. */
+const oldCopy = () =>
+  readFileSync('tests/fixtures/copia-formato-1.json', 'utf8');
+
+for (const [name, records, warning] of [
+  ['sem Moisés no aparelho', [], OLDER],
+  ['com Moisés em um perfil', [['moisesProgress', '3']], OLDER + LOSES],
+] as [string, [string, string][], string][]) {
+  test(`cópia antiga ${name}: avisa antes e entra inteira`, async ({
+    page,
+  }) => {
+    await page.goto('./');
+    const ids = await createAll(page, [['Duda', 'Ovelha']]);
+    for (const [key, value] of records) {
+      await writeRecord(page, 'settings', {
+        key: `${key}:${ids.Duda}`,
+        value,
+      });
+    }
+    await openParents(page);
+    await chooseFile(page, oldCopy());
+
+    await expect(page.locator('.backup-older')).toHaveText(warning);
+    await expect(incoming(page)).toHaveText([
+      line('Ana', 'Concluiu a história. 4 presentes.', NOTHING),
+      line('Bia', 'Começou: 2 de 6 fases. 1 presente.', NOTHING),
+      line('Leo', NOTHING, NOTHING),
+      line('Sem perfil', 'Começou: 1 de 6 fases. Nenhum presente.', NOTHING),
+    ]);
+    await confirmRestore(page);
+    await expect(restored(page)).toBeVisible();
+    expect(
+      (await storedKeys(page, 'settings')).filter((key) =>
+        String(key).startsWith('moises'),
+      ),
+    ).toEqual([]);
+  });
+}

@@ -13,6 +13,8 @@ import {
   slot,
   solveMemory,
   storyButton,
+  tapHand,
+  tapScene,
 } from './engine';
 import { expectLayout, expectNoScroll } from './layout';
 import {
@@ -50,25 +52,6 @@ async function activeId(page: Page): Promise<string> {
 
 const value = async (page: Page, key: string) =>
   (await readRecord(page, 'settings', key))?.value;
-
-/** Toca na mão que a cena mostra, em unidades da cena (1024 x 768). */
-async function tapHand(page: Page): Promise<void> {
-  await expect(canvas(page)).toHaveAttribute('data-hand', /^\[/, {
-    timeout: 30_000,
-  });
-  const [x, y] = JSON.parse(
-    (await canvas(page).getAttribute('data-hand'))!,
-  ) as [number, number];
-  await tapScene(page, x, y);
-}
-
-/** Toca no ponto do canvas dado em unidades da cena. */
-async function tapScene(page: Page, x: number, y: number): Promise<void> {
-  const { width, height } = (await canvas(page).boundingBox())!;
-  await canvas(page).click({
-    position: { x: (x / 1024) * width, y: (y / 768) * height },
-  });
-}
 
 test('pelo início: mapa em rascunho, voz própria e as falas comuns de sempre', async ({
   page,
@@ -1082,6 +1065,11 @@ test('concluída a história, tudo abre de novo sem repetir presente; recomeçar
   await button(page, 'Para o adulto').click();
   await passAdultGate(page);
   await button(page, 'Recomeçar o mapa').click();
+  await expect(
+    page.getByText(
+      'Apagar o progresso e os presentes de Moisés e o êxodo deste perfil?',
+    ),
+  ).toBeVisible();
   await button(page, 'Sim, recomeçar').click();
   await expect.poll(() => value(page, `moisesProgress:${ana}`)).toBe('0');
   expect(await value(page, `moisesActivities:${ana}`)).toBeUndefined();

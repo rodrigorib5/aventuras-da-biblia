@@ -6,8 +6,11 @@ import {
   questionField,
   readAnswer,
 } from './adult';
-import { noeStory } from '../../src/content/noe';
-import { isApproved, noeReview } from '../../src/content/noe-review';
+import type { StoryId } from '../../src/content/episode';
+import { episodes } from '../../src/content/episodes';
+import { isApproved } from '../../src/content/noe-review';
+import { STORIES, STORY_IDS } from '../../src/content/storyIndex';
+import { openGifts } from '../../src/services/rewards';
 import { finishScene, openStory, passQuiz } from './engine';
 import { expectLayout } from './layout';
 import {
@@ -561,6 +564,15 @@ const SEM_PERFIL = 'Sem perfil';
 const rows = (page: Page) => page.locator('.progress-list li');
 const row = (page: Page, name: string) => rows(page).filter({ hasText: name });
 const names = (page: Page) => page.locator('.progress-name');
+/** O bloco de uma história na linha de um perfil. */
+const block = (page: Page, name: string, story: StoryId) =>
+  row(page, name).locator(`.progress-story[data-story="${story}"]`);
+
+/** Os presentes de Moisés com tudo feito até esta fase, com os nomes. */
+const mosesGifts = (completed: number, activities: string[]) =>
+  openGifts(episodes.moises.gifts, { completed, activities })
+    .map((gift) => gift.name)
+    .join(', ');
 
 /** Três perfis: sem registro, três fases com a arca e a história concluída. */
 async function threeProfiles(page: Page) {
@@ -580,6 +592,10 @@ async function threeProfiles(page: Page) {
     [`noeActivities:${ids.Bia}`, '["monte-arca"]'],
     [`noeProgress:${ids.Caio}`, '6'],
     [`noeActivities:${ids.Caio}`, '["monte-arca","pares"]'],
+    [`moisesProgress:${ids.Ana}`, '2'],
+    [`moisesActivities:${ids.Ana}`, '["monte-arbusto"]'],
+    [`moisesProgress:${ids.Caio}`, '7'],
+    [`moisesActivities:${ids.Caio}`, '["monte-arbusto","pares-saida"]'],
   ]) {
     await writeRecord(page, 'settings', { key, value });
   }
@@ -601,18 +617,42 @@ test('o progresso de cada perfil, na ordem em que foram criados', async ({
   await openParents(page);
 
   await expect(names(page)).toHaveText(['Ana', 'Bia', 'Caio']);
-  await expect(row(page, 'Ana')).toContainText('Ainda não começou');
-  await expect(row(page, 'Ana')).toContainText('Atividades: nenhuma ainda');
-  await expect(row(page, 'Ana')).toContainText('Presentes: nenhum ainda');
-  await expect(row(page, 'Bia')).toContainText('Começou: 3 de 6 fases');
-  await expect(row(page, 'Bia')).toContainText('Atividades: montar a arca.');
-  await expect(row(page, 'Bia')).toContainText('Presentes: A arca.');
-  await expect(row(page, 'Caio')).toContainText('Concluiu a história');
-  await expect(row(page, 'Caio')).toContainText(
+  for (const name of ['Ana', 'Bia', 'Caio']) {
+    await expect(row(page, name).getByRole('heading', { level: 4 })).toHaveText(
+      STORY_IDS.map((id) => STORIES[id].name),
+    );
+  }
+  const ana = block(page, 'Ana', 'noe');
+  await expect(ana).toContainText('Ainda não começou');
+  await expect(ana).toContainText('Atividades: nenhuma ainda');
+  await expect(ana).toContainText('Presentes: nenhum ainda');
+  const bia = block(page, 'Bia', 'noe');
+  await expect(bia).toContainText('Começou: 3 de 6 fases');
+  await expect(bia).toContainText('Atividades: montar a arca.');
+  await expect(bia).toContainText('Presentes: A arca.');
+  const caio = block(page, 'Caio', 'noe');
+  await expect(caio).toContainText('Concluiu a história');
+  await expect(caio).toContainText(
     'Atividades: montar a arca, achar os pares.',
   );
-  await expect(row(page, 'Caio')).toContainText(
+  await expect(caio).toContainText(
     'Presentes: Folha de oliveira, Arco-íris, A arca, Os animais.',
+  );
+
+  const anaMoses = block(page, 'Ana', 'moises');
+  await expect(anaMoses).toContainText('Começou: 2 de 7 fases');
+  await expect(anaMoses).toContainText('Atividades: montar o desenho.');
+  await expect(anaMoses).toContainText(
+    `Presentes: ${mosesGifts(2, ['monte-arbusto'])}.`,
+  );
+  await expect(block(page, 'Bia', 'moises')).toContainText('Ainda não começou');
+  const caioMoses = block(page, 'Caio', 'moises');
+  await expect(caioMoses).toContainText('Concluiu a história');
+  await expect(caioMoses).toContainText(
+    'Atividades: montar o desenho, achar os pares.',
+  );
+  await expect(caioMoses).toContainText(
+    `Presentes: ${mosesGifts(7, ['monte-arbusto', 'pares-saida'])}.`,
   );
   await expect(row(page, SEM_PERFIL)).toHaveCount(0);
   await expect(page.getByText(UNREAD)).toHaveCount(0);
@@ -633,6 +673,26 @@ test('quem jogou sem perfil aparece como "Sem perfil"', async ({ page }) => {
   await openParents(page);
   await expect(names(page)).toHaveText([SEM_PERFIL]);
   await expect(row(page, SEM_PERFIL)).toContainText('Começou: 2 de 6 fases');
+});
+
+test('quem só jogou Moisés sem perfil também aparece', async ({ page }) => {
+  await page.goto('./');
+  // O painel cria o banco; só então dá para escrever nele.
+  await openParents(page);
+  await expect(page.getByText('Ninguém jogou ainda.')).toBeVisible();
+  await button(page, 'Voltar').click();
+  await writeRecord(page, 'settings', {
+    key: 'moisesProgress:sem-perfil',
+    value: '1',
+  });
+  await openParents(page);
+  await expect(names(page)).toHaveText([SEM_PERFIL]);
+  await expect(block(page, SEM_PERFIL, 'noe')).toContainText(
+    'Ainda não começou',
+  );
+  await expect(block(page, SEM_PERFIL, 'moises')).toContainText(
+    'Começou: 1 de 7 fases',
+  );
 });
 
 test('com a leitura falhando, o painel diz que não leu', async ({ page }) => {
@@ -671,45 +731,69 @@ test('a história só aparece depois da proteção, com o que conversar', async 
   await page.goto('./');
   await arrive(page);
   await expect(page.getByText('Para conversar com a criança')).toHaveCount(0);
-  await expect(page.getByText(noeStory.learningGoal)).toHaveCount(0);
+  await expect(page.locator('.story-panel')).toHaveCount(0);
+  for (const id of STORY_IDS) {
+    await expect(page.getByText(episodes[id].story.learningGoal)).toHaveCount(
+      0,
+    );
+  }
   await expect(page.locator('.progress-list')).toHaveCount(0);
   await button(page, 'Voltar').click();
 
   await openParents(page);
   const panel = page.locator('.story-panel');
-  await expect(panel).toContainText(noeStory.biblicalReferences[0]);
-  await expect(panel).toContainText(noeStory.learningGoal);
-  await expect(panel).toContainText(noeStory.theologicalTheme);
-  for (const { title, reference } of noeStory.scenes) {
+  const choice = panel.getByRole('group', { name: 'Escolher a história' });
+  await expect(choice.getByRole('button')).toHaveText(
+    STORY_IDS.map((id) => STORIES[id].name),
+  );
+  // Abre em Noé; Moisés ao toque, e de volta.
+  for (const id of ['noe', 'moises', 'noe'] as const) {
+    const { story } = episodes[id];
+    const chosen = choice.getByRole('button', {
+      name: STORIES[id].name,
+      exact: true,
+    });
+    if (
+      id === 'moises' ||
+      (await chosen.getAttribute('aria-pressed')) !== 'true'
+    ) {
+      await chosen.click();
+    }
+    await expect(chosen).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel).toContainText(story.biblicalReferences[0]);
+    await expect(panel).toContainText(story.learningGoal);
+    await expect(panel).toContainText(story.theologicalTheme);
+    for (const { title, reference } of story.scenes) {
+      await expect(
+        panel.getByText(`${title}: ${reference}`, { exact: true }),
+      ).toBeVisible();
+    }
+    for (const note of story.parentNotes) {
+      await expect(panel.getByText(note)).toBeVisible();
+    }
     await expect(
-      panel.getByText(`${title}: ${reference}`, { exact: true }),
+      panel.getByRole('heading', { name: 'Para conversar com a criança' }),
     ).toBeVisible();
-  }
-  for (const note of noeStory.parentNotes) {
-    await expect(panel.getByText(note)).toBeVisible();
-  }
-  await expect(
-    panel.getByRole('heading', { name: 'Para conversar com a criança' }),
-  ).toBeVisible();
-  for (const { question, reference } of noeStory.talk) {
+    for (const { question, reference } of story.talk) {
+      await expect(
+        panel.getByRole('listitem').filter({ hasText: question }),
+      ).toContainText(reference);
+    }
+    await expect(panel).toContainText('não são citações da Bíblia');
     await expect(
-      panel.getByRole('listitem').filter({ hasText: question }),
-    ).toContainText(reference);
-  }
-  await expect(panel).toContainText('não são citações da Bíblia');
-  await expect(
-    panel.getByText('Rascunho – aguardando revisão bíblica'),
-  ).toHaveCount(isApproved(noeReview) ? 0 : 1);
+      panel.getByText('Rascunho – aguardando revisão bíblica'),
+    ).toHaveCount(isApproved(STORIES[id].review) ? 0 : 1);
 
-  // O resumo e as notas de sensibilidade abrem ao toque.
-  const summary = panel.getByText(noeStory.summary);
-  await expect(summary).toBeHidden();
-  await panel.getByText('Resumo', { exact: true }).click();
-  await expect(summary).toBeVisible();
-  const note = panel.getByText(noeStory.sensitivityNotes[0]);
-  await expect(note).toBeHidden();
-  await panel.getByText('Notas de sensibilidade').click();
-  await expect(note).toBeVisible();
+    // O resumo e as notas de sensibilidade abrem ao toque.
+    const summary = panel.getByText(story.summary);
+    await expect(summary).toBeHidden();
+    await panel.getByText('Resumo', { exact: true }).click();
+    await expect(summary).toBeVisible();
+    const note = panel.getByText(story.sensitivityNotes[0]);
+    await expect(note).toBeHidden();
+    await panel.getByText('Notas de sensibilidade').click();
+    await expect(note).toBeVisible();
+  }
 });
 
 for (const [width, height] of [
@@ -729,13 +813,22 @@ for (const [width, height] of [
       key: `noeActivities:${await activeId(page)}`,
       value: '["monte-arca","pares"]',
     });
+    await writeRecord(page, 'settings', {
+      key: `moisesProgress:${await activeId(page)}`,
+      value: '7',
+    });
     await openParents(page);
     await expect(row(page, long)).toContainText('Os animais');
-    await page.getByText('Resumo', { exact: true }).click();
-    await page.getByText('Notas de sensibilidade').click();
-    await expectLayout(page, 'progresso e história');
-    for (const summary of await page.locator('summary').all()) {
-      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    for (const id of STORY_IDS) {
+      await button(page, STORIES[id].name).click();
+      await page.getByText('Resumo', { exact: true }).click();
+      await page.getByText('Notas de sensibilidade').click();
+      await expectLayout(page, `progresso e história: ${id}`);
+      for (const summary of await page.locator('summary').all()) {
+        expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(
+          48,
+        );
+      }
     }
   });
 }

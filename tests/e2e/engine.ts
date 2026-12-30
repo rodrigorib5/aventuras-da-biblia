@@ -207,6 +207,32 @@ export async function painted(
   );
 }
 
+/** Toca no ponto do canvas dado em unidades da cena (1024 x 768). */
+export async function tapScene(
+  page: Page,
+  x: number,
+  y: number,
+): Promise<void> {
+  const canvas = page.locator('.noe-stage canvas');
+  const { width, height } = (await canvas.boundingBox())!;
+  await canvas.click({
+    position: { x: (x / 1024) * width, y: (y / 768) * height },
+  });
+}
+
+/** Toca na mão que a cena mostra. */
+export async function tapHand(page: Page): Promise<void> {
+  const canvas = page.locator('.noe-stage canvas');
+  await expect(canvas).toHaveAttribute('data-hand', /^\[/, {
+    timeout: 30_000,
+  });
+  const [x, y] = JSON.parse((await canvas.getAttribute('data-hand'))!) as [
+    number,
+    number,
+  ];
+  await tapScene(page, x, y);
+}
+
 /** Na fase do mapa, busca a família até aparecerem os botões dos animais. */
 export const gatherFamily = (page: Page) =>
   clickUntilGone(page, 'Buscar a família');
