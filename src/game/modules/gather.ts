@@ -4,7 +4,7 @@
  * cenário, quem está onde e o que acontece em cada chamado.
  */
 import * as Phaser from 'phaser';
-import type { ArtName, MemberName } from '../../art/art';
+import type { ArtName } from '../../art/art';
 import type { GameCommand } from '../gameEvents';
 import { BLEED, person, step } from './art';
 import { SceneBase } from './base';
@@ -15,7 +15,7 @@ export type Point = { x: number; y: number };
 export interface Person extends Point {
   /** O id que o app recebe quando a pessoa é buscada. */
   id: string;
-  art: ArtName | MemberName;
+  art: ArtName;
   name: string;
 }
 

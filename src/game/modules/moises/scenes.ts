@@ -169,7 +169,10 @@ class BushScene extends SceneBase {
       art(this, x, y, 'ovelha', size, 0.5, 0.94).setFlipX(true),
     );
     const moses = person(this, 110, 700, 'moises', 1.5).setDepth(5);
-    const sandals = art(this, 110, 702, 'sandalias', 80).setDepth(6);
+    // Até o toque, as sandálias são as dos pés dele.
+    const sandals = art(this, 110, 702, 'sandalias', 80)
+      .setDepth(6)
+      .setVisible(false);
 
     const walk = (
       targets: (Phaser.GameObjects.Image | Phaser.GameObjects.Container)[],
@@ -200,7 +203,16 @@ class BushScene extends SceneBase {
         y: 675,
         radius: 85,
         // Saem dos pés e ficam no chão, ao lado dele.
-        run: () => this.slide(sandals, { x: sandals.x + 130, y: 735 }, 700),
+        run: () => {
+          (moses.getData('body') as Phaser.GameObjects.Image).setTexture(
+            'moisesDescalco',
+          );
+          this.slide(
+            sandals.setVisible(true),
+            { x: sandals.x - 120, y: 735 },
+            700,
+          );
+        },
       },
     ]);
   }
@@ -311,7 +323,7 @@ class PassoverScene extends SceneBase {
     g.fillStyle(0x9a6a3a).fillRoundedRect(550, 520, 200, 30, 10);
 
     person(this, 100, 690, 'mae', 1.3);
-    person(this, 260, 700, 'pai', 1.45);
+    const father = person(this, 260, 700, 'paiDescalco', 1.45);
     person(this, 455, 712, 'filho', 1.3);
 
     const bread = art(this, 650, 495, 'pao', 140).setDepth(5);
@@ -353,8 +365,18 @@ class PassoverScene extends SceneBase {
         x: 640,
         y: 670,
         radius: 90,
-        // Vão para os pés do pai, e o cajado para a mão dele.
-        run: () => this.slide(sandals, { x: 260, y: 695 }, 700),
+        // Vão para os pés do pai, que fica calçado.
+        run: () => {
+          this.slide(sandals, { x: 260, y: 695 }, 700);
+          const shod = () => {
+            (father.getData('body') as Phaser.GameObjects.Image).setTexture(
+              'pai',
+            );
+            sandals.setVisible(false);
+          };
+          if (this.calm) shod();
+          else this.time.delayedCall(700, shod);
+        },
       },
       {
         id: 'pascoa-cajado',

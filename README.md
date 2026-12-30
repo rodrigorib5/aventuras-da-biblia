@@ -469,10 +469,10 @@ git push origin main
 
 ```text
 docs/            lançamento, aparelhos, privacidade, navegadores, manutenção e revisão
-public/          arquivos copiados como estão
+public/          arquivos copiados como estão (art/: personagens e bichos em WebP)
 scripts/         orçamento de tamanho, ícones, narração e documento de revisão
 src/app/         raiz do app React
-src/art/         desenhos do jogo
+src/art/         nomes das figuras e os desenhos em SVG
 src/content/     textos, falas e desafios de cada história
 src/database/    banco Dexie (só os serviços o usam)
 src/features/    telas (home, episode, stories, characters, collection, parents, ...)

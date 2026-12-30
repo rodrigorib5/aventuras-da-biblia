@@ -55,7 +55,7 @@ export default defineConfig({
       // Os ícones já entram pelo globPatterns; sem isto, entrariam duas vezes.
       includeManifestIcons: false,
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,svg,png,mp3,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,mp3,woff2}'],
       },
       // id, start_url e scope ficam gravados nos aparelhos: mudar cria outro app.
       manifest: {

@@ -2,11 +2,10 @@
 import * as Phaser from 'phaser';
 import {
   ART,
-  FAMILY,
-  memberArt,
+  PICTURES,
+  pictureUrl,
   svgFile,
   type ArtName,
-  type MemberName,
 } from '../../art/art';
 import { MOISES_ART } from '../../art/moises';
 import type { StoryId } from '../../content/episode';
@@ -14,51 +13,42 @@ import type { StoryId } from '../../content/episode';
 export const INK = 0x1d2050;
 
 type Scene = Phaser.Scene;
+type Drawing = keyof typeof ART;
 type G = Phaser.GameObjects.Graphics;
-export type Key = ArtName | `membro-${MemberName}`;
 
-const MEMBERS = Object.keys(FAMILY) as MemberName[];
 // Grandes o bastante para os maiores usos na cena de 1024 x 768.
-const BIG: Partial<Record<Key, number>> = {
+const BIG: Partial<Record<ArtName, number>> = {
   arca: 768,
   arcoirisSemNuvens: 1024,
 };
 
 // Os desenhos de sempre que as cenas de Moisés também usam.
-const SHARED: ArtName[] = [
+const SHARED: Drawing[] = [
   'mao',
   'sol',
   'lua',
   'estrela',
   'arbusto',
-  'ovelha',
   'flor',
   'pedra',
 ];
 
-/** Os desenhos comuns e os da história: a cena não carrega os da outra. */
-function filesOf(story: StoryId): [Key, string][] {
-  const names =
-    story === 'moises'
-      ? [...SHARED, ...(Object.keys(MOISES_ART) as ArtName[])]
-      : (Object.keys(ART) as ArtName[]).filter((name) => !(name in MOISES_ART));
-  const drawings = names.map((name): [Key, string] => [name, ART[name]]);
-  if (story === 'moises') return drawings;
-  return [
-    ...drawings,
-    ...MEMBERS.map((name): [Key, string] => [
-      `membro-${name}`,
-      memberArt(name),
-    ]),
-  ];
+/** Os SVG comuns e os da história: a cena não carrega os da outra. */
+function drawingsOf(story: StoryId): Drawing[] {
+  return story === 'moises'
+    ? [...SHARED, ...(Object.keys(MOISES_ART) as Drawing[])]
+    : (Object.keys(ART) as Drawing[]).filter((name) => !(name in MOISES_ART));
 }
 
 /** Põe os desenhos da história na fila; devolve como liberar as URLs. */
 export function loadArt(scene: Scene, story: StoryId): () => void {
-  const urls = filesOf(story).map(([key, inner]) => {
+  for (const name of [...PICTURES.comuns, ...PICTURES[story]]) {
+    scene.load.image(name, pictureUrl(name));
+  }
+  const urls = drawingsOf(story).map((key) => {
     const size = BIG[key] ?? 320;
     const url = URL.createObjectURL(
-      new Blob([svgFile(inner, size)], { type: 'image/svg+xml' }),
+      new Blob([svgFile(ART[key], size)], { type: 'image/svg+xml' }),
     );
     scene.load.svg(key, url, { width: size, height: size });
     return url;
@@ -71,7 +61,7 @@ export function art(
   scene: Scene,
   x: number,
   y: number,
-  key: Key,
+  key: ArtName,
   size: number,
   ox = 0.5,
   oy = 0.5,
@@ -133,45 +123,34 @@ export function hill(
   g.fillStyle(color).fillEllipse(x, y, w, h);
 }
 
-/** (x, y) são os pés. Altura aproximada: 190. */
+/** (x, y) são os pés. Altura aproximada: 180. */
 export function person(
   scene: Scene,
   x: number,
   y: number,
-  who: MemberName | ArtName,
+  who: ArtName,
   s = 1,
 ) {
   const shadow = scene.add.ellipse(0, 0, 100, 24, 0x000000, 0.18);
-  const leg = (side: number) => {
-    const g = scene.add.graphics({ x: side * 17, y: -18 });
-    g.fillStyle(0x5a516c).fillRoundedRect(-9, -4, 18, 22, 8);
-    return g;
-  };
-  const legs = [leg(-1), leg(1)];
-  const key: Key = who in FAMILY ? `membro-${who as MemberName}` : (who as Key);
   // Os pés ficam a 93% da altura do desenho.
-  const body = art(scene, 0, -10, key, 200, 0.5, 0.93);
-  const figure = scene.add.container(0, 0, [...legs, body]);
+  const body = art(scene, 0, 0, who, 200, 0.5, 0.93);
+  const figure = scene.add.container(0, 0, [body]);
   return scene.add
     .container(x, y, [shadow, figure])
     .setScale(s)
-    .setData({ figure, legs });
+    .setData({ figure, body });
 }
 
-/** Passo: balança o corpo e alterna os pés. Parado, volta ao lugar. */
+/** Passo: balança o corpo e dá um pulinho. Parado, volta ao lugar. */
 export function step(
   walker: Phaser.GameObjects.Container,
   time: number,
   moving: boolean,
 ) {
   const figure = walker.getData('figure') as Phaser.GameObjects.Container;
-  const legs = walker.getData('legs') as G[];
   const swing = moving ? Math.sin(time / 80) : 0;
   figure.setAngle(swing * 3);
-  figure.y = -Math.abs(swing) * 7;
-  legs.forEach((leg, i) => {
-    leg.y = -18 - Math.max(0, i ? swing : -swing) * 12;
-  });
+  figure.y = -Math.abs(swing) * 9;
 }
 
 /** Arca: (x, y) é o meio da base do casco. Largura 520. */

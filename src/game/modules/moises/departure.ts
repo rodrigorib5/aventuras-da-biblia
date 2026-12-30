@@ -142,7 +142,7 @@ export class DepartureScene extends GatherScene {
       const animal: Body = this.add
         .container(this.view.left - 80 - i * 90, y, [figure])
         .setName(key)
-        .setData({ figure, legs: [] })
+        .setData({ figure })
         .setDepth(y);
       this.spots!.set(animal, { x, y });
     }

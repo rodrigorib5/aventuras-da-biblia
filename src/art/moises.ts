@@ -3,101 +3,17 @@
  * 100 x 100, sem contorno pesado. A aparência é ilustrativa, e Deus nunca é
  * desenhado.
  */
-import { person } from './person';
-
 const ROUND = 'stroke-linecap="round" stroke-linejoin="round"';
-
-/** Moisés adulto: barba e cabelo escuros e o cajado curvo de pastor. */
-const moises = `${person({
-  robe: '#1f7a8c',
-  trim: '#f2e2b3',
-  hair: '#33211a',
-  skin: '#c98e5e',
-  style: 'short',
-})}<path d="M40 52L60 92" stroke="#f2e2b3" stroke-width="6"/><path d="M33 31Q33 55 50 58Q67 55 67 31Q61 41 50 39Q39 41 33 31Z" fill="#33211a"/><path d="M45 42Q50 46 55 42" fill="none" stroke="#f2c9a4" stroke-width="2.5" stroke-linecap="round"/><path d="M84 94V30q0-9 7-9q6 0 6 7" fill="none" stroke="#7d4520" stroke-width="5" stroke-linecap="round"/>`;
-
-/** Uma barba cheia, com a boca por cima. */
-const beard = (color: string) =>
-  `<path d="M33 31Q33 55 50 58Q67 55 67 31Q61 41 50 39Q39 41 33 31Z" fill="${color}"/><path d="M45 42Q50 46 55 42" fill="none" stroke="#f2c9a4" stroke-width="2.5" stroke-linecap="round"/>`;
-
-const arao = `${person({
-  robe: '#7a4fb0',
-  trim: '#ffd02e',
-  hair: '#4a3426',
-  skin: '#c98e5e',
-  style: 'band',
-})}${beard('#4a3426')}`;
-
-/** Os líderes do povo, diferentes pela roupa e pela barba. */
-const lider1 = `${person({
-  robe: '#8a5a33',
-  trim: '#f6d9a8',
-  hair: '#d9d4cc',
-  skin: '#c98e5e',
-  style: 'scarf',
-})}${beard('#d9d4cc')}`;
-
-const lider2 = `${person({
-  robe: '#2f8a47',
-  trim: '#fff0cf',
-  hair: '#1f140f',
-  skin: '#a9714a',
-  style: 'curly',
-})}${beard('#1f140f')}`;
-
-const lider3 = `${person({
-  robe: '#b5493b',
-  trim: '#ffd9a0',
-  hair: '#8a8078',
-  skin: '#dba36f',
-  style: 'short',
-})}<path d="M39 40Q50 52 61 40Q56 45 50 43Q44 45 39 40Z" fill="#8a8078"/>`;
-
-/** O rei, com o pano listrado na cabeça. */
-const farao = `${person({
-  robe: '#f6f1e3',
-  trim: '#e8b100',
-  hair: '#1c5f9e',
-  skin: '#b47b52',
-  style: 'short',
-})}<path d="M31 27Q28 5 50 6Q72 5 69 27L80 56H66V24Q50 17 34 24V56H20Z" fill="#e8b100"/><path d="M34 12H66M31 20H36M64 20H69M27 34H34M66 34H73M23 45H34M66 45H77" stroke="#1c5f9e" stroke-width="3.5"/><path d="M45 47H55L53 58H47Z" fill="#1c5f9e"/><path d="M36 54Q50 66 64 54" fill="none" stroke="#e8b100" stroke-width="5" stroke-linecap="round"/>`;
 
 const column = (x: number) =>
   `<rect x="${x}" y="36" width="9" height="56" fill="#f2dca8"/><path d="M${x - 2} 36q6.5-9 13 0Z" fill="#1c9ca8"/>`;
 
 const palacio = `<path d="M4 92V34H96V92Z" fill="#d9ab55"/><path d="M1 24H99L96 34H4Z" fill="#c4863a"/><path d="M38 92V56a12 12 0 0 1 24 0V92Z" fill="#5b3215"/>${[8, 23, 68, 83].map(column).join('')}<path d="M1 92H99" stroke="#9a6a3a" stroke-width="5"/>`;
 
-const joquebede = person({
-  robe: '#a4533a',
-  trim: '#f6d9a8',
-  hair: '#2b1d16',
-  skin: '#c98e5e',
-  style: 'scarf',
-});
-
-/** A irmã é criança: a mesma figura, menor, com os pés no mesmo chão. */
-const miria = `<g transform="translate(14 25.8) scale(.72)">${person({
-  robe: '#e0a02e',
-  trim: '#1c9ca8',
-  hair: '#2b1d16',
-  skin: '#c98e5e',
-  style: 'braid',
-})}</g>`;
-
-const filhaFarao = `${person({
-  robe: '#f6f1e3',
-  trim: '#e8b100',
-  hair: '#161018',
-  skin: '#b47b52',
-  style: 'long',
-})}<path d="M32 21Q50 14 68 21" fill="none" stroke="#e8b100" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="16" r="4" fill="#1c9ca8"/><path d="M36 53Q50 66 64 53" fill="none" stroke="#e8b100" stroke-width="6" stroke-linecap="round"/><path d="M41 56Q50 63 59 56" fill="none" stroke="#1c9ca8" stroke-width="3" stroke-linecap="round"/>`;
-
 const weave = `<path d="M14 56H86L76 88Q50 94 24 88Z" fill="#c9924f" stroke="#7d4520" stroke-width="4" ${ROUND}/><path d="M18 68H82M21 79H79M32 58L37 90M50 58V92M68 58L63 90" fill="none" stroke="#7d4520" stroke-width="3"/>`;
 
 /** O cesto vazio, escuro por dentro: passado com betume (Êxodo 2.3). */
 const cesto = `<ellipse cx="50" cy="56" rx="37" ry="12" fill="#3a2a20" stroke="#7d4520" stroke-width="4"/>${weave}`;
-
-const cestoBebe = `<ellipse cx="50" cy="56" rx="37" ry="12" fill="#3a2a20" stroke="#7d4520" stroke-width="4"/><path d="M26 58Q32 38 56 42Q76 44 76 58Z" fill="#f6f1e3" stroke="#c9bfa4" stroke-width="2"/><circle cx="38" cy="42" r="14" fill="#d9a273"/><path d="M34 29q6-4 9 2" fill="none" stroke="#33211a" stroke-width="3" stroke-linecap="round"/><path d="M31 41q3 3 6 0M42 41q3 3 6 0" fill="none" stroke="#2b1d1a" stroke-width="2" stroke-linecap="round"/><path d="M36 49q3 2 6 0" fill="none" stroke="#2b1d1a" stroke-width="2" stroke-linecap="round"/>${weave}`;
 
 const reed = (x: number, top: number, lean: number) =>
   `<path d="M${x} 96Q${x + lean / 3} 60 ${x + lean} ${top}" fill="none" stroke="#2f8a47" stroke-width="5" stroke-linecap="round"/>`;
@@ -112,45 +28,9 @@ const piramide = `<ellipse cx="50" cy="88" rx="47" ry="5" fill="#7a5a20" opacity
 
 const jarro = `<path d="M38 20H62L58 34Q82 46 80 66Q76 92 50 92Q24 92 20 66Q18 46 42 34Z" fill="#c46a3c" stroke="#7d3a1c" stroke-width="4" ${ROUND}/><path d="M38 20H62" stroke="#7d3a1c" stroke-width="7" stroke-linecap="round"/><path d="M39 30Q22 26 24 46M61 30Q78 26 76 46" fill="none" stroke="#7d3a1c" stroke-width="5" stroke-linecap="round"/><path d="M26 62H74" stroke="#f2d3a0" stroke-width="5"/>`;
 
-/** As pessoas da saída: a mesma figura, com outra roupa e o que levam. */
-const miriaAdulta = person({
-  robe: '#e0a02e',
-  trim: '#1c9ca8',
-  hair: '#2b1d16',
-  skin: '#c98e5e',
-  style: 'braid',
-});
-
-const maeBebe = `${person({
-  robe: '#5c6bc0',
-  trim: '#f6d9a8',
-  hair: '#2b1d16',
-  skin: '#b47b52',
-  style: 'scarf',
-})}<g transform="rotate(-18 50 66)"><ellipse cx="50" cy="66" rx="22" ry="11" fill="#f6f1e3" stroke="#c9bfa4" stroke-width="2"/><circle cx="33" cy="64" r="9" fill="#d9a273"/><path d="M29 63q2 2 4 0M36 63q2 2 4 0" fill="none" stroke="#2b1d1a" stroke-width="1.5"/></g>`;
-
-const avo = `${person({
-  robe: '#6d7a3a',
-  trim: '#fff0cf',
-  hair: '#ecebe6',
-  skin: '#c98e5e',
-  style: 'short',
-})}${beard('#ecebe6')}<path d="M82 94V42q0-9 7-8" fill="none" stroke="#7d4520" stroke-width="5" stroke-linecap="round"/>`;
-
-/** Alguém de outro povo que saiu junto (Êxodo 12.38). */
-const outroPovo = `${person({
-  robe: '#c2416b',
-  trim: '#ffd02e',
-  hair: '#161018',
-  skin: '#7a4a32',
-  style: 'band',
-})}<circle cx="82" cy="70" r="12" fill="#d8b98a" stroke="#7d4520" stroke-width="3"/>`;
-
-/** Boi e cabra olham para a esquerda, como os outros bichos. */
+/** A cabra olha para a esquerda, como os outros bichos. */
 const legs = (xs: number[], color: string) =>
   `<path d="${xs.map((x) => `M${x} 68V90`).join('')}" stroke="${color}" stroke-width="8" stroke-linecap="round"/>`;
-
-const boi = `${legs([38, 50, 72, 84], '#7a4a2a')}<rect x="28" y="40" width="64" height="36" rx="18" fill="#a8622f"/><path d="M90 50q8 8 4 24" fill="none" stroke="#7a4a2a" stroke-width="4" stroke-linecap="round"/><path d="M16 30Q4 26 8 14M40 30Q52 26 48 14" fill="none" stroke="#f2e2b3" stroke-width="6" stroke-linecap="round"/><ellipse cx="28" cy="44" rx="18" ry="20" fill="#b3743f"/><ellipse cx="28" cy="56" rx="13" ry="9" fill="#f2c9a4"/><circle cx="21" cy="40" r="3" fill="#2b1d1a"/><circle cx="35" cy="40" r="3" fill="#2b1d1a"/><circle cx="23" cy="56" r="2" fill="#7a4a2a"/><circle cx="33" cy="56" r="2" fill="#7a4a2a"/>`;
 
 const cabra = `${legs([40, 52, 70, 80], '#8a8078')}<rect x="32" y="46" width="56" height="30" rx="15" fill="#e8e2d6" stroke="#a89f90" stroke-width="3"/><path d="M84 50l10-10" stroke="#e8e2d6" stroke-width="7" stroke-linecap="round"/><path d="M26 28Q22 10 40 8M36 30Q40 18 52 18" fill="none" stroke="#7d4520" stroke-width="5" stroke-linecap="round"/><path d="M14 36Q24 22 40 34L44 56Q30 66 16 54Z" fill="#e8e2d6" stroke="#a89f90" stroke-width="3"/><circle cx="26" cy="40" r="3" fill="#2b1d1a"/><path d="M22 60l4 14 6-13Z" fill="#a89f90"/>`;
 
@@ -198,31 +78,6 @@ const house = (wall: string, roof: string, window: string) =>
 
 const casaAcesa = house('#c9a873', '#8a5a33', '#ffd43b');
 const casaApagada = house('#5f5873', '#3f3a55', '#232038');
-
-/** A família da Páscoa; a saída usa as mesmas figuras. */
-const mae = person({
-  robe: '#1c7f6b',
-  trim: '#f6d9a8',
-  hair: '#2b1d16',
-  skin: '#b47b52',
-  style: 'scarf',
-});
-
-const pai = `${person({
-  robe: '#9c5b2e',
-  trim: '#ffd9a0',
-  hair: '#24170f',
-  skin: '#b47b52',
-  style: 'short',
-})}${beard('#24170f')}`;
-
-const filho = `<g transform="translate(16 30) scale(.68)">${person({
-  robe: '#2f74d0',
-  trim: '#ffd02e',
-  hair: '#24170f',
-  skin: '#b47b52',
-  style: 'curly',
-})}</g>`;
 
 /** O jarro, na cor da prata. */
 const jarroPrata = jarro
@@ -275,36 +130,18 @@ export const MOISES_ART = {
   pao,
   casaAcesa,
   casaApagada,
-  mae,
-  pai,
-  filho,
-  arao,
-  lider1,
-  lider2,
-  lider3,
-  farao,
   palacio,
   monte,
   chamas,
   sarca,
   sandalias,
   cajado,
-  moises,
-  joquebede,
-  miria,
-  filhaFarao,
   cesto,
-  cestoBebe,
   juncos,
   palmeira,
   piramide,
   jarro,
   mar,
-  miriaAdulta,
-  maeBebe,
-  avo,
-  outroPovo,
-  boi,
   cabra,
   roupa,
   jarroPrata,

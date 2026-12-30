@@ -9,11 +9,11 @@ import {
   step,
   type Animal,
 } from '../art';
-import type { MemberName } from '../../../art/art';
+import type { ArtName } from '../../../art/art';
 import { GatherScene, type Person } from '../gather';
 
 /** Onde cada pessoa da família está no começo. */
-const HOMES: [MemberName, string, number, number][] = [
+const HOMES: [ArtName, string, number, number][] = [
   ['esposa', 'esposa de Noé', 130, 430],
   ['sem', 'Sem', 335, 710],
   ['esposa-sem', 'esposa de Sem', 370, 420],

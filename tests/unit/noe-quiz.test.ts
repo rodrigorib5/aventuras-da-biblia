@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ART } from '../../src/art/art';
+import { artUrl } from '../../src/art/art';
 import { noeStory } from '../../src/content/noe';
 import { quiz, questionsOf, quizLines } from '../../src/content/noe-quiz';
 import {
@@ -30,7 +30,7 @@ describe('dados dos desafios', () => {
     expect(new Set(q.options.map((o) => o.art)).size).toBe(ids.length);
     expect(q.answer.length).toBeGreaterThan(0);
     for (const id of q.answer) expect(ids).toContain(id);
-    for (const o of q.options) expect(ART[o.art]).toBeTruthy();
+    for (const o of q.options) expect(artUrl(o.art)).not.toContain('undefined');
   });
 
   it('não liga a resposta a aprovação, pontos ou castigo', () => {

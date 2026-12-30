@@ -6,6 +6,7 @@ import {
   SwapIcon,
 } from '../../ui/icons';
 import { STORY_ART, TitleSky } from './TitleArt';
+import { pictureUrl } from '../../art/art';
 import type { StoryId } from '../../content/episode';
 import { isApproved } from '../../content/noe-review';
 import { STORIES, STORY_IDS } from '../../content/storyIndex';
@@ -85,7 +86,13 @@ export function HomeScreen({
       </header>
 
       <h1 className="logo">
-        <span>Aventuras</span> <span>da Bíblia</span>
+        <img
+          src={pictureUrl('logo')}
+          alt="Aventuras da Bíblia"
+          width="373"
+          height="302"
+          draggable={false}
+        />
       </h1>
       <StorageWarning />
       {/* Cada desenho é o botão da história: quem não lê escolhe por ele. */}

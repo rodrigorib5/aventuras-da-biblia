@@ -87,6 +87,8 @@ export class SeaScene extends SceneBase {
     const figure = ([key, [x, y, scale]]: Walker): Body =>
       person(this, x, y, key, scale).setDepth(y);
     const moses = figure(MOSES);
+    // A mão estendida do desenho fica do lado do mar.
+    (moses.getData('body') as Phaser.GameObjects.Image).setFlipX(true);
     const groups = GROUPS.map((group) => group.map(figure));
     const all = [moses, ...groups.flat()];
     const places = [MOSES, ...GROUPS.flat()];

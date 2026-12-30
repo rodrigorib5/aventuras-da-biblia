@@ -90,14 +90,17 @@
 .logo {
   grid-area: logo;
   display: flex;
-  flex-direction: column;
+  justify-content: center;
   margin: var(--space-2) 0 0;
-  font-size: clamp(2.5rem, min(14vw, 8.5vh), 5rem);
-  line-height: 0.98;
-  /* Contorno branco: o título se destaca de qualquer céu. */
-  paint-order: stroke fill;
-  -webkit-text-stroke: 0.14em var(--white);
-  filter: drop-shadow(0 0.08em 0 var(--shadow));
+  filter: drop-shadow(0 0.25rem 0 var(--shadow));
+}
+
+/* A placa com o nome do app; o texto está no alt. */
+.logo img {
+  width: auto;
+  height: clamp(7.5rem, min(48vw, 22vh), 15rem);
+  max-width: 100%;
+  object-fit: contain;
 }
 
 .home-screen .storage-warning {
@@ -208,7 +211,10 @@
 @media (orientation: portrait) and (max-height: 599px) {
   .home-screen .logo {
     margin: 0;
-    font-size: clamp(2rem, 7vh, 3rem);
+  }
+
+  .home-screen .logo img {
+    height: clamp(4.5rem, 17vh, 7.5rem);
   }
 
   .home-screen .home-adults {
@@ -348,7 +354,10 @@
   .logo {
     align-self: center;
     margin: 0;
-    font-size: clamp(2rem, 13vh, 3.5rem);
+  }
+
+  .logo img {
+    height: clamp(5rem, 40vh, 13rem);
   }
 
   .home-screen .story-name {

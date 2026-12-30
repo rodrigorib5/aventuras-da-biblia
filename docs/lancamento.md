@@ -55,6 +55,6 @@ aparelho real.
 | "Pronto para usar sem internet"        | cerca de 95 s | sem meta | sem limite               |
 | Reabrir com o app guardado             | 0,2 a 0,4 s   | 1,5 s    | 2,5 s                    |
 
-O app inteiro guardado para uso sem internet tem cerca de 9,4 MiB, a maior parte
+O app inteiro guardado para uso sem internet tem cerca de 9,5 MiB, a maior parte
 narração. Nesse enlace lento, ficar pronto leva um minuto e meio; a tela inicial
 e o jogo não esperam por isso.
