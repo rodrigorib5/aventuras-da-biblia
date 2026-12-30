@@ -123,7 +123,7 @@ test('um passeio por todas as telas só busca os arquivos do app e não envia na
   await expect(page.getByRole('button', { name: /^Fase 1:/ })).toBeVisible();
   await contained('mapa');
   await page.getByRole('button', { name: /^Fase 1:/ }).click();
-  await expect(page.locator('.noe-text')).toBeVisible();
+  await expect(page.locator('.noe-text')).toBeAttached();
   await contained('fase');
   await button(page, 'Mapa').click();
   await playPhase(page, 0);
@@ -165,7 +165,7 @@ test('um passeio por todas as telas só busca os arquivos do app e não envia na
   await expect(page.getByRole('button', { name: /^Fase 1:/ })).toBeVisible();
   await contained('mapa de Moisés');
   await page.getByRole('button', { name: /^Fase 1:/ }).click();
-  await expect(page.locator('.noe-text')).toBeVisible();
+  await expect(page.locator('.noe-text')).toBeAttached();
   await contained('fase de Moisés');
   await button(page, 'Mapa').click();
   await playPhase(page, 0, 'moises');

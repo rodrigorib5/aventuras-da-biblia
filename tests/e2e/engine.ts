@@ -169,15 +169,36 @@ const PAINT = {
   mark: [70, 110, 15, 45, 10, 40],
 } as const;
 
+/**
+ * Onde o quadro de 1024 x 768 da cena está na tela: o maior que cabe na área
+ * livre, no meio dela. O canvas vai além, até as bordas.
+ */
+export async function sceneBox(page: Page) {
+  const safe = (await page.locator('.noe-safe').boundingBox())!;
+  const scale = Math.min(safe.width / 1024, safe.height / 768);
+  return {
+    x: safe.x + (safe.width - 1024 * scale) / 2,
+    y: safe.y + (safe.height - 768 * scale) / 2,
+    width: 1024 * scale,
+    height: 768 * scale,
+    scale,
+  };
+}
+
+/** Só o quadro da cena: os botões ficam fora dele e mudam com a narração. */
+export async function sceneShot(page: Page): Promise<Buffer> {
+  const { x, y, width, height } = await sceneBox(page);
+  return page.screenshot({ clip: { x, y, width, height } });
+}
+
 /** A parte de um pedaço do desenho (em unidades da cena) pintada com a cor. */
 export async function painted(
   page: Page,
   color: keyof typeof PAINT,
   [x, y, w, h]: readonly number[],
 ): Promise<number> {
-  const box = (await page.locator('.noe-stage canvas').boundingBox())!;
-  // O canvas muda de tamanho conforme o texto ao lado.
-  const scale = box.width / 1024;
+  const box = await sceneBox(page);
+  const { scale } = box;
   const shot = await page.screenshot({
     clip: {
       x: box.x + x * scale,
@@ -214,11 +235,19 @@ export async function tapScene(
   y: number,
 ): Promise<void> {
   const canvas = page.locator('.noe-stage canvas');
-  const { width, height } = (await canvas.boundingBox())!;
+  const whole = (await canvas.boundingBox())!;
+  const box = await sceneBox(page);
   await canvas.click({
-    position: { x: (x / 1024) * width, y: (y / 768) * height },
+    position: {
+      x: box.x - whole.x + x * box.scale,
+      y: box.y - whole.y + y * box.scale,
+    },
   });
 }
+
+/** O que foi narrado até aqui, mesmo com o texto guardado. */
+export const told = (page: Page, text: string, timeout?: number) =>
+  expect(page.locator('.noe-panel')).toContainText(text, { timeout });
 
 /** Toca na mão que a cena mostra. */
 export async function tapHand(page: Page): Promise<void> {

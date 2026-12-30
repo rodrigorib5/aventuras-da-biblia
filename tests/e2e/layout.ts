@@ -92,12 +92,16 @@ export async function expectLayout(page: Page, screen: string): Promise<void> {
   expect(found, `${screen} em ${width}px`).toEqual([]);
 }
 
-/** A tela inteira à vista: nem a página nem um cartão dela rolam. */
+/**
+ * A tela inteira à vista: nem a página nem um cartão dela rolam. `mayScroll` é
+ * o cartão que pode, como o do texto da cena.
+ */
 export async function expectNoScroll(
   page: Page,
   screen: string,
+  mayScroll = '',
 ): Promise<void> {
-  const found = await page.evaluate(() => {
+  const found = await page.evaluate((mayScroll) => {
     const scrolling = [
       document.documentElement,
       ...document.querySelectorAll('main *'),
@@ -107,11 +111,12 @@ export async function expectNoScroll(
           element === document.documentElement ||
           /auto|scroll/.test(getComputedStyle(element).overflowY),
       )
+      .filter((element) => !mayScroll || !element.matches(mayScroll))
       .filter((element) => element.scrollHeight > element.clientHeight + 1);
     return scrolling.map(
       (element) =>
         `${element.className || element.tagName}: ${element.scrollHeight} de ${element.clientHeight}`,
     );
-  });
+  }, mayScroll);
   expect(found, `${screen} rola`).toEqual([]);
 }

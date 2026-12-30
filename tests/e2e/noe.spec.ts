@@ -16,7 +16,11 @@ import {
   painted,
   passQuiz,
   playPhase,
+  sceneBox,
+  sceneShot,
   storyButton,
+  tapScene,
+  told,
 } from './engine';
 import { expectLayout, expectNoScroll } from './layout';
 import {
@@ -39,6 +43,8 @@ const adult = (page: Page) =>
 test('concluir a fase abre a próxima, fica por perfil e pode recomeçar', async ({
   page,
 }) => {
+  // Joga uma fase inteira: passa perto dos 30 s padrão com a máquina cheia.
+  test.setTimeout(60_000);
   await page.goto('./');
   await createProfile(page, 'Ana', 'Leão');
   await openNoe(page);
@@ -324,13 +330,11 @@ test.describe('mapa da arca', () => {
         expect(y).toBeLessThanOrEqual(740);
       }
     }
-    // O canvas inteiro fica dentro da moldura.
-    const frame = (await page.locator('.noe-frame').boundingBox())!;
+    // O canvas cobre a tela.
     const box = (await canvas.boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(frame.x - 1);
-    expect(box.y).toBeGreaterThanOrEqual(frame.y - 1);
-    expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
-    expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
+    const { width, height } = page.viewportSize()!;
+    expect(Math.abs(box.width - width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.height - height)).toBeLessThanOrEqual(1);
   });
 });
 
@@ -440,10 +444,6 @@ test.describe('registro de início', () => {
 test.describe('com o desenho quebrado', () => {
   test.use({ serviceWorkers: 'block' });
 
-  /** O texto narrado aparece no cartão da cena. */
-  const told = (page: Page, text: string) =>
-    expect(page.locator('.noe-panel')).toContainText(text);
-
   /** Faz a fase pelos botões, conferindo o texto de cada passo. */
   async function playByButtons(page: Page, phase: number) {
     const scene = noeStory.scenes[phase];
@@ -454,6 +454,8 @@ test.describe('com o desenho quebrado', () => {
     await expect(
       page.getByRole('button', { name: 'Recarregar' }),
     ).toBeVisible();
+    // Sem desenho, o texto aparece sozinho.
+    await expect(page.locator('.noe-panel')).toBeVisible();
     await told(page, scene.narratorText);
     const finish = page.getByRole('button', { name: 'Concluir fase' });
 
@@ -546,14 +548,6 @@ async function openAllPhases(page: Page): Promise<void> {
 
 const canvas = (page: Page) => page.locator('.noe-stage canvas');
 
-/** Toca no ponto do canvas dado em unidades da cena (1024 x 768). */
-async function tapScene(page: Page, x: number, y: number): Promise<void> {
-  const { width, height } = (await canvas(page).boundingBox())!;
-  await canvas(page).click({
-    position: { x: (x / 1024) * width, y: (y / 768) * height },
-  });
-}
-
 /** Onde está a mão, depois que a cena abriu. */
 async function handPosition(page: Page): Promise<[number, number]> {
   await expect(canvas(page)).toHaveAttribute('data-hand', /^\[/, {
@@ -617,9 +611,9 @@ test.describe('mão que mostra onde tocar', () => {
         await handPosition(page);
         // Na fase 2, fora dos anéis e da mão, nada se mexe.
         await page.waitForTimeout(500);
-        const first = await canvas(page).screenshot();
+        const first = await sceneShot(page);
         await page.waitForTimeout(350);
-        const second = await canvas(page).screenshot();
+        const second = await sceneShot(page);
         expect(first.equals(second)).toBe(!moves);
       });
 
@@ -713,7 +707,12 @@ test.describe('mão nos botões que seguem em frente', () => {
         // A entrada da tela termina antes da medida.
         await page.waitForTimeout(500);
         await expectLayout(page, screen);
-        await expectNoScroll(page, `${screen} em ${width}x${height}`);
+        // Sem narração, o texto da cena aparece e só ele pode rolar.
+        await expectNoScroll(
+          page,
+          `${screen} em ${width}x${height}`,
+          '.noe-panel',
+        );
         // No desafio, nenhuma figura cobre a pergunta nem o retorno.
         const covered = await page.locator('.quiz-card').evaluateAll((cards) =>
           cards.flatMap((card) => {
@@ -734,6 +733,7 @@ test.describe('mão nos botões que seguem em frente', () => {
       await expectNoScroll(
         page,
         `fase 1 antes dos toques em ${width}x${height}`,
+        '.noe-panel',
       );
       await clickUntilGone(page, 'Ajudar');
       await check('fase 1');
@@ -840,8 +840,8 @@ test.describe('jogar de novo', () => {
 test.describe('o desenho que responde ao toque', () => {
   /** A copa da árvore da esquerda, longe do círculo que se abre no tronco. */
   async function crown(page: Page) {
-    const box = (await canvas(page).boundingBox())!;
-    const scale = box.width / 1024;
+    const box = await sceneBox(page);
+    const { scale } = box;
     return page.screenshot({
       clip: {
         x: box.x + 15 * scale,
@@ -898,17 +898,17 @@ test.describe('o desenho que responde ao toque', () => {
     await node(page, 2).click();
     await handPosition(page);
     await page.waitForTimeout(500);
-    const whole = await canvas(page).screenshot();
+    const whole = await sceneShot(page);
     const tree = await crown(page);
 
     await expect(async () => {
       await tapScene(page, 70, 590);
-      expect((await canvas(page).screenshot()).equals(whole)).toBe(false);
+      expect((await sceneShot(page)).equals(whole)).toBe(false);
     }).toPass({ timeout: 30_000 });
     expect((await crown(page)).equals(tree)).toBe(true);
     await expect(canvas(page)).toHaveAttribute('data-reply', 'arvore');
     await expect
-      .poll(async () => (await canvas(page).screenshot()).equals(whole))
+      .poll(async () => (await sceneShot(page)).equals(whole))
       .toBe(true);
   });
 

@@ -51,6 +51,8 @@ test('por padrão, abrir a fase 1 narra a introdução', async ({ page }) => {
 test('narração desligada: joga a fase 1 em silêncio, e a escolha fica', async ({
   page,
 }) => {
+  // Joga uma fase inteira: passa perto dos 30 s padrão com a máquina cheia.
+  test.setTimeout(60_000);
   const requests = narrationRequests(page);
   await page.goto('./');
   await openParents(page);

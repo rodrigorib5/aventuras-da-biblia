@@ -397,6 +397,8 @@ test('tocar em cima da mão vira a carta', async ({ page }) => {
 });
 
 test('com narração, a mão espera a instrução terminar', async ({ page }) => {
+  // Joga uma fase inteira: passa perto dos 30 s padrão com a máquina cheia.
+  test.setTimeout(60_000);
   await openMemory(page, '{"narration":true,"music":false}');
   await expect(button(page, 'Pausar')).toBeVisible();
   await expect(hand(page)).toHaveCount(0);

@@ -15,6 +15,8 @@ import {
   storyButton,
   tapHand,
   tapScene,
+  sceneShot,
+  told,
 } from './engine';
 import { expectLayout, expectNoScroll } from './layout';
 import {
@@ -76,7 +78,7 @@ test('pelo início: mapa em rascunho, voz própria e as falas comuns de sempre',
   await expect.poll(() => audio).toContain('noe/mapa-instrucao.mp3');
 
   await node(page, 1).click();
-  await expect(page.getByText(bebe.narratorText)).toBeVisible();
+  await told(page, bebe.narratorText);
   await expect(page.getByText(DRAFT)).toBeVisible();
   await expect.poll(() => audio).toContain('moises/bebe-narracao.mp3');
   expect(audio).toContain('moises/fase-1.mp3');
@@ -94,7 +96,7 @@ test('o voltar do aparelho desfaz um passo por vez também aqui', async ({
   await page.goto('./');
   await openStory(page, 'moises');
   await node(page, 1).click();
-  await expect(page.getByText(bebe.narratorText)).toBeVisible();
+  await told(page, bebe.narratorText);
   await page.goBack();
   await expect(node(page, 1)).toBeVisible();
   await page.goBack();
@@ -115,12 +117,12 @@ test('a fase 1 vai do desenho ao presente, sem festa e sem música', async ({
   const finish = page.getByRole('button', { name: 'Concluir fase' });
   // Os dois primeiros toques no desenho; os outros por "Ajudar".
   await tapHand(page);
-  await expect(page.getByText(spots[0].say)).toBeVisible();
+  await told(page, spots[0].say);
   await expect(page.getByText(`1 de ${spots.length}`)).toBeVisible();
   await expect(finish).toHaveAttribute('aria-disabled', 'true');
   await clickUntilGone(page, 'Ajudar');
-  await expect(page.getByText(spots.at(-1)!.say)).toBeVisible();
-  await expect(page.getByText(bebe.activity!.done)).toBeVisible();
+  await told(page, spots.at(-1)!.say);
+  await told(page, bebe.activity!.done);
   await finish.click();
 
   await expect(
@@ -230,7 +232,7 @@ test('no arbusto, os toques seguem a ordem, e a música toca', async ({
   await page.waitForTimeout(500);
   await expect(count(0)).toBeVisible();
   await tapHand(page);
-  await expect(page.getByText(sheep.say)).toBeVisible();
+  await told(page, sheep.say);
 
   await page.waitForTimeout(2_500);
   await tapScene(page, ...FEET);
@@ -240,12 +242,12 @@ test('no arbusto, os toques seguem a ordem, e a música toca', async ({
     await tapScene(page, ...BUSH);
     await expect(count(2)).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 30_000 });
-  await expect(page.getByText(bush.say)).toBeVisible();
+  await told(page, bush.say);
   await expect(async () => {
     await tapScene(page, ...FEET);
-    await expect(page.getByText(sandals.say)).toBeVisible({ timeout: 500 });
+    await told(page, sandals.say, 500);
   }).toPass({ timeout: 30_000 });
-  await expect(page.getByText(sarca.activity!.done)).toBeVisible();
+  await told(page, sarca.activity!.done);
 });
 
 test('"Ajudar" segue a mesma ordem', async ({ page }) => {
@@ -349,23 +351,19 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 
     // A primeira pelo toque nela; as outras pelo botão.
     await tapHand(page);
-    await expect(page.getByText(meet.people[0].line.text)).toBeVisible({
-      timeout: 30_000,
-    });
+    await told(page, meet.people[0].line.text, 30_000);
     await expect(counted(page, 2)).toBeVisible();
     for (const [i, person] of meet.people.slice(1).entries()) {
       // Um toque por pessoa: um segundo, depois de ela chegar, buscaria a
       // próxima e trocaria a fala antes de ela ser conferida.
       await fetchButton(page).click();
       // Com muitos navegadores juntos, o desenho anda em câmera lenta.
-      await expect(page.getByText(person.line.text)).toBeVisible({
-        timeout: 60_000,
-      });
+      await told(page, person.line.text, 60_000);
       if (i + 3 < 5) await expect(counted(page, i + 3)).toBeVisible();
     }
 
     for (const line of meet.gathered) {
-      await expect(page.getByText(line.text)).toBeVisible();
+      await told(page, line.text);
     }
     await expect(fetchButton(page)).toHaveCount(0);
     await expect(calls(page).getByRole('button')).toHaveCount(1);
@@ -373,12 +371,10 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(finishButton(page)).toHaveCount(0);
 
     await palace(page).click();
-    await expect(page.getByText(meet.calls[0].lines[0].text)).toBeVisible();
+    await told(page, meet.calls[0].lines[0].text);
     // O fecho e o botão só vêm quando eles chegam.
     await expect(finishButton(page)).toHaveCount(0);
-    await expect(page.getByText(meet.closing.text)).toBeVisible({
-      timeout: 120_000,
-    });
+    await told(page, meet.closing.text, 120_000);
     await expect(finishButton(page)).toBeVisible();
 
     const seen = await page.evaluate(
@@ -418,7 +414,7 @@ test('com todos reunidos, o palácio do desenho também aceita o toque', async (
   await clickUntilGone(page, meet.button);
   await expect(palace(page)).toBeVisible();
   await tapScene(page, 800, 300);
-  await expect(page.getByText(meet.calls[0].lines[0].text)).toBeVisible();
+  await told(page, meet.calls[0].lines[0].text);
   await expect(palace(page)).toHaveAttribute('aria-disabled', 'true');
   await expect(finishButton(page)).toBeVisible({ timeout: 120_000 });
 });
@@ -480,16 +476,16 @@ test('nas pragas, só se acende a luz nas casas do povo de Israel', async ({
   await openAfter(page, 3);
   await node(page, 4).click();
   await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
-  await expect(page.getByText(pragas.narratorText)).toBeVisible();
+  await told(page, pragas.narratorText);
   await expect(main(page)).toHaveAttribute('data-music', 'off');
 
   const count = page.getByText('0 de 3', { exact: true });
   await expect(count).toBeVisible();
   await page.waitForTimeout(500);
-  const before = await canvas(page).screenshot();
+  const before = await sceneShot(page);
   for (const [x, y] of UNTOUCHABLE) await tapScene(page, x, y);
   await page.waitForTimeout(500);
-  expect((await canvas(page).screenshot()).equals(before)).toBe(true);
+  expect((await sceneShot(page)).equals(before)).toBe(true);
   await expect(count).toBeVisible();
   await expect(canvas(page)).not.toHaveAttribute('data-reply', /./);
 
@@ -501,14 +497,14 @@ test('nas pragas, só se acende a luz nas casas do povo de Israel', async ({
     await expect(finishButton(page)).toHaveAttribute('aria-disabled', 'true');
     await tapScene(page, HOMES[place][0], HOMES[place][1]);
     touched.push(place);
-    await expect(page.getByText(spots[i].say)).toBeVisible();
+    await told(page, spots[i].say);
     for (const [other, home] of HOMES.entries()) {
       await expect
         .poll(() => isLit(page, home), `toque ${i + 1}, casa ${other + 1}`)
         .toBe(touched.includes(other));
     }
   }
-  await expect(page.getByText(pragas.activity!.done)).toBeVisible();
+  await told(page, pragas.activity!.done);
   await expect(finishButton(page)).toHaveAttribute('aria-disabled', 'false');
   await expect(main(page)).toHaveAttribute('data-music', 'off');
   await expect(confetti(page)).toHaveCount(0);
@@ -526,6 +522,9 @@ const TABLE = [
   [480, 420],
 ] as const;
 
+const wasTold = async (page: Page, text: string) =>
+  (await page.locator('.noe-panel').textContent())!.includes(text);
+
 /** Toca no ponto até a fala aparecer: o alvo pode ainda não estar à vista. */
 async function tapUntil(
   page: Page,
@@ -533,18 +532,18 @@ async function tapUntil(
   say: string,
 ): Promise<void> {
   await expect(async () => {
-    if (!(await page.getByText(say).isVisible())) await tapScene(page, x, y);
-    await expect(page.getByText(say)).toBeVisible({ timeout: 500 });
+    if (!(await wasTold(page, say))) await tapScene(page, x, y);
+    await told(page, say, 500);
   }).toPass({ timeout: 30_000 });
 }
 
 /** O mesmo pelo botão "Ajudar". */
 async function helpUntil(page: Page, say: string): Promise<void> {
   await expect(async () => {
-    if (!(await page.getByText(say).isVisible())) {
+    if (!(await wasTold(page, say))) {
       await button(page, 'Ajudar').click({ timeout: 1_000 });
     }
-    await expect(page.getByText(say)).toBeVisible({ timeout: 500 });
+    await told(page, say, 500);
   }).toPass({ timeout: 30_000 });
 }
 
@@ -558,7 +557,8 @@ test('na Páscoa, primeiro a porta, depois cada coisa na sua vez', async ({
   await expect(main(page)).toHaveAttribute('data-music', 'off');
 
   const [door, ...things] = pascoa.activity!.hotspots;
-  const done = page.getByText(pascoa.activity!.done);
+  const panel = page.locator('.noe-panel');
+  const done = pascoa.activity!.done;
   const count = (n: number) => page.getByText(`${n} de 4`, { exact: true });
   expect(await painted(page, 'mark', FRAME)).toBe(0);
   // Antes da porta, o que está na sala não responde.
@@ -567,13 +567,13 @@ test('na Páscoa, primeiro a porta, depois cada coisa na sua vez', async ({
   await expect(count(0)).toBeVisible();
 
   await tapHand(page);
-  await expect(page.getByText(door.say)).toBeVisible();
+  await told(page, door.say);
   await expect
     .poll(() => painted(page, 'mark', FRAME), { timeout: 30_000 })
     .toBeGreaterThan(0.05);
 
   for (const [i, spot] of things.entries()) {
-    await expect(done).toHaveCount(0);
+    await expect(panel).not.toContainText(done);
     await expect(finishButton(page)).toHaveAttribute('aria-disabled', 'true');
     // O de depois ainda não responde.
     const later = TABLE[i + 1];
@@ -584,14 +584,14 @@ test('na Páscoa, primeiro a porta, depois cada coisa na sua vez', async ({
     }
     await tapUntil(page, TABLE[i], spot.say);
   }
-  await expect(done).toBeVisible();
+  await told(page, done);
 
   // Contado o fim, o desenho fica como está.
   await page.waitForTimeout(2_000);
-  const after = await canvas(page).screenshot();
+  const after = await sceneShot(page);
   for (const [x, y] of [DOOR, ...TABLE]) await tapScene(page, x, y);
   await page.waitForTimeout(1_000);
-  expect((await canvas(page).screenshot()).equals(after)).toBe(true);
+  expect((await sceneShot(page)).equals(after)).toBe(true);
 
   await expect(main(page)).toHaveAttribute('data-music', 'off');
   await expect(confetti(page)).toHaveCount(0);
@@ -629,7 +629,7 @@ test('o cesto é acompanhado por quatro lugares do desenho', async ({
       page.getByText(`${i + 1} de 4`, { exact: true }),
     ).toBeVisible();
   }
-  await expect(page.getByText(bebe.activity!.done)).toBeVisible();
+  await told(page, bebe.activity!.done);
 });
 
 test('nas partes sérias o desenho não responde fora dos alvos', async ({
@@ -731,29 +731,27 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.emulateMedia({ reducedMotion });
     await openAfter(page, 5);
     await node(page, 6).click();
-    await expect(page.getByText(saida.narratorText)).toBeVisible();
+    await told(page, saida.narratorText);
     await expect(page.getByText('Pessoas: 1 de 6')).toBeVisible();
     await expect(main(page)).toHaveAttribute('data-music', 'on');
 
     await tapHand(page);
     for (const [i, person] of leaving.people.entries()) {
       if (i > 0) await button(page, leaving.button).click();
-      await expect(page.getByText(person.line.text)).toBeVisible({
-        timeout: 60_000,
-      });
+      await told(page, person.line.text, 60_000);
       if (i < 4) {
         await expect(page.getByText(`Pessoas: ${i + 2} de 6`)).toBeVisible();
       }
     }
     for (const line of leaving.gathered) {
-      await expect(page.getByText(line.text)).toBeVisible();
+      await told(page, line.text);
     }
     await expect(animals(page).getByRole('button')).toHaveText(
       leaving.calls.map((call) => call.label),
     );
     await callAll(page);
 
-    await expect(page.getByText(leaving.follow!.text)).toBeVisible();
+    await told(page, leaving.follow!.text);
     await expect(animals(page)).toHaveCount(0);
     await column(page, 'nuvem');
     await expect(button(page, 'Ajudar')).toBeVisible();
@@ -781,9 +779,9 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     if (reducedMotion === 'reduce') {
       // Nada se mexe sozinho: nem o fogo nem o anel.
       await page.waitForTimeout(1_500);
-      const still = await canvas(page).screenshot();
+      const still = await sceneShot(page);
       await page.waitForTimeout(700);
-      expect((await canvas(page).screenshot()).equals(still)).toBe(true);
+      expect((await sceneShot(page)).equals(still)).toBe(true);
     }
 
     await expect(async () => {
@@ -792,7 +790,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       }
       await expect(finishButton(page)).toBeVisible({ timeout: 3_000 });
     }).toPass({ timeout: 90_000 });
-    await expect(page.getByText(leaving.closing.text)).toBeVisible();
+    await told(page, leaving.closing.text);
     await expect(button(page, 'Ajudar')).toHaveCount(0);
   });
 }
@@ -898,10 +896,10 @@ const watchSea = (page: Page) =>
 
 /** Depois de parado, tocar na água não muda nada no desenho. */
 async function waterIsStill(page: Page, screen: string): Promise<void> {
-  const before = await canvas(page).screenshot();
+  const before = await sceneShot(page);
   for (const [x, y] of WATER) await tapScene(page, x, y);
   await page.waitForTimeout(600);
-  expect((await canvas(page).screenshot()).equals(before), screen).toBe(true);
+  expect((await sceneShot(page)).equals(before), screen).toBe(true);
   await expect(canvas(page)).not.toHaveAttribute('data-reply', /./);
 }
 
@@ -917,7 +915,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible({
       timeout: 60_000,
     });
-    await expect(page.getByText(sea.narratorText)).toBeVisible();
+    await told(page, sea.narratorText);
     await expect(main(page)).toHaveAttribute('data-music', 'off');
     await seaState(page, 'fechado');
     await watchSea(page);
@@ -934,7 +932,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 
     const [hand, middle, far] = sea.activity!.hotspots;
     await tapHand(page);
-    await expect(page.getByText(hand.say)).toBeVisible();
+    await told(page, hand.say);
     await seaState(page, 'aberto');
     await expect
       .poll(() => painted(page, 'sand', MIDDLE), { timeout: 30_000 })
@@ -961,7 +959,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(finishButton(page)).toHaveAttribute('aria-disabled', 'true');
 
     await tapUntil(page, CROSSING[2], far.say);
-    await expect(page.getByText(sea.activity!.done)).toBeVisible();
+    await told(page, sea.activity!.done);
     await seaState(page, 'voltou');
     const [arrived] = await page.evaluate(
       () => (window as unknown as { seen: string[] }).seen,
@@ -1091,7 +1089,7 @@ test.describe('sem o Phaser', () => {
     );
     for (const spot of bebe.activity!.hotspots) {
       await button(page, 'Ajudar').click();
-      await expect(page.getByText(spot.say)).toBeVisible();
+      await told(page, spot.say);
     }
     await page.getByRole('button', { name: 'Concluir fase' }).click();
     await answerQuiz(page, 0, 'moises');
@@ -1108,7 +1106,7 @@ test.describe('sem o Phaser', () => {
     );
     for (const spot of pragas.activity!.hotspots) {
       await button(page, 'Ajudar').click();
-      await expect(page.getByText(spot.say)).toBeVisible();
+      await told(page, spot.say);
     }
     await finishButton(page).click();
     await answerQuiz(page, 3, 'moises');
@@ -1125,10 +1123,10 @@ test.describe('sem o Phaser', () => {
     );
     for (const person of leaving.people) {
       await button(page, leaving.button).click();
-      await expect(page.getByText(person.line.text)).toBeVisible();
+      await told(page, person.line.text);
     }
     await callAll(page);
-    await expect(page.getByText(leaving.closing.text)).toBeVisible();
+    await told(page, leaving.closing.text);
     await expect(page.getByText(leaving.follow!.text)).toHaveCount(0);
     await expect(button(page, 'Ajudar')).toHaveCount(0);
     await finishButton(page).click();
@@ -1158,10 +1156,10 @@ test.describe('sem o Phaser', () => {
     for (const [i, person] of meet.people.entries()) {
       await expect(counted(page, i + 1)).toBeVisible();
       await fetchButton(page).click();
-      await expect(page.getByText(person.line.text)).toBeVisible();
+      await told(page, person.line.text);
     }
     await palace(page).click();
-    await expect(page.getByText(meet.closing.text)).toBeVisible();
+    await told(page, meet.closing.text);
     await finishButton(page).click();
     await answerQuiz(page, 2, 'moises');
     await button(page, 'Continuar').click();
@@ -1281,7 +1279,7 @@ for (const [width, height] of [
     await fits(page, 'pragas');
     for (const [i, spot] of pragas.activity!.hotspots.entries()) {
       await button(page, 'Ajudar').click();
-      await expect(page.getByText(spot.say)).toBeVisible();
+      await told(page, spot.say);
       await fits(page, `pragas, toque ${i + 1}`);
     }
     await finishButton(page).click();

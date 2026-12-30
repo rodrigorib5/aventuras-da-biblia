@@ -276,6 +276,8 @@ test('armazenamento que responde tarde: perfil e progresso voltam', async ({
 test('jogar com o banco preso não diminui o progresso guardado', async ({
   page,
 }) => {
+  // Joga uma fase inteira: passa perto dos 30 s padrão com a máquina cheia.
+  test.setTimeout(60_000);
   const key = 'noeProgress:sem-perfil';
   await page.goto('./');
   await expect(

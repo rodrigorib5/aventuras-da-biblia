@@ -17,6 +17,7 @@ import {
   pickStory,
   playPhase,
   tapHand,
+  told,
 } from '../engine';
 import { collectProblems } from '../problems';
 import { createProfile, openProfiles, waitForStored } from '../profiles';
@@ -144,18 +145,14 @@ async function playByTouch(page: Page, phase: number): Promise<void> {
   await tapHand(page);
   if (gather) {
     // O toque no desenho buscou a primeira pessoa.
-    await expect(page.getByText(gather.people[0].line.text)).toBeVisible({
-      timeout: 60_000,
-    });
+    await told(page, gather.people[0].line.text, 60_000);
     await clickUntilGone(page, gather.button);
     const calls = page.getByRole('group', { name: gather.callsLabel });
     for (const call of gather.calls) {
       await calls.getByRole('button', { name: call.label }).click();
     }
   } else {
-    await expect(page.getByText(scene.activity!.hotspots[0].say)).toBeVisible({
-      timeout: 30_000,
-    });
+    await told(page, scene.activity!.hotspots[0].say, 30_000);
   }
   await finishScene(page);
   await passGame(page, phase, 'moises');
