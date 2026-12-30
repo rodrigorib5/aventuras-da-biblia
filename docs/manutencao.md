@@ -23,15 +23,15 @@ a anterior precisa saber lê-los: veja a seção seguinte.
 
 Não mude sem escrever a migração e testá-la a partir de dados antigos:
 
-| O quê                | Valor atual                                                                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Banco                | `aventuras-da-biblia`, versão 1 ([db.ts](../src/database/db.ts)); mudar pede uma nova `version()`                                                       |
-| Tabelas              | `profiles` (`id`, `createdAt`) e `settings` (`key`)                                                                                                     |
-| Chaves de `settings` | `activeProfileId`, `sound`, `noeProgress:<id>`, `noeActivities:<id>`, `moisesProgress:<id>`, `moisesActivities:<id>`; sem perfil, `<id>` é `sem-perfil` |
-| Manifesto            | `id`, `start_url` e `scope` iguais a `/aventuras-da-biblia/`; mudar cria outro app                                                                      |
-| Figuras dos perfis   | Os ids de `AVATAR_IDS` ([profileService.ts](../src/services/profileService.ts))                                                                         |
-| Fases                | O progresso é a quantidade concluída (Noé 0 a 6, Moisés 0 a 7): inserir, tirar ou reordenar fases muda o sentido                                        |
-| Atividades           | Noé: `monte-arca` e `pares`; Moisés: `monte-arbusto` e `pares-saida`                                                                                    |
+| O quê                | Valor atual                                                                                                                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Banco                | `aventuras-da-biblia`, versão 1 ([db.ts](../src/database/db.ts)); mudar pede uma nova `version()`                                                                                                   |
+| Tabelas              | `profiles` (`id`, `createdAt`) e `settings` (`key`)                                                                                                                                                 |
+| Chaves de `settings` | `activeProfileId`, `sound`, `noeProgress:<id>`, `noeActivities:<id>`, `moisesProgress:<id>`, `moisesActivities:<id>`, `daviProgress:<id>`, `daviActivities:<id>`; sem perfil, `<id>` é `sem-perfil` |
+| Manifesto            | `id`, `start_url` e `scope` iguais a `/aventuras-da-biblia/`; mudar cria outro app                                                                                                                  |
+| Figuras dos perfis   | Os ids de `AVATAR_IDS` ([profileService.ts](../src/services/profileService.ts))                                                                                                                     |
+| Fases                | O progresso é a quantidade concluída (Noé 0 a 6, Moisés 0 a 7): inserir, tirar ou reordenar fases muda o sentido                                                                                    |
+| Atividades           | Noé: `monte-arca` e `pares`; Moisés: `monte-arbusto` e `pares-saida`                                                                                                                                |
 
 **Arquivo de cópia.** Está no formato 2. Um campo, uma história, uma atividade
 ou uma figura nova aumenta o `formatVersion`
@@ -41,6 +41,19 @@ antigo diria que o arquivo novo está estragado, em vez de dizer que é de uma
 versão mais nova. O arquivo
 [copia-formato-1.json](../tests/fixtures/copia-formato-1.json) foi baixado do app
 no ar antes de Moisés: não o edite nem o refaça.
+
+Enquanto a história de Davi está em construção, o progresso dela fica no aparelho
+mas **não entra na cópia**, e restaurar uma cópia o apaga.
+
+## Trocar um desenho provisório
+
+Os desenhos de Davi são provisórios. Para trocar:
+
+- **Pessoa:** substitua o arquivo de mesmo nome em `public/art/` (WebP de
+  400 x 400, fundo transparente, pés a 93,5% da altura). Nada mais muda.
+- **Objeto em SVG** ([davi.ts](../src/art/davi.ts)): ponha o WebP em
+  `public/art/` e mude o nome de `DAVI_ART` para `PICTURES.davi`, em
+  [art.ts](../src/art/art.ts).
 
 ## Acrescentar um episódio
 
