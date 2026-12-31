@@ -5,6 +5,7 @@ import { episodes } from '../../src/content/episodes';
 import {
   allLines,
   celebrations,
+  adultNotes,
   daviStory,
   gatherOf,
   gifts,
@@ -159,6 +160,15 @@ describe('episódio de Davi', () => {
 
   it('a nota do roteiro abre as notas de sensibilidade', () => {
     expect(daviStory.sensitivityNotes[0]).toBe(ADULT_NOTE);
+  });
+
+  // "Para o adulto" e a orientação mostram estas, além das de sempre.
+  it('o adulto lê a nota da fase 5, a da morte do filho e a de Urias', () => {
+    expect(adultNotes).toEqual(episodes.davi.adultNotes);
+    expect(adultNotes).toEqual(
+      [0, 3, 4].map((i) => daviStory.sensitivityNotes[i]),
+    );
+    expect(adultNotes[0]).toBe(ADULT_NOTE);
   });
 
   it('nenhum painel passa do tamanho que cabe na tela', () => {

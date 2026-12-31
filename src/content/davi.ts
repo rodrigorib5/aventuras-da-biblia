@@ -21,6 +21,17 @@ export interface DaviScene extends Scene {
   id: DaviSceneId;
 }
 
+// A "Nota para o adulto" do roteiro, palavra por palavra.
+const PHASE5_NOTE =
+  'A fase 5 fala de pecado grave e de duas mortes, em poucas palavras. Fique junto, deixe a criança perguntar e mostre que Deus leva o pecado a sério e perdoa quem se arrepende.';
+const DEATH_NOTE =
+  'A Bíblia liga a morte do filho ao pecado de Davi (2 Samuel 12.13–14). Isso não quer dizer que toda doença ou morte seja castigo (João 9.1–3). Se a criança perguntar, diga isso com calma.';
+const URIAS_NOTE =
+  'O nome de Urias e o modo como ele morreu ficaram fora da narração. O adulto encontra em 2 Samuel 11.';
+
+/** As notas que o adulto lê na orientação e em "Para o adulto". */
+export const adultNotes = [PHASE5_NOTE, DEATH_NOTE, URIAS_NOTE];
+
 export const daviStory = {
   id: 'davi-pastor-e-rei',
   title: 'Davi, pastor e rei',
@@ -110,12 +121,11 @@ export const daviStory = {
     },
   ],
   sensitivityNotes: [
-    // A "Nota para o adulto" do roteiro, palavra por palavra.
-    'A fase 5 fala de pecado grave e de duas mortes, em poucas palavras. Fique junto, deixe a criança perguntar e mostre que Deus leva o pecado a sério e perdoa quem se arrepende.',
+    PHASE5_NOTE,
     'Juntar as ovelhas e achar Davi são brincadeiras: o texto não conta que alguém precisou procurá-lo entre os irmãos, e sim que Jessé mandou buscá-lo no pasto (1 Samuel 16.11–12).',
     'Deus não é desenhado.',
-    'A Bíblia liga a morte do filho ao pecado de Davi (2 Samuel 12.13–14). Isso não quer dizer que toda doença ou morte seja castigo (João 9.1–3). Se a criança perguntar, diga isso com calma.',
-    'O nome de Urias e o modo como ele morreu ficaram fora da narração. O adulto encontra em 2 Samuel 11.',
+    DEATH_NOTE,
+    URIAS_NOTE,
   ],
   parentNotes: [
     'O centro da história não é Davi: é o Senhor e a sua promessa de um Rei para sempre, que se cumpre em Jesus (2 Samuel 7.12–16; Lucas 1.32–33).',

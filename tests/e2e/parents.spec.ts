@@ -596,6 +596,8 @@ async function threeProfiles(page: Page) {
     [`moisesActivities:${ids.Ana}`, '["monte-arbusto"]'],
     [`moisesProgress:${ids.Caio}`, '7'],
     [`moisesActivities:${ids.Caio}`, '["monte-arbusto","pares-saida"]'],
+    [`daviProgress:${ids.Ana}`, '6'],
+    [`daviActivities:${ids.Ana}`, '["monte-templo"]'],
   ]) {
     await writeRecord(page, 'settings', { key, value });
   }
@@ -654,6 +656,13 @@ test('o progresso de cada perfil, na ordem em que foram criados', async ({
   await expect(caioMoses).toContainText(
     `Presentes: ${mosesGifts(7, ['monte-arbusto', 'pares-saida'])}.`,
   );
+  const anaDavid = block(page, 'Ana', 'davi');
+  await expect(anaDavid).toContainText('Começou: 6 de 7 fases');
+  await expect(anaDavid).toContainText('Atividades: montar o templo.');
+  await expect(anaDavid).toContainText(
+    'Presentes: A ovelha, A harpa, O desenho do templo.',
+  );
+  await expect(block(page, 'Bia', 'davi')).toContainText('Ainda não começou');
   await expect(row(page, SEM_PERFIL)).toHaveCount(0);
   await expect(page.getByText(UNREAD)).toHaveCount(0);
   // Abrir o painel não grava nada.
@@ -675,25 +684,30 @@ test('quem jogou sem perfil aparece como "Sem perfil"', async ({ page }) => {
   await expect(row(page, SEM_PERFIL)).toContainText('Começou: 2 de 6 fases');
 });
 
-test('quem só jogou Moisés sem perfil também aparece', async ({ page }) => {
-  await page.goto('./');
-  // O painel cria o banco; só então dá para escrever nele.
-  await openParents(page);
-  await expect(page.getByText('Ninguém jogou ainda.')).toBeVisible();
-  await button(page, 'Voltar').click();
-  await writeRecord(page, 'settings', {
-    key: 'moisesProgress:sem-perfil',
-    value: '1',
+for (const [story, name] of [
+  ['moises', 'Moisés'],
+  ['davi', 'Davi'],
+] as const) {
+  test(`quem só jogou ${name} sem perfil também aparece`, async ({ page }) => {
+    await page.goto('./');
+    // O painel cria o banco; só então dá para escrever nele.
+    await openParents(page);
+    await expect(page.getByText('Ninguém jogou ainda.')).toBeVisible();
+    await button(page, 'Voltar').click();
+    await writeRecord(page, 'settings', {
+      key: `${story}Progress:sem-perfil`,
+      value: '1',
+    });
+    await openParents(page);
+    await expect(names(page)).toHaveText([SEM_PERFIL]);
+    await expect(block(page, SEM_PERFIL, 'noe')).toContainText(
+      'Ainda não começou',
+    );
+    await expect(block(page, SEM_PERFIL, story)).toContainText(
+      'Começou: 1 de 7 fases',
+    );
   });
-  await openParents(page);
-  await expect(names(page)).toHaveText([SEM_PERFIL]);
-  await expect(block(page, SEM_PERFIL, 'noe')).toContainText(
-    'Ainda não começou',
-  );
-  await expect(block(page, SEM_PERFIL, 'moises')).toContainText(
-    'Começou: 1 de 7 fases',
-  );
-});
+}
 
 test('com a leitura falhando, o painel diz que não leu', async ({ page }) => {
   await threeProfiles(page);
@@ -746,15 +760,15 @@ test('a história só aparece depois da proteção, com o que conversar', async 
   await expect(choice.getByRole('button')).toHaveText(
     STORY_IDS.map((id) => STORIES[id].name),
   );
-  // Abre em Noé; Moisés ao toque, e de volta.
-  for (const id of ['noe', 'moises', 'noe'] as const) {
-    const { story } = episodes[id];
+  // Abre em Noé; as outras ao toque, e de volta.
+  for (const id of ['noe', 'moises', 'davi', 'noe'] as const) {
+    const { story, adultNotes = [] } = episodes[id];
     const chosen = choice.getByRole('button', {
       name: STORIES[id].name,
       exact: true,
     });
     if (
-      id === 'moises' ||
+      id !== 'noe' ||
       (await chosen.getAttribute('aria-pressed')) !== 'true'
     ) {
       await chosen.click();
@@ -768,8 +782,9 @@ test('a história só aparece depois da proteção, com o que conversar', async 
         panel.getByText(`${title}: ${reference}`, { exact: true }),
       ).toBeVisible();
     }
-    for (const note of story.parentNotes) {
-      await expect(panel.getByText(note)).toBeVisible();
+    // As de Davi para o adulto ficam à vista, sem abrir nada.
+    for (const note of [...adultNotes, ...story.parentNotes]) {
+      await expect(panel.getByText(note, { exact: true })).toBeVisible();
     }
     await expect(
       panel.getByRole('heading', { name: 'Para conversar com a criança' }),
@@ -789,7 +804,9 @@ test('a história só aparece depois da proteção, com o que conversar', async 
     await expect(summary).toBeHidden();
     await panel.getByText('Resumo', { exact: true }).click();
     await expect(summary).toBeVisible();
-    const note = panel.getByText(story.sensitivityNotes[0]);
+    const note = panel.getByText(
+      story.sensitivityNotes.find((item) => !adultNotes.includes(item))!,
+    );
     await expect(note).toBeHidden();
     await panel.getByText('Notas de sensibilidade').click();
     await expect(note).toBeVisible();
@@ -813,10 +830,12 @@ for (const [width, height] of [
       key: `noeActivities:${await activeId(page)}`,
       value: '["monte-arca","pares"]',
     });
-    await writeRecord(page, 'settings', {
-      key: `moisesProgress:${await activeId(page)}`,
-      value: '7',
-    });
+    for (const key of ['moisesProgress', 'daviProgress']) {
+      await writeRecord(page, 'settings', {
+        key: `${key}:${await activeId(page)}`,
+        value: '7',
+      });
+    }
     await openParents(page);
     await expect(row(page, long)).toContainText('Os animais');
     for (const id of STORY_IDS) {

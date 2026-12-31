@@ -1,0 +1,53 @@
+{
+  "app": "aventuras-da-biblia",
+  "formatVersion": 2,
+  "exportedAt": "2026-12-31T04:22:46.079Z",
+  "activeProfileId": "ea999da3-5b23-499c-a895-65c06df992df",
+  "profiles": [
+    {
+      "id": "499bb96d-5c85-4aae-94fd-acebc3bc2e27",
+      "nickname": "Ana",
+      "avatar": "lion",
+      "createdAt": 1798690960000,
+      "noe": {
+        "progress": 6,
+        "activities": ["monte-arca", "pares"]
+      },
+      "moises": {
+        "progress": 3,
+        "activities": ["monte-arbusto"]
+      }
+    },
+    {
+      "id": "ea999da3-5b23-499c-a895-65c06df992df",
+      "nickname": "Bia",
+      "avatar": "fish",
+      "createdAt": 1798690960631,
+      "noe": {
+        "progress": 2,
+        "activities": ["monte-arca"]
+      },
+      "moises": {
+        "progress": 7,
+        "activities": ["monte-arbusto", "pares-saida"]
+      }
+    }
+  ],
+  "withoutProfile": {
+    "noe": {
+      "progress": 1,
+      "activities": []
+    },
+    "moises": {
+      "progress": 1,
+      "activities": []
+    }
+  },
+  "settings": {
+    "sound": {
+      "narration": true,
+      "music": true,
+      "effects": false
+    }
+  }
+}

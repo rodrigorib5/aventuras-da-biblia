@@ -10,7 +10,7 @@ const empty = () => ({ progress: null, activities: [] });
 
 const sample = (): Backup => ({
   app: 'aventuras-da-biblia',
-  formatVersion: 2,
+  formatVersion: 3,
   exportedAt: '2026-12-29T12:34:56.789Z',
   activeProfileId: 'a1',
   profiles: [
@@ -21,6 +21,7 @@ const sample = (): Backup => ({
       createdAt: 1_000,
       noe: empty(),
       moises: { progress: 7, activities: ['monte-arbusto', 'pares-saida'] },
+      davi: { progress: 6, activities: ['monte-templo'] },
     },
     {
       id: 'b2',
@@ -29,14 +30,34 @@ const sample = (): Backup => ({
       createdAt: 2_000,
       noe: { progress: 6, activities: ['monte-arca', 'pares'] },
       moises: empty(),
+      davi: empty(),
     },
   ],
   withoutProfile: {
     noe: { progress: 0, activities: ['pares'] },
     moises: { progress: 3, activities: [] },
+    davi: { progress: 2, activities: [] },
   },
   settings: { sound: { narration: true, music: false, effects: true } },
 });
+
+/** A mesma cópia como a versão 2 a gravava: sem a história de Davi. */
+const secondSample = () => {
+  const { profiles, withoutProfile, ...rest } = sample();
+  return {
+    ...rest,
+    formatVersion: 2,
+    profiles: profiles.map(({ id, nickname, avatar, createdAt, ...story }) => ({
+      id,
+      nickname,
+      avatar,
+      createdAt,
+      noe: story.noe,
+      moises: story.moises,
+    })),
+    withoutProfile: { noe: withoutProfile.noe, moises: withoutProfile.moises },
+  };
+};
 
 /** A mesma cópia como a versão 1 a gravava: sem a história de Moisés. */
 const oldSample = () => {
@@ -116,11 +137,25 @@ const DAMAGED: [string, Change][] = [
     'atividade de Moisés em Noé',
     (d) => (d.profiles[0].noe.activities = ['pares-saida']),
   ],
+  ['falta a história de Davi', (d) => delete d.profiles[0].davi],
+  ['falta Davi sem perfil', (d) => delete d.withoutProfile.davi],
+  ['falta um campo de Davi', (d) => delete d.profiles[0].davi.activities],
+  ['campo a mais em Davi', (d) => (d.profiles[0].davi.extra = 1)],
+  ['__proto__ em Davi', (d) => proto(d.profiles[0].davi)],
+  ['progresso de Davi 8', (d) => (d.profiles[0].davi.progress = 8)],
   [
-    'a história de Davi no perfil, que o formato 2 não guarda',
-    (d) => (d.profiles[0].davi = empty()),
+    'atividade desconhecida de Davi',
+    (d) => (d.profiles[0].davi.activities = ['pescaria']),
   ],
-  ['a história de Davi sem perfil', (d) => (d.withoutProfile.davi = empty())],
+  [
+    'atividade repetida de Davi',
+    (d) => (d.profiles[0].davi.activities = ['monte-templo', 'monte-templo']),
+  ],
+  [
+    'atividade de Moisés em Davi',
+    (d) => (d.profiles[0].davi.activities = ['pares-saida']),
+  ],
+  ['uma quarta história', (d) => (d.profiles[0].daniel = empty())],
   ['falta o som', (d) => delete d.settings.sound],
   ['campo a mais em settings', (d) => (d.settings.extra = 1)],
   ['__proto__ em settings', (d) => proto(d.settings)],
@@ -129,11 +164,13 @@ const DAMAGED: [string, Change][] = [
   ['perfis que não são lista', (d) => (d.profiles = {})],
   ['perfil que não é objeto', (d) => (d.profiles[0] = null)],
   ['registro que é lista', (d) => (d.withoutProfile = [])],
-  ['versão 2 com o registro da versão 1', (d) => (d.withoutProfile = empty())],
+  ['versão 3 com o registro da versão 1', (d) => (d.withoutProfile = empty())],
   ['versão 0', (d) => (d.formatVersion = 0)],
   ['versão 1.5', (d) => (d.formatVersion = 1.5)],
   ['versão "1"', (d) => (d.formatVersion = '1')],
   ['versão "2"', (d) => (d.formatVersion = '2')],
+  ['versão "3"', (d) => (d.formatVersion = '3')],
+  ['versão 2 com a história de Davi', (d) => (d.formatVersion = 2)],
   ['data que não é texto', (d) => (d.exportedAt = 0)],
   ['data que não é ISO', (d) => (d.exportedAt = '29/12/2026')],
   ['data impossível', (d) => (d.exportedAt = '2026-02-30T00:00:00.000Z')],
@@ -181,18 +218,45 @@ describe('parseBackup', () => {
     const backup = sample();
     expect(parseBackup(JSON.stringify(backup, null, 2))).toEqual({
       backup,
-      older: false,
+      missing: [],
     });
   });
 
-  it('a versão 1 entra como versão 2, com Moisés sem registro', () => {
+  it('a versão 2 entra como versão 3, com Davi sem registro', () => {
     const expected = sample();
-    for (const profile of expected.profiles) profile.moises = empty();
+    for (const profile of expected.profiles) profile.davi = empty();
+    expected.withoutProfile.davi = empty();
+    expect(parseBackup(JSON.stringify(secondSample()))).toEqual({
+      backup: expected,
+      missing: ['davi'],
+    });
+  });
+
+  it('a versão 1 entra como versão 3, com Moisés e Davi sem registro', () => {
+    const expected = sample();
+    for (const profile of expected.profiles) {
+      profile.moises = empty();
+      profile.davi = empty();
+    }
     expected.withoutProfile.moises = empty();
+    expected.withoutProfile.davi = empty();
     expect(parseBackup(JSON.stringify(oldSample()))).toEqual({
       backup: expected,
-      older: true,
+      missing: ['moises', 'davi'],
     });
+  });
+
+  it.each([
+    ['campo de Davi no perfil', (d) => (d.profiles[0].davi = empty())],
+    ['Davi sem perfil', (d) => (d.withoutProfile.davi = empty())],
+    ['campo a mais no registro', (d) => (d.profiles[0].moises.extra = 1)],
+    ['progresso de Moisés 8', (d) => (d.profiles[0].moises.progress = 8)],
+    [
+      'atividade de Davi em Moisés',
+      (d) => (d.profiles[0].moises.activities = ['monte-templo']),
+    ],
+  ] satisfies [string, Change][])('versão 2 alterada: %s', (_, change) => {
+    expect(changed(change, secondSample())).toEqual({ problem: 'damaged' });
   });
 
   it.each([
@@ -206,11 +270,16 @@ describe('parseBackup', () => {
       (d) => (d.profiles[0].noe.activities = ['pares-saida']),
     ],
     ['progresso 7', (d) => (d.profiles[0].noe.progress = 7)],
+    ['campo a mais no perfil', (d) => (d.profiles[0].extra = 1)],
+    [
+      'atividade desconhecida',
+      (d) => (d.profiles[0].noe.activities = ['pescaria']),
+    ],
   ] satisfies [string, Change][])('versão 1 alterada: %s', (_, change) => {
     expect(changed(change, oldSample())).toEqual({ problem: 'damaged' });
   });
 
-  it('vinte perfis com as duas histórias completas cabem no limite', () => {
+  it('vinte perfis com as três histórias completas cabem no limite', () => {
     const full = sample().profiles[1];
     const backup: Backup = {
       ...sample(),
@@ -221,11 +290,12 @@ describe('parseBackup', () => {
         nickname: `${'W'.repeat(18)}${String(i).padStart(2, '0')}`,
         createdAt: 8.64e15 - i,
         moises: { progress: 7, activities: ['monte-arbusto', 'pares-saida'] },
+        davi: { progress: 7, activities: ['monte-templo'] },
       })),
     };
     const text = JSON.stringify(backup, null, 2);
     expect(new Blob([text]).size).toBeLessThan(BACKUP_LIMIT);
-    expect(parseBackup(text)).toEqual({ backup, older: false });
+    expect(parseBackup(text)).toEqual({ backup, missing: [] });
   });
 
   it('aceita uma cópia sem nenhum perfil', () => {
@@ -233,11 +303,11 @@ describe('parseBackup', () => {
       ...sample(),
       activeProfileId: null,
       profiles: [],
-      withoutProfile: { noe: empty(), moises: empty() },
+      withoutProfile: { noe: empty(), moises: empty(), davi: empty() },
     };
     expect(parseBackup(JSON.stringify(backup))).toEqual({
       backup,
-      older: false,
+      missing: [],
     });
   });
 
@@ -257,7 +327,7 @@ describe('parseBackup', () => {
     expect(parseBackup(text)).toEqual({ problem: 'not-backup' });
   });
 
-  it.each([3, 100])(
+  it.each([4, 100])(
     'a versão %i é mais nova, mesmo com campos desconhecidos',
     (formatVersion) => {
       const text = JSON.stringify({
@@ -280,31 +350,75 @@ it('aceita a cópia baixada da versão cbd202b', () => {
   const text = readFileSync('tests/fixtures/copia-formato-1.json', 'utf8');
   const result = parseBackup(text);
   if (!('backup' in result)) throw new Error(result.problem);
-  expect(result.older).toBe(true);
-  expect(result.backup.formatVersion).toBe(2);
+  expect(result.missing).toEqual(['moises', 'davi']);
+  expect(result.backup.formatVersion).toBe(3);
   expect(
-    result.backup.profiles.map(({ nickname, noe, moises }) => [
+    result.backup.profiles.map(({ nickname, noe, moises, davi }) => [
       nickname,
       noe,
       moises,
+      davi,
     ]),
   ).toEqual([
-    ['Ana', { progress: 6, activities: ['monte-arca', 'pares'] }, empty()],
-    ['Bia', { progress: 2, activities: ['monte-arca'] }, empty()],
-    ['Leo', empty(), empty()],
+    [
+      'Ana',
+      { progress: 6, activities: ['monte-arca', 'pares'] },
+      empty(),
+      empty(),
+    ],
+    ['Bia', { progress: 2, activities: ['monte-arca'] }, empty(), empty()],
+    ['Leo', empty(), empty(), empty()],
   ]);
   expect(result.backup.withoutProfile).toEqual({
     noe: { progress: 1, activities: [] },
     moises: empty(),
+    davi: empty(),
   });
   expect(result.backup.settings.sound.effects).toBe(false);
 });
 
-// O progresso de Davi já fica no aparelho, mas ainda não vai na cópia.
-it('a cópia de um aparelho com Davi continua só com Noé e Moisés', async () => {
+// Baixado pelo app no ar na versão 6e7724c, antes de Davi entrar na cópia, com
+// perfis de mentira. Não se edita nem se refaz.
+it('aceita a cópia baixada da versão 6e7724c e deixa Davi sem progresso', () => {
+  const text = readFileSync('tests/fixtures/copia-formato-2.json', 'utf8');
+  const result = parseBackup(text);
+  if (!('backup' in result)) throw new Error(result.problem);
+  expect(result.missing).toEqual(['davi']);
+  expect(result.backup.formatVersion).toBe(3);
+  expect(
+    result.backup.profiles.map(({ nickname, noe, moises, davi }) => [
+      nickname,
+      noe,
+      moises,
+      davi,
+    ]),
+  ).toEqual([
+    [
+      'Ana',
+      { progress: 6, activities: ['monte-arca', 'pares'] },
+      { progress: 3, activities: ['monte-arbusto'] },
+      empty(),
+    ],
+    [
+      'Bia',
+      { progress: 2, activities: ['monte-arca'] },
+      { progress: 7, activities: ['monte-arbusto', 'pares-saida'] },
+      empty(),
+    ],
+  ]);
+  expect(result.backup.withoutProfile).toEqual({
+    noe: { progress: 1, activities: [] },
+    moises: { progress: 1, activities: [] },
+    davi: empty(),
+  });
+  expect(result.backup.settings.sound.effects).toBe(false);
+});
+
+it('a cópia de um aparelho leva o progresso e a montagem de Davi', async () => {
   const settings = [
     { key: 'noeProgress:a1', value: '2' },
-    { key: 'daviProgress:a1', value: '1' },
+    { key: 'daviProgress:a1', value: '6' },
+    { key: 'daviActivities:a1', value: '["monte-templo"]' },
     { key: 'daviActivities:sem-perfil', value: '["qualquer"]' },
   ];
   const profile = { id: 'a1', nickname: 'Ana', avatar: 'sheep', createdAt: 1 };
@@ -318,11 +432,15 @@ it('a cópia de um aparelho com Davi continua só com Noé e Moisés', async () 
   }));
   const fresh = await import('../../src/services/backupService.ts');
   const text = await fresh.readDeviceBackup();
-  expect(text).not.toContain('davi');
   const result = fresh.parseBackup(text);
   if (!('backup' in result)) throw new Error(result.problem);
-  expect(result.backup.formatVersion).toBe(2);
-  expect(result.backup.profiles[0].noe.progress).toBe(2);
+  expect(result.missing).toEqual([]);
+  expect(result.backup.formatVersion).toBe(3);
+  expect(result.backup.profiles[0].davi).toEqual({
+    progress: 6,
+    activities: ['monte-templo'],
+  });
+  expect(result.backup.withoutProfile.davi).toEqual(empty());
   vi.doUnmock('../../src/database/db');
   vi.resetModules();
 });

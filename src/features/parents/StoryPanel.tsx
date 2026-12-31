@@ -7,7 +7,7 @@ import { STORIES, STORY_IDS } from '../../content/storyIndex';
 
 export function StoryPanel() {
   const [chosen, setChosen] = useState<StoryId>('noe');
-  const { story } = episodes[chosen];
+  const { story, adultNotes = [] } = episodes[chosen];
 
   return (
     <section className="story-panel">
@@ -56,7 +56,7 @@ export function StoryPanel() {
         </ol>
 
         <h3>Orientação</h3>
-        {story.parentNotes.map((note) => (
+        {[...adultNotes, ...story.parentNotes].map((note) => (
           <p key={note}>{note}</p>
         ))}
 
@@ -71,9 +71,11 @@ export function StoryPanel() {
 
         <details>
           <summary>Notas de sensibilidade</summary>
-          {story.sensitivityNotes.map((note) => (
-            <p key={note}>{note}</p>
-          ))}
+          {story.sensitivityNotes
+            .filter((note) => !adultNotes.includes(note))
+            .map((note) => (
+              <p key={note}>{note}</p>
+            ))}
         </details>
         <p>
           As falas marcadas como <strong>Encenação</strong> foram criadas para a

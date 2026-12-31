@@ -371,9 +371,11 @@ export function LevelMap({
               <p className="noe-reference">
                 {story.biblicalReferences.join(', ')} · {story.theologicalTheme}
               </p>
-              {story.parentNotes.map((note) => (
-                <p key={note}>{note}</p>
-              ))}
+              {[...(episode.adultNotes ?? []), ...story.parentNotes].map(
+                (note) => (
+                  <p key={note}>{note}</p>
+                ),
+              )}
               <ConfirmAction
                 label="Recomeçar o mapa"
                 question={`Apagar o progresso e os presentes de ${story.title} deste perfil?`}

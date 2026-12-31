@@ -15,7 +15,7 @@ import {
   told,
 } from './engine';
 import { PIECES } from '../../src/features/episode/puzzleLogic';
-import { openParents } from './adult';
+import { openParents, passAdultGate } from './adult';
 import { expectLayout, expectNoScroll } from './layout';
 import {
   createProfile,
@@ -129,6 +129,19 @@ test('o desenho de Davi no início abre o mapa em rascunho', async ({
   );
   await button(page, 'Início').click();
   await expect(storyButton(page, 'noe')).toBeVisible();
+});
+
+test('"Para o adulto" no mapa traz as notas de Davi', async ({ page }) => {
+  await openDavid(page);
+  await button(page, 'Para o adulto').click();
+  await passAdultGate(page);
+  const panel = page.locator('.level-adult');
+  const { adultNotes = [] } = episodes.davi;
+  expect(adultNotes).toHaveLength(3);
+  for (const note of [...adultNotes, ...story.parentNotes]) {
+    await expect(panel.getByText(note, { exact: true })).toBeVisible();
+  }
+  await expectLayout(page, 'para o adulto de Davi');
 });
 
 test('no mapa da cronologia, Davi se escolhe, diz o nome e joga', async ({

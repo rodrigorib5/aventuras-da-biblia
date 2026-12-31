@@ -20,6 +20,7 @@ const ACTIVITIES: Record<string, string> = {
   pares: 'achar os pares',
   'monte-arbusto': 'montar o desenho',
   'pares-saida': 'achar os pares',
+  'monte-templo': 'montar o templo',
 };
 
 /** A chave de quem jogou sem perfil; nenhum id de perfil é vazio. */

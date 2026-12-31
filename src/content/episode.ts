@@ -399,6 +399,12 @@ export interface Episode extends Pick<
 > {
   id: StoryId;
   story: Omit<Story, 'scenes'> & { scenes: Scene[] };
+  /**
+   * Notas de sensibilidade que o adulto precisa ler antes: aparecem na
+   * orientação e em "Para o adulto". Ficam fora de `story`, para o código do
+   * texto não mudar.
+   */
+  adultNotes?: string[];
   /** O nome, dito ao abrir o mapa e ao trocar de história. */
   nameLine: NarrationLine;
   /** Ao abrir "Histórias". */

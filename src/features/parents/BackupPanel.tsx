@@ -26,6 +26,17 @@ const CREATED =
 
 const NOBODY = 'Sem perfil';
 
+/** Como o aviso de cópia antiga chama cada história. */
+const HEROES: Record<BackupStory, string> = {
+  noe: 'Noé',
+  moises: 'Moisés',
+  davi: 'Davi',
+};
+
+/** "de Moisés" ou "de Moisés e de Davi". */
+const ofThem = (stories: BackupStory[]) =>
+  stories.map((story) => `de ${HEROES[story]}`).join(' e ');
+
 const PROBLEMS: Record<BackupProblem | 'too-big' | 'unreadable', string> = {
   'too-big': 'Este arquivo é grande demais para ser uma cópia deste app.',
   'not-backup': 'Este arquivo não é uma cópia do Aventuras da Bíblia.',
@@ -121,7 +132,7 @@ export function BackupPanel() {
   const [chosen, setChosen] = useState<{
     backup: Backup;
     hasNobody: boolean;
-    /** O aviso do arquivo anterior a Moisés; undefined se não for um deles. */
+    /** O aviso de um arquivo de formato anterior; undefined no atual. */
     older?: string;
     turn: number;
   }>();
@@ -181,17 +192,23 @@ export function BackupPanel() {
       BACKUP_STORIES.map((story) => loadState(story, null)),
     );
     let older: string | undefined;
-    if (result.older) {
-      const moses = await Promise.all(
-        [...profiles.map(({ id }) => id), null].map((id) =>
-          loadState('moises', id),
-        ),
+    const { missing } = result;
+    if (missing.length > 0) {
+      const owners = [...profiles.map(({ id }) => id), null];
+      const lost = await Promise.all(
+        missing.map(async (story) => {
+          const states = await Promise.all(
+            owners.map((id) => loadState(story, id)),
+          );
+          // Sem resposta do aparelho, o aviso vale: pode haver o que perder.
+          return states.some((state) => !state || onDevice(state));
+        }),
       );
-      older =
-        'Esta cópia é de uma versão anterior e não traz a história de Moisés.';
-      // Sem resposta do aparelho, o aviso vale: pode haver o que perder.
-      if (moses.some((state) => !state || onDevice(state))) {
-        older += ' O progresso de Moisés neste aparelho será apagado.';
+      const erased = missing.filter((_, i) => lost[i]);
+      const what = missing.length === 1 ? 'a história' : 'as histórias';
+      older = `Esta cópia é de uma versão anterior e não traz ${what} ${ofThem(missing)}.`;
+      if (erased.length > 0) {
+        older += ` O progresso ${ofThem(erased)} neste aparelho será apagado.`;
       }
     }
     if (turn !== latest.current) return;
@@ -282,8 +299,12 @@ export function BackupPanel() {
           {chosen.backup.profiles.length > 0 ||
           played(chosen.backup.withoutProfile) ? (
             <ul className="backup-incoming">
-              {chosen.backup.profiles.map(({ id, nickname, noe, moises }) => (
-                <Incoming key={id} name={nickname} records={{ noe, moises }} />
+              {chosen.backup.profiles.map((profile) => (
+                <Incoming
+                  key={profile.id}
+                  name={profile.nickname}
+                  records={profile}
+                />
               ))}
               {played(chosen.backup.withoutProfile) && (
                 <Incoming

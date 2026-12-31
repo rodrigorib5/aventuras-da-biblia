@@ -30,20 +30,20 @@ Não mude sem escrever a migração e testá-la a partir de dados antigos:
 | Chaves de `settings` | `activeProfileId`, `sound`, `noeProgress:<id>`, `noeActivities:<id>`, `moisesProgress:<id>`, `moisesActivities:<id>`, `daviProgress:<id>`, `daviActivities:<id>`; sem perfil, `<id>` é `sem-perfil` |
 | Manifesto            | `id`, `start_url` e `scope` iguais a `/aventuras-da-biblia/`; mudar cria outro app                                                                                                                  |
 | Figuras dos perfis   | Os ids de `AVATAR_IDS` ([profileService.ts](../src/services/profileService.ts))                                                                                                                     |
-| Fases                | O progresso é a quantidade concluída (Noé 0 a 6, Moisés 0 a 7): inserir, tirar ou reordenar fases muda o sentido                                                                                    |
+| Fases                | O progresso é a quantidade concluída (Noé 0 a 6, Moisés 0 a 7, Davi 0 a 7): inserir, tirar ou reordenar fases muda o sentido                                                                        |
 | Atividades           | Noé: `monte-arca` e `pares`; Moisés: `monte-arbusto` e `pares-saida`; Davi: `monte-templo`                                                                                                          |
 
-**Arquivo de cópia.** Está no formato 2. Um campo, uma história, uma atividade
-ou uma figura nova aumenta o `formatVersion`
+**Arquivo de cópia.** Está no formato 3 (Noé, Moisés e Davi). Um campo, uma
+história, uma atividade ou uma figura nova aumenta o `formatVersion`
 ([backupService.ts](../src/services/backupService.ts)), e o app continua lendo as
-versões antigas, cada uma com a sua conferência campo a campo. Sem isso, um app
+versões antigas, cada uma com a sua lista fixa de histórias
+(`FORMAT_STORIES`) e a mesma conferência campo a campo. Sem isso, um app
 antigo diria que o arquivo novo está estragado, em vez de dizer que é de uma
-versão mais nova. O arquivo
-[copia-formato-1.json](../tests/fixtures/copia-formato-1.json) foi baixado do app
-no ar antes de Moisés: não o edite nem o refaça.
-
-Enquanto a história de Davi está em construção, o progresso dela fica no aparelho
-mas **não entra na cópia**, e restaurar uma cópia o apaga.
+versão mais nova. Os arquivos
+[copia-formato-1.json](../tests/fixtures/copia-formato-1.json), baixado do app no
+ar antes de Moisés, e
+[copia-formato-2.json](../tests/fixtures/copia-formato-2.json), antes de Davi, são
+o que as famílias têm guardado: não os edite nem os refaça.
 
 ## Trocar um desenho provisório
 
@@ -81,47 +81,66 @@ cortar a narração.
 
 ## Acrescentar um episódio
 
-Os passos que o episódio de Moisés usou:
+Os passos que os episódios de Moisés e de Davi usaram:
 
 1. Conteúdo em `src/content/<historia>.ts` e desafios em `<historia>-quiz.ts`,
    no tipo [episode.ts](../src/content/episode.ts), com o registro
    `<historia>-review.ts` em `draft` e os campos que
-   [storySchema.ts](../src/content/storySchema.ts) exige.
+   [storySchema.ts](../src/content/storySchema.ts) exige. Notas que o adulto
+   precisa ler antes vão em `adultNotes` (aparecem na orientação e em "Para o
+   adulto"); fora de `story`, para não mudar o código do texto.
 2. O id em `StoryId` e a entrada em [episodes.ts](../src/content/episodes.ts)
    (textos, cena do Phaser, aparência, presentes e falas das telas); o nome e o
    registro em [storyIndex.ts](../src/content/storyIndex.ts), que a abertura usa
-   sem trazer os textos.
-3. O nome falado da história (`nameLines` em `moises.ts`). Uma fala nova em um
+   sem trazer os textos. `STORY_IDS` sai de todas as entradas: a partir daqui as
+   telas oferecem a história. Para construí-la antes disso, deixe-a fora da lista.
+3. O nome falado da história (`nameLine`), no arquivo dela. Uma fala nova em um
    arquivo de Noé mudaria o código do texto dele.
 4. Fases em `PHASES` ([progressService.ts](../src/services/progressService.ts)):
    as chaves saem do id, sem mexer nas que já existem.
-5. Cena em `src/game/modules/<historia>/`, carregada só ao abrir uma fase.
-6. Desenho do início em [TitleArt.tsx](../src/features/home/TitleArt.tsx), os da
-   escolha em [StoryPicker.tsx](../src/features/episode/StoryPicker.tsx), o do
-   catálogo e os das pessoas nas telas.
-7. A cópia: registro da história, `formatVersion` seguinte e a leitura das
-   anteriores; o nome das atividades no painel de progresso.
+5. Cena em `src/game/modules/<historia>/`, carregada só ao abrir uma fase. Fase
+   sem desafio: veja [acima](#fase-sem-desafio). Presente fora do caminho:
+   `trail: false`.
+6. A parada no mapa da cronologia ([timeline.ts](../src/features/stories/timeline.ts)),
+   o desenho do início em [TitleArt.tsx](../src/features/home/TitleArt.tsx), o da
+   escolha em [StoryPicker.tsx](../src/features/episode/StoryPicker.tsx) e os das
+   pessoas em "Pessoas".
+7. A cópia: a história em `BACKUP_STORIES`, um `formatVersion` novo com a sua
+   lista em `FORMAT_STORIES`, o nome dela no aviso de cópia antiga
+   (`HEROES`, no [BackupPanel](../src/features/parents/BackupPanel.tsx)) e o das
+   atividades no painel de progresso. Antes de mudar, baixe uma cópia pelo app no
+   ar, com perfis inventados, e guarde em `tests/fixtures`.
 8. Os scripts de narração e de documento do revisor, e um arquivo de teste de
-   conteúdo como [moises-content.test.ts](../tests/unit/moises-content.test.ts).
+   conteúdo como [davi-content.test.ts](../tests/unit/davi-content.test.ts).
 9. Um teste próprio que joga a história inteira sem rede
    ([episode.spec.ts](../tests/e2e/pwa/episode.spec.ts)); se uma parte do CI
-   passar de 10 minutos, aumente o número de partes de `e2e` e `smoke`.
+   passar de 10 minutos, aumente o número de partes de `e2e` e `smoke` (hoje 12).
 10. Revisão bíblico-teológica humana antes de tirar o aviso de rascunho.
 
-Com três histórias, o início, a escolha e o espaço das telas baixas precisam ser
-desenhados de novo: hoje foram medidos com duas.
+O início e a escolha de história foram desenhados para **três**: uma fileira, com
+alvos de pelo menos 60 px, sem rolar em 320x568 nem em 568x320. Uma quarta
+história pede redesenhar as duas telas.
+
+## Trocar uma voz
+
+A voz de cada história é um mp3 por fala em `public/audio/<pasta>`, com o nome do
+id da fala. Regrave e substitua o arquivo de mesmo nome: nada mais muda. O
+manifesto `<historia>-audio.json` guarda a assinatura do texto, e não o áudio.
+Confira o tamanho com `npm run check` (o áudio tem limite de 10240 KiB).
 
 ## Narração e documento do revisor
 
 - Mudou um texto narrado? `npm run narration` (veja as variáveis no
-  [README](../README.md#comandos); o ambiente Python fica fora do repositório). Só
-  mudou a pronúncia: apague o mp3 antes.
+  [README](../README.md#comandos); o ambiente Python fica fora do repositório)
+  refaz a fala com a voz do Piper, que serve até ela ser regravada no ElevenLabs.
+  Só mudou a pronúncia: regrave o mp3.
 - Mudou texto, referência ou resposta? `npm run review-doc` e grave o documento
   junto. O código muda, uma aprovação anterior deixa de valer e
   [lancamento.md](lancamento.md) precisa do código novo.
-- [noe-review.ts](../src/content/noe-review.ts) e
-  [moises-review.ts](../src/content/moises-review.ts) só são mudados por um
-  revisor humano.
+- [noe-review.ts](../src/content/noe-review.ts),
+  [moises-review.ts](../src/content/moises-review.ts) e
+  [davi-review.ts](../src/content/davi-review.ts) só são mudados por um revisor
+  humano.
 
 ## Atualizar dependências e actions
 

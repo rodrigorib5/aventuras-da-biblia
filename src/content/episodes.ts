@@ -120,6 +120,7 @@ export const episodes: Record<StoryId, Episode> = {
   davi: {
     id: 'davi',
     story: davi.daviStory,
+    adultNotes: davi.adultNotes,
     nameLine: davi.nameLine,
     storyLine: davi.storyLine,
     peopleLine: davi.peopleLine,

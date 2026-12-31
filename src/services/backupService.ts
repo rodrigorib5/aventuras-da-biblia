@@ -1,8 +1,10 @@
 /**
  * A cópia dos dados em um arquivo (FR-056, FR-057): o formato, a conferência, a
  * leitura do aparelho e a troca. O formato fica com as famílias: o app tem de
- * continuar lendo a versão 1, anterior à história de Moisés. Grava sempre a 2.
+ * continuar lendo as versões 1, anterior à história de Moisés, e 2, anterior à
+ * de Davi. Grava sempre a 3.
  */
+import { daviStory } from '../content/davi.ts';
 import type { StoryId } from '../content/episode.ts';
 import { moisesStory } from '../content/moises.ts';
 import { noeStory } from '../content/noe.ts';
@@ -30,12 +32,25 @@ const APP = 'aventuras-da-biblia';
 const MAX_DATE = 8.64e15;
 
 /**
- * As histórias que o formato 2 guarda. Uma história nova só entra com um
- * formato novo: a de Davi ainda não vai na cópia.
+ * As histórias que o formato atual guarda. Uma história nova só entra com um
+ * formato novo.
  */
-export const BACKUP_STORIES = ['noe', 'moises'] as const satisfies StoryId[];
+export const BACKUP_STORIES = [
+  'noe',
+  'moises',
+  'davi',
+] as const satisfies StoryId[];
 
 export type BackupStory = (typeof BACKUP_STORIES)[number];
+
+type Version = 1 | 2 | 3;
+
+/** O que cada formato guarda: listas fixas, que não mudam mais. */
+const FORMAT_STORIES: Record<Version, readonly BackupStory[]> = {
+  1: ['noe'],
+  2: ['noe', 'moises'],
+  3: ['noe', 'moises', 'davi'],
+};
 
 // As atividades saem das cenas: uma nova não exige outra lista.
 const ids = (scenes: { game?: { id: string } }[]) =>
@@ -43,6 +58,7 @@ const ids = (scenes: { game?: { id: string } }[]) =>
 const ACTIVITY_IDS: Record<BackupStory, string[]> = {
   noe: ids(noeStory.scenes),
   moises: ids(moisesStory.scenes),
+  davi: ids(daviStory.scenes),
 };
 
 /** progress null: este perfil nunca abriu o episódio. */
@@ -58,11 +74,12 @@ const byStory = (
 ): StoryRecords => ({
   noe: record('noe'),
   moises: record('moises'),
+  davi: record('davi'),
 });
 
 export interface Backup {
   app: typeof APP;
-  formatVersion: 2;
+  formatVersion: 3;
   exportedAt: string; // ISO, UTC
   activeProfileId: string | null;
   profiles: (Profile & StoryRecords)[];
@@ -119,12 +136,19 @@ function storyRecord(story: BackupStory, value: unknown): StoryRecord {
   };
 }
 
-/** A versão 1 não tem Moisés: ele entra sem nenhum registro. */
+/** Uma história que o formato do arquivo não tem entra sem nenhum registro. */
 const NO_RECORD = (): StoryRecord => ({ progress: null, activities: [] });
 
-function profile(value: unknown, version: 1 | 2): Backup['profiles'][number] {
-  const stories: readonly BackupStory[] =
-    version === 1 ? ['noe'] : BACKUP_STORIES;
+const readStories = (
+  data: Fields<string>,
+  stories: readonly BackupStory[],
+): StoryRecords =>
+  byStory((story) =>
+    stories.includes(story) ? storyRecord(story, data[story]) : NO_RECORD(),
+  );
+
+function profile(value: unknown, version: Version): Backup['profiles'][number] {
+  const stories = FORMAT_STORIES[version];
   const data = fields<string>(
     value,
     'id',
@@ -146,18 +170,15 @@ function profile(value: unknown, version: 1 | 2): Backup['profiles'][number] {
     nickname,
     avatar: avatar as AvatarId,
     createdAt: integer(createdAt, MAX_DATE),
-    ...byStory((story) =>
-      stories.includes(story) ? storyRecord(story, data[story]) : NO_RECORD(),
-    ),
+    ...readStories(data, stories),
   };
 }
 
-function withoutProfile(value: unknown, version: 1 | 2): StoryRecords {
-  if (version === 1) {
-    return { noe: storyRecord('noe', value), moises: NO_RECORD() };
-  }
-  const data = fields<string>(value, ...BACKUP_STORIES);
-  return byStory((story) => storyRecord(story, data[story]));
+function withoutProfile(value: unknown, version: Version): StoryRecords {
+  // Na versão 1, o registro é o de Noé, sem o nome da história.
+  if (version === 1) return readStories({ noe: value }, FORMAT_STORIES[1]);
+  const stories = FORMAT_STORIES[version];
+  return readStories(fields<string>(value, ...stories), stories);
 }
 
 function content(data: unknown): Backup {
@@ -172,7 +193,7 @@ function content(data: unknown): Backup {
     'settings',
   );
   const version = top.formatVersion;
-  check(version === 1 || version === 2);
+  check(version === 1 || version === 2 || version === 3);
 
   const { exportedAt, activeProfileId } = top;
   check(typeof exportedAt === 'string');
@@ -197,7 +218,7 @@ function content(data: unknown): Backup {
 
   return {
     app: APP,
-    formatVersion: 2,
+    formatVersion: 3,
     exportedAt,
     activeProfileId,
     profiles,
@@ -214,11 +235,11 @@ function content(data: unknown): Backup {
 
 /**
  * Na ordem: JSON, app, versão e conteúdo. O tamanho se confere antes de ler.
- * older: o arquivo é da versão 1, sem a história de Moisés.
+ * missing: as histórias que o arquivo, de um formato anterior, não traz.
  */
 export function parseBackup(
   text: string,
-): { backup: Backup; older: boolean } | { problem: BackupProblem } {
+): { backup: Backup; missing: BackupStory[] } | { problem: BackupProblem } {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -227,11 +248,15 @@ export function parseBackup(
   }
   const { app, formatVersion } = Object(data) as Partial<Fields<keyof Backup>>;
   if (app !== APP) return { problem: 'not-backup' };
-  if (Number.isInteger(formatVersion) && (formatVersion as number) > 2) {
+  if (Number.isInteger(formatVersion) && (formatVersion as number) > 3) {
     return { problem: 'newer' };
   }
   try {
-    return { backup: content(data), older: formatVersion === 1 };
+    const backup = content(data);
+    // Passou pela conferência: a versão é uma das conhecidas.
+    const known = FORMAT_STORIES[formatVersion as Version];
+    const missing = BACKUP_STORIES.filter((story) => !known.includes(story));
+    return { backup, missing };
   } catch (error) {
     if (error instanceof Damaged) return { problem: 'damaged' };
     throw error;
@@ -274,7 +299,7 @@ export async function readDeviceBackup(): Promise<string> {
   const active = stored.get('activeProfileId');
   const backup: Backup = {
     app: APP,
-    formatVersion: 2,
+    formatVersion: 3,
     exportedAt: new Date().toISOString(),
     activeProfileId:
       profiles.find((profile) => profile.id === active)?.id ?? null,
