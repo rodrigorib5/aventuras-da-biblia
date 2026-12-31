@@ -21,6 +21,7 @@ const ACTIVITIES: Record<string, string> = {
   'monte-arbusto': 'montar o desenho',
   'pares-saida': 'achar os pares',
   'monte-templo': 'montar o templo',
+  'monte-estatua': 'montar a estátua',
 };
 
 /** A chave de quem jogou sem perfil; nenhum id de perfil é vazio. */
@@ -67,12 +68,13 @@ export function ProgressPanel() {
     let cancelled = false;
     const ids = [...profiles.map((profile) => profile.id), NOBODY];
     const load = async (id: string) => {
-      const [noe, moises, davi] = await Promise.all([
+      const [noe, moises, davi, daniel] = await Promise.all([
         loadState('noe', id || null),
         loadState('moises', id || null),
         loadState('davi', id || null),
+        loadState('daniel', id || null),
       ]);
-      return [id, { noe, moises, davi }] as const;
+      return [id, { noe, moises, davi, daniel }] as const;
     };
     void Promise.all(ids.map(load)).then((read) => {
       if (!cancelled) setStates(new Map(read));

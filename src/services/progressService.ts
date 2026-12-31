@@ -5,7 +5,12 @@ import { withTimeout } from './storageTimeout.ts';
  * Quantas fases de cada história já foram concluídas, por perfil. Sem
  * armazenamento, vale só até fechar o app.
  */
-export const PHASES: Record<StoryId, number> = { noe: 6, moises: 7, davi: 7 };
+export const PHASES: Record<StoryId, number> = {
+  noe: 6,
+  moises: 7,
+  davi: 7,
+  daniel: 6,
+};
 
 const STORIES = Object.keys(PHASES) as StoryId[];
 

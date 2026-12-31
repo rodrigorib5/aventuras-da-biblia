@@ -92,10 +92,31 @@ function DavidArt() {
   );
 }
 
+/** Daniel ao lado do leão, diante do muro azul da Babilônia. */
+function DanielArt() {
+  return (
+    <Frame>
+      <rect x="-600" y="-600" width="1400" height="1420" fill="#ffd9a0" />
+      {/* O muro, com as ameias. */}
+      <path
+        d="M-600 96H-2V82h24v14h26V82h24v14h26V82h24v14h26V82h24v14h26V82h24v14H800V900H-600Z"
+        fill="#2b6fb5"
+      />
+      <path d="M-600 118H800M-600 136H800" stroke="#e8b84a" strokeWidth="5" />
+      <path d="M-600 168Q100 150 800 168V900H-600Z" fill="#e6cf9a" />
+      <Sprite name="leao" x={50} y={210} size={104} ay={0.94} />
+      <g className="title-hop">
+        <Sprite name="daniel" x={134} y={214} size={156} ay={0.93} />
+      </g>
+    </Frame>
+  );
+}
+
 export const STORY_ART: Record<StoryId, () => ReactNode> = {
   noe: NoeArt,
   moises: MosesArt,
   davi: DavidArt,
+  daniel: DanielArt,
 };
 
 /** Céu com sol e nuvens, por trás de tudo. */

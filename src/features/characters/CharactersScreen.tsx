@@ -37,6 +37,11 @@ const PICTURES: Record<StoryId, Record<string, string>> = {
     nata: artUrl('nata'),
     salomao: artUrl('salomao'),
   },
+  daniel: {
+    daniel: artUrl('daniel'),
+    amigos: pictureUrl('tresAmigos'),
+    nabucodonosor: artUrl('nabucodonosor'),
+  },
 };
 
 const Picture = ({ src }: { src: string }) => (

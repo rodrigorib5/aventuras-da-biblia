@@ -101,7 +101,10 @@ function daviPoints(): string[] {
   ];
 }
 
-const BOOKS: Record<StoryId, Book> = {
+// Daniel ainda não tem documento: o texto não está completo.
+type Reviewed = Exclude<StoryId, 'daniel'>;
+
+const BOOKS: Record<Reviewed, Book> = {
   noe: {
     file: 'revisao-noe.md',
     review: 'noe-review.ts',
@@ -213,7 +216,7 @@ const BOOKS: Record<StoryId, Book> = {
   },
 };
 
-const bookOf = (episode: Episode) => BOOKS[episode.id];
+const bookOf = (episode: Episode) => BOOKS[episode.id as Reviewed];
 
 export const reviewFile = (episode: Episode) => bookOf(episode).file;
 

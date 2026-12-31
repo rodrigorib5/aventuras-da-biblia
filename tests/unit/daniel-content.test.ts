@@ -1,0 +1,223 @@
+import { describe, expect, it } from 'vitest';
+import type { Scene } from '../../src/content/episode';
+import { episodes } from '../../src/content/episodes';
+import {
+  adultNotes,
+  allLines,
+  celebrations,
+  danielStory,
+  gatherOf,
+  gifts,
+  introLines,
+  tapLines,
+} from '../../src/content/daniel';
+import { danielReview } from '../../src/content/daniel-review';
+import { quiz, quizLines } from '../../src/content/daniel-quiz';
+import { isApproved } from '../../src/content/noe-review';
+import { storyProblems } from '../../src/content/storySchema';
+import { STORIES, STORY_IDS } from '../../src/content/storyIndex';
+import { TIMELINE } from '../../src/features/stories/timeline';
+import { BACKUP_STORIES } from '../../src/services/backupService';
+import { PHASES } from '../../src/services/progressService';
+
+// O maior texto que um painel mostra, e que cabe em 320x568.
+const PANEL = 334;
+
+/**
+ * As falas do 10-ROTEIRO.md, por fase, palavra por palavra (D-01). Mudar uma
+ * delas sem querer faz o teste falhar; cada fase nova acrescenta as suas.
+ */
+const SCRIPT: string[][] = [
+  [
+    'O rei Nabucodonosor levou muita gente de Jerusalém para a Babilônia. Daniel era um dos jovens levados.',
+    'Longe de casa, Daniel decidiu continuar fiel a Deus.',
+    'Daniel e três amigos não quiseram a comida do rei. Pediram verduras e água.',
+    'Depois de dez dias, eles estavam fortes e saudáveis. Deus lhes deu sabedoria.',
+  ],
+];
+
+/** A "Nota para o adulto" do roteiro. */
+const ADULT_NOTE =
+  'Daniel não foi salvo por ser forte, e sim porque Deus é fiel. Deus nem sempre livra do sofrimento (os três amigos disseram isso em Daniel 3.17-18). Ficam de fora da narração: os soldados mortos pelo fogo (3.22) e os acusadores e suas famílias lançados aos leões (6.24). Sobre o quarto homem na fornalha, a narração não afirma quem era.';
+
+const lines = () => [...allLines(), ...quizLines()];
+
+/** O que se diz ao buscar as pessoas, na ordem. */
+function meetingLines(scene: Scene) {
+  const gather = gatherOf(scene);
+  if (!gather) return [];
+  return [
+    ...gather.people.map((person) => person.line),
+    ...gather.gathered,
+    ...gather.calls.flatMap((call) => call.lines),
+    ...(gather.follow ? [gather.follow] : []),
+    gather.closing,
+  ];
+}
+
+/** O que se ouve na cena, na ordem. */
+const sceneText = (scene: Scene) =>
+  [
+    ...introLines(scene).map((line) => line.text),
+    ...meetingLines(scene).map((line) => line.text),
+    ...(scene.activity?.hotspots.map((spot) => spot.say) ?? []),
+    scene.activity?.done,
+  ].join(' ');
+
+describe('episódio de Daniel', () => {
+  it('diz as falas do roteiro, letra por letra e na ordem', () => {
+    expect(SCRIPT).toHaveLength(danielStory.scenes.length);
+    danielStory.scenes.forEach((scene, phase) => {
+      // Uma fala do roteiro pode sair em dois trechos seguidos.
+      let from = 0;
+      for (const line of SCRIPT[phase]) {
+        const at = sceneText(scene).indexOf(line, from);
+        expect(at, line).toBeGreaterThanOrEqual(0);
+        from = at + line.length;
+      }
+    });
+    // E esses trechos existem como falas gravadas.
+    const said = allLines().map((line) => line.text);
+    for (const scene of danielStory.scenes as Scene[]) {
+      for (const spot of scene.activity?.hotspots ?? []) {
+        if (spot.say !== undefined) expect(said).toContain(spot.say);
+      }
+      for (const line of meetingLines(scene)) {
+        expect(said).toContain(line.text);
+      }
+      expect(said).toContain(scene.narratorText);
+      if (scene.activity) expect(said).toContain(scene.activity.done);
+    }
+  });
+
+  it('tem todos os campos do §4.4', () => {
+    expect(storyProblems(danielStory, '')).toEqual([]);
+    expect(STORIES.daniel.name).toBe(danielStory.title);
+    expect(STORIES.daniel.review).toBe(danielStory.review);
+  });
+
+  it('está em rascunho, sem revisor (D-01)', () => {
+    expect(danielReview).toEqual({
+      editorialStatus: 'draft',
+      reviewer: '',
+      approvedAt: '',
+      textCode: '',
+    });
+    expect(isApproved(danielReview)).toBe(false);
+  });
+
+  it('ainda não é oferecido por nenhuma tela nem entra na cópia', () => {
+    expect(STORY_IDS).toEqual(['noe', 'moises', 'davi']);
+    expect(BACKUP_STORIES).not.toContain('daniel');
+    const stop = TIMELINE.find((item) => item.name === 'Daniel')!;
+    expect(stop.story).toBeUndefined();
+    expect(PHASES.daniel).toBe(6);
+  });
+
+  it('a nota do roteiro é a do adulto e abre as de sensibilidade', () => {
+    expect(adultNotes).toEqual([ADULT_NOTE]);
+    expect(episodes.daniel.adultNotes).toEqual(adultNotes);
+    expect(danielStory.sensitivityNotes[0]).toBe(ADULT_NOTE);
+  });
+
+  it('nenhum painel passa do tamanho que cabe na tela', () => {
+    for (const scene of danielStory.scenes as Scene[]) {
+      const panels = [
+        introLines(scene),
+        ...(scene.activity?.hotspots.map((spot, i, all) =>
+          tapLines(scene, spot, i === all.length - 1),
+        ) ?? []),
+      ];
+      const gather = gatherOf(scene);
+      if (gather) {
+        const last = gather.people.length - 1;
+        panels.push(
+          ...gather.people.map((person, i) => [
+            person.line,
+            ...(i === last ? gather.gathered : []),
+          ]),
+          ...gather.calls.map((call) => call.lines),
+          [gather.closing],
+        );
+      }
+      for (const panel of panels.filter((item) => item.length)) {
+        const size = panel.map((line) => line.text).join(' ').length;
+        expect(size, panel[0].id).toBeLessThanOrEqual(PANEL);
+      }
+    }
+  });
+
+  it('as falas têm a pasta do áudio, e os ids não se repetem', () => {
+    for (const line of lines()) expect(line.folder).toBe('daniel');
+    const ids = lines().map((line) => line.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('uma fala encenada é de Daniel, e não de Noé, e não parece citação', () => {
+    const spoken = (danielStory.scenes as Scene[])
+      .flatMap((scene) => [...introLines(scene), ...meetingLines(scene)])
+      .filter((line) => line.kind === 'dramatization');
+    expect(spoken.length).toBeGreaterThan(0);
+    for (const line of spoken) {
+      expect(line.speaker).toBe('Daniel');
+      expect(line.text).not.toMatch(/["“”«»']/);
+    }
+  });
+
+  it('toda cena, pessoa e desafio tem referência em Daniel', () => {
+    const references = [
+      ...danielStory.biblicalReferences,
+      ...danielStory.scenes.map((scene) => scene.reference),
+      ...danielStory.characters.flatMap((person) => person.references),
+      ...danielStory.talk.map((entry) => entry.reference),
+      ...quiz.map((question) => question.reference),
+    ];
+    for (const reference of references) expect(reference).toMatch(/^Daniel \d/);
+    for (const person of danielStory.characters) {
+      expect(person.references.length, person.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('a fase 1 busca os três amigos e pede verduras e água', () => {
+    const gather = gatherOf(danielStory.scenes[0])!;
+    expect(gather.people.map((person) => person.id)).toEqual([
+      'babilonia-sadraque',
+      'babilonia-mesaque',
+      'babilonia-abedenego',
+    ]);
+    expect(gather.calls.map((call) => [call.id, call.art])).toEqual([
+      ['verduras', 'verduras'],
+      ['agua', 'jarro'],
+    ]);
+    expect(gather.follow).toBeUndefined();
+  });
+
+  it('cada fase tem celebração, e desafios com a resposta entre as figuras', () => {
+    expect(celebrations).toHaveLength(danielStory.scenes.length);
+    expect(episodes.daniel.look.parties).toHaveLength(PHASES.daniel);
+    danielStory.scenes.forEach((_, phase) => {
+      const questions = quiz.filter((q) => q.phase === phase);
+      expect(questions.length).toBeGreaterThanOrEqual(2);
+      for (const q of questions) {
+        const options = q.options.map((option) => option.id);
+        for (const id of q.answer) expect(options).toContain(id);
+      }
+    });
+  });
+
+  it('a fala do presente fechado cita a fase em que ele se abre', () => {
+    for (const gift of gifts) {
+      const phase =
+        gift.afterGame === undefined
+          ? gift.afterPhase
+          : (danielStory.scenes as Scene[]).findIndex(
+              (scene) => scene.game?.id === gift.afterGame,
+            ) + 1;
+      expect(gift.phase).toBe(phase);
+      expect(allLines().map((line) => line.id)).toContain(
+        `presente-fase-${gift.phase}`,
+      );
+      expect(episodes.daniel.look.gifts[gift.id]).toBeDefined();
+    }
+  });
+});

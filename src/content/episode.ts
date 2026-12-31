@@ -5,7 +5,7 @@
 import type { ArtName } from '../art/art';
 import type { Story } from './storySchema.ts';
 
-export type StoryId = 'noe' | 'moises' | 'davi';
+export type StoryId = 'noe' | 'moises' | 'davi' | 'daniel';
 
 /** As pastas de áudio além da de Noé. */
 type Folder = Exclude<StoryId, 'noe'>;
@@ -371,10 +371,15 @@ export interface PuzzlePicture {
   sprites: [ArtName, number, number, number][];
 }
 
+/** Enfeites do mapa: x, y, desenho e tamanho. */
+export type Deco = [number, number, ArtName, number][];
+
 /** Os desenhos que a tela usa. Ficam fora do texto que o revisor lê. */
 export interface EpisodeLook {
   /** Quem anda no mapa. */
   walker: ArtName;
+  /** Os enfeites do mapa, no lugar dos que vêm com o caminho. */
+  deco?: { portrait: Deco; landscape: Deco };
   /** O fim do caminho. */
   goal: { art: ArtName; size: number };
   /** O cartão de cada fase. */

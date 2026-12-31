@@ -1,5 +1,5 @@
 /** O caminho sinuoso do mapa: uma curva suave que passa pelos pontos. */
-import type { ArtName } from '../../art/art';
+import type { Deco } from '../../content/episode';
 
 export type Point = [number, number];
 
@@ -9,8 +9,8 @@ export interface Layout {
   /** As fases e, por último, o fim do caminho. */
   points: Point[];
   gifts: Point[];
-  /** Enfeites: x, y, desenho e tamanho. Não encostam no caminho. */
-  deco: [number, number, ArtName, number][];
+  /** Enfeites: não encostam no caminho. */
+  deco: Deco;
 }
 
 const SIX_PORTRAIT: Layout = {

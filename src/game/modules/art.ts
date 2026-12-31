@@ -7,6 +7,7 @@ import {
   svgFile,
   type ArtName,
 } from '../../art/art';
+import { DANIEL_ART } from '../../art/daniel';
 import { DAVI_ART } from '../../art/davi';
 import { MOISES_ART } from '../../art/moises';
 import type { StoryId } from '../../content/episode';
@@ -49,14 +50,29 @@ function drawingsOf(story: StoryId): Drawing[] {
       ...(Object.keys(DAVI_ART) as Drawing[]),
     ];
   }
+  if (story === 'daniel') {
+    return [
+      ...SHARED,
+      'arvore',
+      'palmeira',
+      'jarro',
+      'chamas',
+      'monte',
+      'janela',
+      ...(Object.keys(DANIEL_ART) as Drawing[]),
+    ];
+  }
   return (Object.keys(ART) as Drawing[]).filter(
-    (name) => !(name in MOISES_ART) && !(name in DAVI_ART),
+    (name) =>
+      !(name in MOISES_ART) && !(name in DAVI_ART) && !(name in DANIEL_ART),
   );
 }
 
 /** Põe os desenhos da história na fila; devolve como liberar as URLs. */
 export function loadArt(scene: Scene, story: StoryId): () => void {
-  for (const name of [...PICTURES.comuns, ...PICTURES[story]]) {
+  // O leão é um desenho de Noé que Daniel também usa.
+  const borrowed = story === 'daniel' ? (['leao'] as const) : [];
+  for (const name of [...PICTURES.comuns, ...PICTURES[story], ...borrowed]) {
     scene.load.image(name, pictureUrl(name));
   }
   const urls = drawingsOf(story).map((key) => {

@@ -20,6 +20,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { allLines as danielLines } from '../src/content/daniel.ts';
+import { quizLines as danielQuizLines } from '../src/content/daniel-quiz.ts';
 import { allLines as daviLines } from '../src/content/davi.ts';
 import { quizLines as daviQuizLines } from '../src/content/davi-quiz.ts';
 import { allLines as moisesLines } from '../src/content/moises.ts';
@@ -55,6 +57,7 @@ const stories = {
   noe: [...noeLines(), ...noeQuizLines()],
   moises: [...moisesLines(), ...moisesQuizLines()],
   davi: [...daviLines(), ...daviQuizLines()],
+  daniel: [...danielLines(), ...danielQuizLines()],
 };
 
 for (const [story, lines] of Object.entries(stories)) {

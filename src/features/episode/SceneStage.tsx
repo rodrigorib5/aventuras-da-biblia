@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import type { DanielSceneId } from '../../content/daniel';
 import type { DaviSceneId } from '../../content/davi';
 import type { Scene, StoryId } from '../../content/episode';
 import type { MoisesSceneId } from '../../content/moises';
@@ -16,6 +17,10 @@ const MODULES: Record<StoryId, (scene: string) => Promise<GameModule>> = {
     ),
   davi: async (scene) =>
     (await import('../../game/modules/davi')).daviModule(scene as DaviSceneId),
+  daniel: async (scene) =>
+    (await import('../../game/modules/daniel')).danielModule(
+      scene as DanielSceneId,
+    ),
 };
 
 interface SceneStageProps {

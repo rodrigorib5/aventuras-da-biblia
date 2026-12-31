@@ -2,6 +2,8 @@
  * As histórias que as telas jogam. Só as telas baixadas depois do início
  * importam este arquivo: ele traz o texto de todas.
  */
+import * as daniel from './daniel.ts';
+import * as danielQuiz from './daniel-quiz.ts';
 import * as davi from './davi.ts';
 import * as daviQuiz from './davi-quiz.ts';
 import type { Episode, StoryId } from './episode.ts';
@@ -171,6 +173,76 @@ export const episodes: Record<StoryId, Episode> = {
           ['daviIdoso', 48, 150, 96],
           ['ouro', 150, 158, 76],
           ['salomao', 252, 150, 96],
+        ],
+      },
+    },
+  },
+  daniel: {
+    id: 'daniel',
+    story: daniel.danielStory,
+    adultNotes: daniel.adultNotes,
+    nameLine: daniel.nameLine,
+    storyLine: daniel.storyLine,
+    peopleLine: daniel.peopleLine,
+    characterLine: daniel.characterLine,
+    closedGiftLine: daniel.closedGiftLine,
+    celebrations: daniel.celebrations,
+    gifts: daniel.gifts,
+    cards: daniel.cards,
+    questionsOf: danielQuiz.questionsOf,
+    phaseLine: daniel.phaseLine,
+    celebrationLine: daniel.celebrationLine,
+    gatherOf: daniel.gatherOf,
+    introLines: daniel.introLines,
+    tapLines: daniel.tapLines,
+    gameIntro: daniel.gameIntro,
+    gameRight: daniel.gameRight,
+    gameDone: daniel.gameDone,
+    promptLine: danielQuiz.promptLine,
+    rightLine: danielQuiz.rightLine,
+    optionLine: danielQuiz.optionLine,
+    look: {
+      walker: 'daniel',
+      goal: { art: 'leao', size: 120 },
+      // Os das fases 2 a 4 ainda não têm desenho.
+      parties: [
+        'verduras',
+        'verduras',
+        'verduras',
+        'verduras',
+        'janela',
+        'leao',
+      ],
+      gifts: { verduras: 'verduras' },
+      // Os mesmos lugares dos enfeites do caminho, sem os bichos de Noé.
+      deco: {
+        portrait: [
+          [48, 62, 'palmeira', 74],
+          [356, 262, 'palmeira', 66],
+          [44, 292, 'palmeira', 76],
+          [188, 440, 'arbusto', 56],
+          [360, 596, 'arbusto', 58],
+          [196, 606, 'pedra', 46],
+          [352, 322, 'flor', 40],
+          [168, 496, 'pedra', 40],
+          [52, 448, 'flor', 40],
+          [296, 290, 'pedra', 44],
+          [232, 36, 'flor', 34],
+          [360, 465, 'arbusto', 60],
+        ],
+        landscape: [
+          [62, 76, 'palmeira', 86],
+          [215, 66, 'palmeira', 84],
+          [405, 318, 'palmeira', 74],
+          [668, 318, 'arbusto', 68],
+          [866, 226, 'palmeira', 74],
+          [372, 72, 'palmeira', 66],
+          [126, 92, 'flor', 44],
+          [196, 322, 'arbusto', 60],
+          [690, 56, 'arbusto', 62],
+          [330, 150, 'pedra', 48],
+          [520, 56, 'pedra', 44],
+          [520, 322, 'flor', 40],
         ],
       },
     },

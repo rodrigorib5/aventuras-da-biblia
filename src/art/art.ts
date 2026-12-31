@@ -3,6 +3,7 @@
  * ainda não tem ilustração, os SVG (symbols.ts e os complementos). Sem React
  * nem Phaser. Deus nunca é desenhado, e não há imagem de Jesus.
  */
+import { DANIEL_ART } from './daniel';
 import { DAVI_ART } from './davi';
 import { MOISES_ART } from './moises';
 import { SYMBOLS } from './symbols';
@@ -75,6 +76,8 @@ export const PICTURES = {
     'salomao',
     'templo',
   ],
+  /** Desenhos originais, feitos em código por scripts/make-art-daniel.ts. */
+  daniel: ['daniel', 'sadraque', 'mesaque', 'abedenego', 'nabucodonosor'],
   /** Só nas telas: as cenas não as carregam. */
   telas: [
     'animais',
@@ -84,6 +87,7 @@ export const PICTURES = {
     'pessoas8',
     'logo',
     'mar',
+    'tresAmigos',
   ],
 } as const;
 
@@ -98,6 +102,7 @@ export const ART = {
   ...SYMBOLS,
   ...MOISES_ART,
   ...DAVI_ART,
+  ...DANIEL_ART,
   mao: hand,
   arcoirisSemNuvens: SYMBOLS.arcoiris.slice(
     0,

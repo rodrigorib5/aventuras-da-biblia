@@ -23,7 +23,7 @@ describe('parseProgress', () => {
   });
 
   it('aceita o que foi gravado e não passa do total da história', () => {
-    expect(PHASES).toEqual({ noe: 6, moises: 7, davi: 7 });
+    expect(PHASES).toEqual({ noe: 6, moises: 7, davi: 7, daniel: 6 });
     expect(parseProgress('noe', '3')).toBe(3);
     expect(parseProgress('noe', '99')).toBe(6);
     expect(parseProgress('moises', '99')).toBe(7);
@@ -90,6 +90,8 @@ describe('atividades', () => {
       'moisesActivities:ana',
       'daviProgress:ana',
       'daviActivities:ana',
+      'danielProgress:ana',
+      'danielActivities:ana',
     ]);
   });
 
@@ -123,7 +125,9 @@ it('uma história não mexe na outra, e esquecer o perfil leva todas', async () 
 
   await saveProgress('moises', 'joao', 2);
   await saveProgress('davi', 'joao', 1);
+  await saveProgress('daniel', 'joao', 1);
   forgetProgress('joao');
+  expect(await loadProgress('daniel', 'joao')).toBe(0);
   expect(await loadProgress('davi', 'joao')).toBe(0);
   expect(await loadProgress('noe', 'joao')).toBe(0);
   expect(await loadProgress('moises', 'joao')).toBe(0);

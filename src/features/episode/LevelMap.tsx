@@ -73,7 +73,9 @@ export function LevelMap({
   const base = useLayout(total);
   const areaRef = useRef<HTMLDivElement>(null);
   const [ratio, setRatio] = useState(base.width / base.height);
-  const layout = fitLayout(base, ratio);
+  // Os enfeites do caminho são os de Noé: uma história pode trazer os seus.
+  const deco = look.deco?.[base.height > base.width ? 'portrait' : 'landscape'];
+  const layout = fitLayout(deco ? { ...base, deco } : base, ratio);
 
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
