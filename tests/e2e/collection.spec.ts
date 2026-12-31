@@ -195,55 +195,65 @@ test('sem o arquivo da tela, há aviso, "Recarregar" e "Início"', async ({
   await expect(page.getByRole('button', { name: /^Fase 1:/ })).toBeVisible();
 });
 
-test('em Moisés, os quatro presentes dela: fechados, e abertos pelo progresso', async ({
-  page,
-}) => {
-  const moises = episodes.moises;
-  const requests: string[] = [];
-  page.on('request', (request) => {
-    requests.push(new URL(request.url()).pathname);
-  });
-  const asked = (id: string) =>
-    requests.some((path) => path.endsWith(`audio/moises/${id}.mp3`));
+for (const { story, name, activity, locked } of [
+  {
+    story: 'moises',
+    name: 'Moisés',
+    activity: 'pares-saida',
+    locked: 'arbusto',
+  },
+  { story: 'davi', name: 'Davi', activity: undefined, locked: 'templo' },
+] as const) {
+  test(`em ${name}, os quatro presentes dela: fechados, e abertos pelo progresso`, async ({
+    page,
+  }) => {
+    const episode = episodes[story];
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      requests.push(new URL(request.url()).pathname);
+    });
+    const asked = (id: string) =>
+      requests.some((path) => path.endsWith(`audio/${story}/${id}.mp3`));
 
-  await page.goto('./');
-  await createProfile(page, 'Ana', 'Leão');
-  await waitForStored(page, 'Ana');
-  const id = await activeId(page);
-  await openCollection(page);
-  await pickStory(page, 'moises').click();
-  // Ao trocar, a voz diz o nome da história.
-  await expect.poll(() => asked(moises.nameLine.id)).toBe(true);
-  await expect(page.locator('.gift-card')).toHaveCount(moises.gifts.length);
-  await expect(closed(page)).toHaveCount(moises.gifts.length);
-  const first = page.locator('.gift-card').first();
-  await first.click();
-  await expect(caption(page)).toContainText(
-    moises.closedGiftLine(moises.gifts[0]).text,
-  );
-  await button(page, 'Início').click();
+    await page.goto('./');
+    await createProfile(page, 'Ana', 'Leão');
+    await waitForStored(page, 'Ana');
+    const id = await activeId(page);
+    await openCollection(page);
+    await pickStory(page, story).click();
+    // Ao trocar, a voz diz o nome da história.
+    await expect.poll(() => asked(episode.nameLine.id)).toBe(true);
+    await expect(page.locator('.gift-card')).toHaveCount(episode.gifts.length);
+    await expect(closed(page)).toHaveCount(episode.gifts.length);
+    const first = page.locator('.gift-card').first();
+    await first.click();
+    await expect(caption(page)).toContainText(
+      episode.closedGiftLine(episode.gifts[0]).text,
+    );
+    await button(page, 'Início').click();
 
-  await writeRecord(page, 'settings', {
-    key: `moisesProgress:${id}`,
-    value: '7',
+    await writeRecord(page, 'settings', {
+      key: `${story}Progress:${id}`,
+      value: '7',
+    });
+    await writeRecord(page, 'settings', {
+      key: `${story}Activities:${id}`,
+      value: JSON.stringify(activity ? [activity] : []),
+    });
+    await reload(page);
+    const keys = await storedKeys(page, 'settings');
+    await openCollection(page);
+    await pickStory(page, story).click();
+    await expect(closed(page)).toHaveCount(1);
+    for (const gift of episode.gifts.filter((item) => item.id !== locked)) {
+      const card = button(page, `Presente: ${gift.name}`);
+      await card.click();
+      await expect(caption(page)).toContainText(gift.line.text);
+      await expect.poll(() => asked(gift.line.id)).toBe(true);
+    }
+    // Os de Noé continuam os de Noé.
+    await pickStory(page, 'noe').click();
+    await expect(closed(page)).toHaveCount(gifts.length);
+    expect(await storedKeys(page, 'settings')).toEqual(keys);
   });
-  await writeRecord(page, 'settings', {
-    key: `moisesActivities:${id}`,
-    value: '["pares-saida"]',
-  });
-  await reload(page);
-  const keys = await storedKeys(page, 'settings');
-  await openCollection(page);
-  await pickStory(page, 'moises').click();
-  await expect(closed(page)).toHaveCount(1);
-  for (const gift of moises.gifts.filter((item) => item.id !== 'arbusto')) {
-    const card = button(page, `Presente: ${gift.name}`);
-    await card.click();
-    await expect(caption(page)).toContainText(gift.line.text);
-    await expect.poll(() => asked(gift.line.id)).toBe(true);
-  }
-  // Os de Noé continuam os de Noé.
-  await pickStory(page, 'noe').click();
-  await expect(closed(page)).toHaveCount(gifts.length);
-  expect(await storedKeys(page, 'settings')).toEqual(keys);
-});
+}

@@ -1583,8 +1583,8 @@
 
 .story-picker button {
   width: 4.5rem;
-  min-height: 56px;
-  height: 56px;
+  min-height: 60px;
+  height: 60px;
   padding: 2px;
   border: 3px solid var(--line);
   background: var(--white);
@@ -1602,14 +1602,8 @@
   margin-bottom: var(--space-3);
 }
 
-/* Pouca altura: os desenhos encolhem, sem passar de 48 px, e a instrução de
-   "Pessoas", que continua falada, sai da tela. */
+/* Pouca altura: a instrução de "Pessoas", que continua falada, sai da tela. */
 @media (max-height: 599px) {
-  .story-picker button {
-    min-height: 48px;
-    height: 48px;
-  }
-
   .noe-screen > .story-picker {
     margin-bottom: var(--space-2);
   }
@@ -1619,8 +1613,8 @@
   }
 }
 
-/* Deitado e baixo não há altura para uma fileira a mais: os dois desenhos vão
-   para o lado do cartão, um embaixo do outro. */
+/* Deitado e baixo não há altura para uma fileira a mais: os desenhos vão
+   para o lado do cartão, um embaixo do outro, pela altura toda da tela. */
 @media (orientation: landscape) and (max-height: 500px) {
   .library {
     display: grid;
@@ -1631,7 +1625,9 @@
 
   .library > .story-picker {
     grid-column: 1;
+    grid-row: 1 / -1;
     flex-direction: column;
+    gap: var(--space-2);
     align-self: center;
   }
 
@@ -1642,7 +1638,7 @@
   }
 
   .library > .people {
-    grid-column: 1 / -1;
+    grid-column: 2;
     justify-self: center;
   }
 }

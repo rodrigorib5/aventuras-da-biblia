@@ -150,10 +150,10 @@ describe('episódio de Davi', () => {
     expect(isApproved(daviReview)).toBe(false);
   });
 
-  it('existe, mas ainda não é oferecido', () => {
-    expect(STORY_IDS).not.toContain('davi');
+  it('é oferecido, como a terceira história', () => {
+    expect(STORY_IDS).toEqual(['noe', 'moises', 'davi']);
     const stop = TIMELINE.find((item) => item.name === 'Davi')!;
-    expect(stop.story).toBeUndefined();
+    expect(stop.story).toBe('davi');
     expect(PHASES.davi).toBe(7);
   });
 

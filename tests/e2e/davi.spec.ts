@@ -1,4 +1,4 @@
-/** A história de Davi, que ainda só abre pelo endereço. */
+/** A história de Davi, escolhida no início ou no mapa da cronologia. */
 import { expect, test, type Page } from '@playwright/test';
 import { episodes } from '../../src/content/episodes';
 import {
@@ -6,6 +6,7 @@ import {
   clickUntilGone,
   openStory,
   passGame,
+  pickStory,
   playPhase,
   slot,
   storyButton,
@@ -41,6 +42,12 @@ const button = (page: Page, name: string) =>
 const card = (page: Page) => page.getByRole('dialog');
 const title = (page: Page) =>
   page.getByRole('heading', { level: 1, name: story.title });
+
+/** Abre o app e, pelo desenho de Davi, o mapa dele. */
+async function openDavid(page: Page): Promise<void> {
+  await page.goto('./');
+  await openStory(page, 'davi');
+}
 
 /** Abre o mapa com as `done` primeiras fases já concluídas. */
 async function startAfter(page: Page, done: number): Promise<void> {
@@ -111,18 +118,44 @@ async function openSaul(page: Page): Promise<void> {
   await told(page, saul.narratorText);
 }
 
-test('"#davi" abre o mapa em rascunho, e o "#" sai do endereço', async ({
+test('o desenho de Davi no início abre o mapa em rascunho', async ({
   page,
 }) => {
-  await page.goto('./#davi');
+  await openDavid(page);
   await expect(title(page)).toBeVisible();
   await expect(page.getByText(DRAFT)).toBeVisible();
   await expect(node(page, 1)).toHaveAccessibleName(
     'Fase 1: O pastorzinho escolhido (aberta)',
   );
-  expect(new URL(page.url()).hash).toBe('');
   await button(page, 'Início').click();
   await expect(storyButton(page, 'noe')).toBeVisible();
+});
+
+test('no mapa da cronologia, Davi se escolhe, diz o nome e joga', async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  page.on('request', (request) => {
+    asked.push(new URL(request.url()).pathname.split('/audio/')[1] ?? '');
+  });
+  await page.goto('./');
+  await button(page, 'Histórias').click();
+  await pickStory(page, 'davi').click();
+  await expect(pickStory(page, 'davi')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(DRAFT)).toBeVisible();
+  await expect.poll(() => asked).toContain('davi/historia-davi.mp3');
+
+  await button(page, 'Jogar').click();
+  await expect(title(page)).toBeVisible();
+  await expect.poll(() => asked).toContain('davi/nome-davi.mp3');
+  await node(page, 1).click();
+  await told(page, pastor.narratorText);
+
+  // Um passo por vez: a cena, o mapa e o início.
+  await page.goBack();
+  await expect(node(page, 1)).toBeVisible();
+  await page.goBack();
+  await expect(storyButton(page, 'davi')).toBeVisible();
 });
 
 test('a fase 1 vai das ovelhas ao presente e fica concluída', async ({
@@ -188,7 +221,7 @@ test('a fase 1 vai das ovelhas ao presente e fica concluída', async ({
 });
 
 test('"Ajudar" leva a fase 1 até o fim', async ({ page }) => {
-  await page.goto('./#davi');
+  await openDavid(page);
   await node(page, 1).click();
   await clickUntilGone(page, 'Ajudar');
   await told(page, pastor.activity!.done);
@@ -621,36 +654,11 @@ test('com movimento reduzido, as fases se jogam em ordem por "Ajudar"', async ({
 }) => {
   test.setTimeout(240_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./#davi');
+  await openDavid(page);
   for (const [i] of story.scenes.entries()) {
     await playPhase(page, i, 'davi');
     await expect(node(page, i + 1)).toHaveAccessibleName(/concluída/);
   }
-});
-
-test('nenhuma outra tela mostra Davi', async ({ page }) => {
-  await page.goto('./#davi');
-  await expect(title(page)).toBeVisible();
-  await button(page, 'Início').click();
-  await expect(page.getByRole('button', { name: /^Jogar: / })).toHaveCount(2);
-  await expect(page.getByText('Davi')).toHaveCount(0);
-
-  // Depois de Davi, as telas de escolha abrem em Noé, só com as duas.
-  const picker = page.getByRole('group', { name: 'Escolher a história' });
-  for (const name of ['Pessoas', 'Presentes']) {
-    await button(page, name).click();
-    await expect(picker.getByRole('button')).toHaveCount(2);
-    await expect(button(page, episodes.noe.story.title)).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await button(page, 'Início').click();
-  }
-  await button(page, 'Histórias').click();
-  await expect(picker.getByRole('button')).toHaveCount(2);
-  await expect(
-    picker.getByRole('listitem').filter({ hasText: 'Davi' }),
-  ).toHaveText('Davi Em breve');
 });
 
 test('o voltar do aparelho desfaz um passo por vez também aqui', async ({
@@ -675,7 +683,7 @@ test('a voz vem da pasta de Davi, e sem os mp3 a fase ainda se conclui', async (
     asked.push(route.request().url().split('/audio/')[1]);
     return route.abort();
   });
-  await page.goto('./#davi');
+  await openDavid(page);
   await node(page, 1).click();
   await clickUntilGone(page, 'Ajudar');
   // Sem som, o texto aparece sozinho.
@@ -729,7 +737,7 @@ for (const [width, height] of [
       await expectLayout(page, screen);
       await expectNoScroll(page, screen, mayScroll);
     };
-    await page.goto('./#davi');
+    await openDavid(page);
     await expect(node(page, 1)).toBeVisible();
     await check('mapa');
     for (const [i] of story.scenes.entries()) {

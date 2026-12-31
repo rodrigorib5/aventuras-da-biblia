@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { holdButton, holdUntilQuestion, passAdultGate } from './adult';
 import { episodes } from '../../src/content/episodes';
+import { STORY_IDS } from '../../src/content/storyIndex';
 import { openEngine, openStory, pickStory, storyButton } from './engine';
 import { expectLayout, expectNoScroll } from './layout';
 import { activeProfile, createProfile, openProfiles } from './profiles';
@@ -27,8 +28,8 @@ const phase1 = (page: Page) => page.getByRole('button', { name: /^Fase 1:/ });
 
 for (const [width, height] of SIZES) {
   test(`cabe e dá para tocar em ${width}x${height}`, async ({ page }) => {
-    // Passa por todas as telas das duas histórias: perto de 30 s.
-    test.setTimeout(90_000);
+    // Passa por todas as telas das três histórias: perto de 45 s.
+    test.setTimeout(150_000);
     await page.setViewportSize({ width, height });
     await page.goto('./');
     await expect(button(page, 'Criar perfil')).toBeVisible();
@@ -48,7 +49,7 @@ for (const [width, height] of SIZES) {
     await expectWhole(page, 'coleção');
     await button(page, 'Início').click();
 
-    for (const story of ['moises', 'noe'] as const) {
+    for (const story of [...STORY_IDS].reverse()) {
       for (const [name, content] of [
         ['Histórias', '.story-card'],
         ['Pessoas', '.person-card'],
@@ -320,14 +321,14 @@ test('um toque em "Jogar" chega ao mapa; a cena de teste só pelo endereço', as
   await expect(page.locator('.game-screen')).toBeVisible();
 });
 
-test('os dois desenhos do início se alcançam e se acionam só com o teclado', async ({
+test('os desenhos do início se alcançam e se acionam só com o teclado', async ({
   page,
 }) => {
   await page.goto('./');
-  for (const story of ['noe', 'moises'] as const) {
+  for (const story of STORY_IDS) {
     await expect(storyButton(page, story)).toBeVisible();
     const box = (await storyButton(page, story).boundingBox())!;
-    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(60);
     await tabTo(page, storyButton(page, story));
     await page.keyboard.press('Enter');
     await expect(

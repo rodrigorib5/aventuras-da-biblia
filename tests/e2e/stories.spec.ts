@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { episodes } from '../../src/content/episodes';
 import { isApproved } from '../../src/content/noe-review';
+import { STORY_IDS as STORIES } from '../../src/content/storyIndex';
 import { openStory, pickStory, playPhase, storyButton } from './engine';
 import { expectLayout, expectNoScroll } from './layout';
 import {
@@ -17,7 +18,6 @@ import { reload } from './reload';
 // Sem o Service Worker, os testes veem os pedidos de áudio.
 test.use({ serviceWorkers: 'block' });
 
-const STORIES = ['noe', 'moises'] as const;
 const DRAFT = 'Rascunho – aguardando revisão bíblica';
 
 const button = (page: Page, name: string) =>
@@ -45,7 +45,7 @@ for (const story of STORIES) {
   }) => {
     const asked = watchAudio(page);
     await page.goto('./');
-    await expect(page.getByRole('button', { name: /^Jogar: / })).toHaveCount(2);
+    await expect(page.getByRole('button', { name: /^Jogar: / })).toHaveCount(3);
     const draft = STORIES.some((id) => !isApproved(episodes[id].story.review));
     await expect(page.getByText('Rascunho', { exact: true })).toHaveCount(
       draft ? 1 : 0,
@@ -53,12 +53,14 @@ for (const story of STORIES) {
     // O início não fala sozinho.
     expect(asked).toEqual([]);
 
+    const { folder = 'noe', id } = episodes[story].nameLine;
+    const nameAudio = `${folder}/${id}`;
     await openStory(page, story);
     await expect(title(page, name)).toBeVisible();
     await expect
       .poll(() => asked, { timeout: 30_000 })
       .toContain('noe/mapa-instrucao');
-    expect(asked).toEqual([`moises/nome-${story}`, 'noe/mapa-instrucao']);
+    expect(asked).toEqual([nameAudio, 'noe/mapa-instrucao']);
     // O nome é só falado.
     await expect(page.locator('.level-caption')).not.toContainText(`${name}.`);
 
@@ -68,7 +70,7 @@ for (const story of STORIES) {
     asked.length = 0;
     await button(page, 'Mapa').click();
     await expect.poll(() => asked).toContain('noe/mapa-instrucao');
-    expect(asked).not.toContain(`moises/nome-${story}`);
+    expect(asked).not.toContain(nameAudio);
   });
 }
 
@@ -126,18 +128,22 @@ test('trocar de história não grava nada, e cada perfil vê o próprio estado',
     [`noeProgress:${ana}`, '6'],
     [`moisesProgress:${ana}`, '2'],
     [`moisesProgress:${bia}`, '7'],
+    [`daviProgress:${ana}`, '7'],
+    [`daviProgress:${bia}`, '3'],
   ]) {
     await writeRecord(page, 'settings', { key, value });
   }
   await reload(page);
 
-  const expectState = async (noe: string, moises: string) => {
+  const expectState = async (noe: string, moises: string, davi: string) => {
     const keys = await storedKeys(page, 'settings');
     await button(page, 'Histórias').click();
     const state = page.locator('.story-state');
     for (let i = 0; i < 2; i++) {
       await pickStory(page, 'moises').click();
       await expect(state).toHaveText(moises);
+      await pickStory(page, 'davi').click();
+      await expect(state).toHaveText(davi);
       await pickStory(page, 'noe').click();
       await expect(state).toHaveText(noe);
     }
@@ -145,11 +151,19 @@ test('trocar de história não grava nada, e cada perfil vê o próprio estado',
     expect(await storedKeys(page, 'settings')).toEqual(keys);
   };
   // Bia é a escolhida.
-  await expectState('Ainda não começou', 'Concluiu a história');
+  await expectState(
+    'Ainda não começou',
+    'Concluiu a história',
+    'Começou: 3 de 7 fases',
+  );
   await openProfiles(page);
   await button(page, 'Ana').click();
   await waitForStored(page, 'Ana');
-  await expectState('Concluiu a história', 'Começou: 2 de 7 fases');
+  await expectState(
+    'Concluiu a história',
+    'Começou: 2 de 7 fases',
+    'Concluiu a história',
+  );
 });
 
 test('o aviso de rascunho acompanha a história escolhida em cada tela', async ({
@@ -168,28 +182,30 @@ test('o aviso de rascunho acompanha a história escolhida em cada tela', async (
   }
 });
 
-test('o endereço "#moises" não abre mais nada', async ({ page }) => {
-  await page.goto('./#moises');
-  await expect(storyButton(page, 'moises')).toBeVisible();
-  await expect(node(page, 1)).toHaveCount(0);
-  expect(new URL(page.url()).hash).toBe('');
+for (const story of ['moises', 'davi'] as const) {
+  test(`o endereço "#${story}" não abre mais nada`, async ({ page }) => {
+    await page.goto(`./#${story}`);
+    await expect(storyButton(page, story)).toBeVisible();
+    await expect(node(page, 1)).toHaveCount(0);
+    expect(new URL(page.url()).hash).toBe('');
 
-  // Sem o "#" sobrando, o voltar continua andando um passo por vez.
-  await openStory(page, 'moises');
-  await node(page, 1).click();
-  await expect(button(page, 'Mapa')).toBeVisible({ timeout: 10_000 });
-  await page.goBack();
-  await expect(node(page, 1)).toBeVisible();
-  await page.goBack();
-  await expect(storyButton(page, 'moises')).toBeVisible();
+    // Sem o "#" sobrando, o voltar continua andando um passo por vez.
+    await openStory(page, story);
+    await node(page, 1).click();
+    await expect(button(page, 'Mapa')).toBeVisible({ timeout: 10_000 });
+    await page.goBack();
+    await expect(node(page, 1)).toBeVisible();
+    await page.goBack();
+    await expect(storyButton(page, story)).toBeVisible();
 
-  // Posto depois, com o app aberto, também não abre.
-  await page.evaluate(() => {
-    location.hash = 'moises';
+    // Posto depois, com o app aberto, também não abre.
+    await page.evaluate((hash) => {
+      location.hash = hash;
+    }, story);
+    await expect(storyButton(page, 'noe')).toBeVisible();
+    await expect(node(page, 1)).toHaveCount(0);
   });
-  await expect(storyButton(page, 'noe')).toBeVisible();
-  await expect(node(page, 1)).toHaveCount(0);
-});
+}
 
 test('jogar uma fase de Moisés pelo início não mexe em Noé', async ({
   page,
@@ -205,9 +221,9 @@ test('jogar uma fase de Moisés pelo início não mexe em Noé', async ({
   await expect(node(page, 1)).toHaveAccessibleName(/aberta/);
 });
 
-const SOON = ['Davi', 'Daniel', 'Ester', 'Jesus'];
+const SOON = ['Daniel', 'Ester', 'Jesus'];
 
-test('o mapa de "Histórias" tem seis paradas em ordem, e só duas se jogam', async ({
+test('o mapa de "Histórias" tem seis paradas em ordem, e três se jogam', async ({
   page,
 }) => {
   const asked = watchAudio(page);
@@ -219,9 +235,10 @@ test('o mapa de "Histórias" tem seis paradas em ordem, e só duas se jogam', as
   await expect(stops).toHaveText([
     'Noé',
     'Moisés',
+    'Davi',
     ...SOON.map((name) => `${name} Em breve`),
   ]);
-  await expect(map.getByRole('button')).toHaveCount(2);
+  await expect(map.getByRole('button')).toHaveCount(3);
   for (const story of STORIES) {
     await expect(pickStory(page, story).locator('img')).toBeVisible();
   }
@@ -230,7 +247,7 @@ test('o mapa de "Histórias" tem seis paradas em ordem, e só duas se jogam', as
   // "Em breve": sem figura, e o toque não escolhe nem fala nada.
   asked.length = 0;
   for (const [index, name] of SOON.entries()) {
-    const stop = stops.nth(index + 2);
+    const stop = stops.nth(index + 3);
     await expect(stop.locator('img')).toHaveCount(0);
     await stop.getByText(name).click();
     await expect(pickStory(page, 'noe')).toHaveAttribute(
@@ -240,6 +257,52 @@ test('o mapa de "Histórias" tem seis paradas em ordem, e só duas se jogam', as
   }
   expect(asked).toEqual([]);
 });
+
+for (const [width, height] of [
+  [320, 568],
+  [360, 640],
+  [412, 839],
+  [568, 320],
+  [844, 390],
+]) {
+  test(`os três desenhos cabem inteiros em ${width}x${height}`, async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== 'retrato', 'define os tamanhos');
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    await expect(page.getByRole('button', { name: /^Jogar: / })).toHaveCount(3);
+    await expectLayout(page, 'início');
+    await expectNoScroll(page, 'início');
+    for (const story of STORIES) {
+      // O botão, o desenho e o nome dele, sem corte.
+      const parts = await storyButton(page, story).evaluate((button) => {
+        const box = (element: Element) => {
+          const { left, top, right, bottom, width, height } =
+            element.getBoundingClientRect();
+          return { left, top, right, bottom, width, height };
+        };
+        const name = button.querySelector('.story-name')!;
+        return {
+          button: box(button),
+          scene: box(button.querySelector('.story-scene')!),
+          name: box(name),
+          cut: name.scrollWidth > name.clientWidth,
+        };
+      });
+      for (const size of [parts.button.width, parts.button.height]) {
+        expect(size).toBeGreaterThanOrEqual(60);
+      }
+      expect(parts.scene.width).toBeGreaterThanOrEqual(60);
+      expect(parts.scene.height).toBeGreaterThanOrEqual(60);
+      expect(parts.button.bottom).toBeLessThanOrEqual(height);
+      expect(parts.name.bottom).toBeLessThanOrEqual(parts.button.bottom);
+      expect(parts.name.left).toBeGreaterThanOrEqual(parts.button.left);
+      expect(parts.name.right).toBeLessThanOrEqual(parts.button.right);
+      expect(parts.cut).toBe(false);
+    }
+  });
+}
 
 for (const [width, height] of [
   [320, 568],

@@ -108,13 +108,14 @@
   margin: 0;
 }
 
-/* Os dois desenhos grandes: cada um é o botão da sua história. */
+/* Os três desenhos grandes, em uma fileira: cada um é o botão da sua
+   história. */
 .home-stories {
   grid-area: stories;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   justify-self: stretch;
   min-height: 0;
   padding-bottom: var(--space-2);
@@ -128,7 +129,7 @@
   min-width: 0;
   height: 100%;
   max-width: 22rem;
-  max-height: min(24rem, 72vw);
+  max-height: min(24rem, 60vw);
   min-height: 9rem;
   padding: var(--space-1);
   border: 5px solid var(--white);
@@ -154,23 +155,46 @@
   height: 100%;
 }
 
+/* No alto, no céu: embaixo ele cobriria as pessoas. */
 .story-play {
   position: absolute;
+  top: var(--space-1);
   right: var(--space-1);
-  bottom: var(--space-1);
   display: grid;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
+  width: clamp(2rem, 9vw, 3rem);
+  height: clamp(2rem, 9vw, 3rem);
   border: 3px solid var(--white);
   border-radius: 50%;
   background: var(--sun);
 }
 
+/* Sempre duas linhas de altura: os três desenhos ficam do mesmo tamanho. */
 .story-name {
+  display: flex;
+  align-items: center;
+  min-height: 2.3em;
   font-size: var(--text-sm);
   line-height: 1.15;
   text-wrap: balance;
+}
+
+/* Tela estreita: a borda e a letra cedem lugar ao desenho e ao nome. */
+@media (max-width: 419px) {
+  .story-button {
+    padding: 2px;
+    border-width: 4px;
+  }
+
+  .story-name {
+    font-size: var(--text-xs);
+  }
+}
+
+@media (max-width: 359px) {
+  .story-name {
+    font-size: 0.8125rem;
+  }
 }
 
 /* Uma fileira de botões menores: os desenhos das histórias são os maiores. */
@@ -223,10 +247,10 @@
 }
 
 /* Cartão pequeno: o sinal de tocar não pode cobrir o desenho. */
-@media (max-height: 599px) {
+@media (max-width: 379px), (max-height: 599px) {
   .story-play {
-    width: 2rem;
-    height: 2rem;
+    width: 1.75rem;
+    height: 1.75rem;
   }
 
   .story-play .icon {

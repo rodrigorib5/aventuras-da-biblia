@@ -160,26 +160,31 @@ test('um passeio por todas as telas só busca os arquivos do app e não envia na
   await contained('Presentes');
   await home();
 
-  // As mesmas telas com a história de Moisés.
-  await openStory(page, 'moises');
-  await expect(page.getByRole('button', { name: /^Fase 1:/ })).toBeVisible();
-  await contained('mapa de Moisés');
-  await page.getByRole('button', { name: /^Fase 1:/ }).click();
-  await expect(page.locator('.noe-text')).toBeAttached();
-  await contained('fase de Moisés');
-  await button(page, 'Mapa').click();
-  await playPhase(page, 0, 'moises');
-  await home();
-  for (const [name, shown] of [
-    ['Histórias', '.story-card'],
-    ['Pessoas', '.person-card'],
-    ['Presentes', '.gift-card'],
-  ]) {
-    await button(page, name).click();
-    await pickStory(page, 'moises').click();
-    await expect(page.locator(shown).first()).toBeVisible();
-    await contained(`${name} de Moisés`);
+  // As mesmas telas com as outras histórias.
+  for (const [story, of] of [
+    ['moises', 'de Moisés'],
+    ['davi', 'de Davi'],
+  ] as const) {
+    await openStory(page, story);
+    await expect(page.getByRole('button', { name: /^Fase 1:/ })).toBeVisible();
+    await contained(`mapa ${of}`);
+    await page.getByRole('button', { name: /^Fase 1:/ }).click();
+    await expect(page.locator('.noe-text')).toBeAttached();
+    await contained(`fase ${of}`);
+    await button(page, 'Mapa').click();
+    await playPhase(page, 0, story);
     await home();
+    for (const [name, shown] of [
+      ['Histórias', '.story-card'],
+      ['Pessoas', '.person-card'],
+      ['Presentes', '.gift-card'],
+    ]) {
+      await button(page, name).click();
+      await pickStory(page, story).click();
+      await expect(page.locator(shown).first()).toBeVisible();
+      await contained(`${name} ${of}`);
+      await home();
+    }
   }
 
   await openParents(page);

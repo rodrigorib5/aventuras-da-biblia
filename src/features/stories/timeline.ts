@@ -13,12 +13,12 @@ export interface Stop {
 
 /**
  * Na ordem da Bíblia. O caminho vai pela fileira de cima, desce pela direita e
- * volta pela de baixo. Só Noé e Moisés têm figura; Jesus não é desenhado.
+ * volta pela de baixo. Só quem se joga tem figura; Jesus não é desenhado.
  */
 export const TIMELINE: Stop[] = [
   { name: 'Noé', story: 'noe', x: 17, y: 27 },
   { name: 'Moisés', story: 'moises', x: 50, y: 23 },
-  { name: 'Davi', x: 83, y: 27 },
+  { name: 'Davi', story: 'davi', x: 83, y: 27 },
   { name: 'Daniel', x: 83, y: 75 },
   { name: 'Ester', x: 50, y: 71 },
   { name: 'Jesus', x: 17, y: 75 },

@@ -19,6 +19,15 @@ describe('mapa da cronologia', () => {
     expect(TIMELINE.flatMap((stop) => stop.story ?? [])).toEqual(STORY_IDS);
   });
 
+  it('três se jogam, e três esperam "Em breve"', () => {
+    expect(TIMELINE.filter((stop) => stop.story)).toHaveLength(3);
+    expect(TIMELINE.filter((stop) => !stop.story).map((s) => s.name)).toEqual([
+      'Daniel',
+      'Ester',
+      'Jesus',
+    ]);
+  });
+
   it('a parada jogável tem o personagem de mesmo nome', () => {
     const pictures: readonly string[] = Object.values(PICTURES).flat();
     for (const id of STORY_IDS) expect(pictures).toContain(id);

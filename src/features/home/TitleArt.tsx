@@ -74,15 +74,19 @@ function MosesArt() {
   );
 }
 
-/** Davi menino no pasto, com uma ovelha. */
+/** Davi menino no pasto, com uma ovelha e a harpa no céu. */
 function DavidArt() {
   return (
     <Frame>
       <rect x="-600" y="-600" width="1400" height="1420" fill="#9bdcff" />
       <path d="M-600 150Q100 120 800 150V900H-600Z" fill="#7ed15a" />
-      <Sprite name="ovelha" x={52} y={206} size={74} ay={0.94} />
+      {/* O que se distingue de longe: nas outras duas não há harpa. */}
+      <g className="title-float">
+        <Sprite name="harpa" x={52} y={70} size={78} />
+      </g>
+      <Sprite name="ovelha" x={50} y={208} size={82} ay={0.94} />
       <g className="title-hop">
-        <Sprite name="davi" x={122} y={214} size={150} ay={0.93} />
+        <Sprite name="davi" x={124} y={214} size={156} ay={0.93} />
       </g>
     </Frame>
   );

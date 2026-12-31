@@ -14,8 +14,5 @@ export const STORIES: Record<StoryId, { name: string; review: Review }> = {
   davi: { name: 'Davi, pastor e rei', review: daviReview },
 };
 
-/**
- * As histórias que as telas oferecem, na ordem. Davi existe, mas só abre pelo
- * endereço até ficar completo.
- */
-export const STORY_IDS: StoryId[] = ['noe', 'moises'];
+/** As histórias que as telas oferecem, na ordem da Bíblia. */
+export const STORY_IDS = Object.keys(STORIES) as StoryId[];

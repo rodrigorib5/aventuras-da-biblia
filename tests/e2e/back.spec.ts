@@ -94,6 +94,7 @@ test('de cada tela aberta pelo início, voltar leva ao início', async ({
   for (const name of [
     'Jogar: Noé e a arca',
     'Jogar: Moisés e o êxodo',
+    'Jogar: Davi, pastor e rei',
     'Histórias',
     'Pessoas',
     'Presentes',

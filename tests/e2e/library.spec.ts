@@ -43,6 +43,7 @@ const expectDraft = (page: Page, story: StoryId) =>
 const STORIES = [
   { story: 'noe', phases: 6 },
   { story: 'moises', phases: 7 },
+  { story: 'davi', phases: 7 },
 ] as const;
 
 for (const { story: id, phases } of STORIES) {
