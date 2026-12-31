@@ -13,6 +13,8 @@ import type {
   StoryId,
 } from '../src/content/episode.ts';
 import { touchLine } from '../src/content/episode.ts';
+import * as daniel from '../src/content/daniel.ts';
+import { quizLines as danielQuizLines } from '../src/content/daniel-quiz.ts';
 import * as davi from '../src/content/davi.ts';
 import { quizLines as daviQuizLines } from '../src/content/davi-quiz.ts';
 import * as moises from '../src/content/moises.ts';
@@ -101,10 +103,26 @@ function daviPoints(): string[] {
   ];
 }
 
-// Daniel ainda não tem documento: o texto não está completo.
-type Reviewed = Exclude<StoryId, 'daniel'>;
+function danielPoints(): string[] {
+  const { scenes, sensitivityNotes } = daniel.danielStory;
+  const scene = (id: daniel.DanielSceneId) =>
+    scenes.find((item) => item.id === id)!;
+  const left = sensitivityNotes.find((note) =>
+    note.startsWith('Ficaram fora'),
+  )!;
+  return [
+    '**O quarto homem na fornalha (Daniel 3.25).** No desenho é só um vulto de luz, e a narração não diz quem era. Pode ficar assim?',
+    '**Daniel 3.17–18 só para o adulto.** Que Deus nem sempre livra do sofrimento está na nota e nas orientações do adulto, e a criança não ouve. Isso basta?',
+    `**Acalmar os leões.** A criança ouve primeiro: "${scene('cova').narratorText}" Depois toca em cada leão para acalmar. O toque não dá a entender que foi a criança, e não Deus, quem fechou a boca deles (Daniel 6.22)?`,
+    '**Guardar os copos.** O texto não conta que alguém os guardou naquela noite (Daniel 5). É só uma brincadeira. Pode ficar, ou é preciso outra?',
+    '**A fase 4 sem festa.** Não há música nem confete, a morte de Belsazar não é narrada (só que o reino passou para outro rei, Daniel 5.30–31) e a mão que escreveu não é desenhada. As três escolhas são boas?',
+    `**O que ficou fora da narração.** ${left.replace('Ficaram fora da narração: a', 'A')} Falta algum trecho que não deveria faltar?`,
+    `**Jesus no fim da história.** A última fala é: "${scene('cova').activity!.done}" Ela se liga ao reino que não terá fim (Daniel 2.44; 6.26–27). Está certa e cabe para esta idade?`,
+    '**Falas acrescentadas ao roteiro.** O roteiro trazia a narração de cada fase. Foram acrescentadas as instruções, as contagens, os convites encenados de Daniel, os desafios, as descrições das pessoas, as falas de conclusão e as dos presentes. Todas estão neste documento e pedem a mesma conferência.',
+  ];
+}
 
-const BOOKS: Record<Reviewed, Book> = {
+const BOOKS: Record<StoryId, Book> = {
   noe: {
     file: 'revisao-noe.md',
     review: 'noe-review.ts',
@@ -214,9 +232,53 @@ const BOOKS: Record<Reviewed, Book> = {
       [noe.cueLine, noe.levelMap, noe.collectionLine, almostLine, showLine],
     ],
   },
+  daniel: {
+    file: 'revisao-daniel.md',
+    review: 'daniel-review.ts',
+    play: `Os desenhos e a voz só aparecem no app: <${APP}#daniel>. Vale a pena jogar as seis fases além de ler. A voz ainda é provisória.`,
+    approval:
+      'O roteiro foi escrito com o responsável pelo projeto ausente e não foi confirmado por ele. **Não houve revisão bíblico-teológica.** O registro continua vazio até um revisor ler este documento.',
+    drama: 'fala criada para Daniel',
+    memory: 'Achar os pares',
+    puzzle: 'Montar a estátua do sonho',
+    build: 'montar a estátua',
+    gather: {
+      people: 'Buscar as pessoas',
+      gathered: 'Com todos reunidos',
+      closing: 'Ao terminar',
+    },
+    check: [],
+    opening: [
+      `Ao abrir o mapa desta história (só falado): ${daniel.nameLine.text}`,
+    ],
+    storyLine: daniel.storyLine,
+    peopleLine: daniel.peopleLine,
+    closedGiftLine: daniel.closedGiftLine,
+    notes: {
+      babilonia:
+        'O desenho mostra o pátio, a mesa com a comida do rei e a mesa dos quatro. Não há soldados.',
+      sonho:
+        'O sonho aparece numa nuvem: a estátua, a pedra e o monte. Deus, que mostrou o sonho, não é desenhado.',
+      fornalha:
+        'Aparecem a estátua de ouro, pessoas curvadas e a fornalha. Ninguém é jogado no fogo, e não há soldados. O quarto homem é um vulto de luz, sem rosto nem roupa.',
+      parede:
+        'Aparecem o rei à mesa, três copos que vão para uma prateleira e três sinais na parede, de traços que não formam letras. A mão que escreveu e a morte do rei não são desenhadas. Sem música e sem festa.',
+      oracao:
+        'Aparecem o quarto, a janela, o sol em três lugares e Daniel, de pé e de joelhos. Jerusalém, os homens com inveja e a lei sendo assinada não são desenhados.',
+      cova: 'Aparecem a cova, três leões mansos que se abaixam e dormem, Daniel, a pedra, o sol e o rei Dario. O anjo é só uma claridade, sem figura, e os acusadores não aparecem. Depois do terceiro leão, o sol e o rei podem ser tocados em qualquer ordem.',
+    },
+    decide: danielPoints,
+    allLines: daniel.allLines,
+    quizLines: danielQuizLines,
+    alsoInCode: () => [
+      daniel.celebrations,
+      daniel.gifts,
+      [noe.cueLine, noe.levelMap, noe.collectionLine, almostLine, showLine],
+    ],
+  },
 };
 
-const bookOf = (episode: Episode) => BOOKS[episode.id as Reviewed];
+const bookOf = (episode: Episode) => BOOKS[episode.id];
 
 export const reviewFile = (episode: Episode) => bookOf(episode).file;
 
@@ -282,7 +344,9 @@ function play(episode: Episode, scene: Scene): string[] {
           const said = episode.tapLines(scene, spot, false);
           return said.length
             ? said.map((line) => `Toque ${i + 1}: ${line.text}`)
-            : [`Toque ${i + 1}: sem fala (só o som do toque)`];
+            : [
+                `Toque ${i + 1}: sem fala${spot.sound ? ' (só o som do toque)' : ''}`,
+              ];
         }),
       ),
       '',

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Scene } from '../../src/content/episode';
 import { episodes } from '../../src/content/episodes';
@@ -19,6 +20,7 @@ import { STORIES, STORY_IDS } from '../../src/content/storyIndex';
 import { TIMELINE } from '../../src/features/stories/timeline';
 import { BACKUP_STORIES } from '../../src/services/backupService';
 import { PHASES } from '../../src/services/progressService';
+import { reviewDocument, textCode } from '../../scripts/review-doc';
 
 // O maior texto que um painel mostra, e que cabe em 320x568.
 const PANEL = 334;
@@ -397,5 +399,95 @@ describe('episódio de Daniel', () => {
       );
       expect(episodes.daniel.look.gifts[gift.id]).toBeDefined();
     }
+  });
+});
+
+describe('documento do revisor de Daniel', () => {
+  const episode = episodes.daniel;
+  const doc = reviewDocument(episode);
+
+  it('está em dia (rode npm run review-doc)', () => {
+    expect(readFileSync('docs/revisao-daniel.md', 'utf8')).toBe(doc);
+  });
+
+  it('traz cada texto, cada referência e o código', () => {
+    const written = [
+      ...lines().map((line) => line.text),
+      ...danielStory.biblicalReferences,
+      ...danielStory.scenes.flatMap((scene) => [
+        scene.reference,
+        scene.picture,
+      ]),
+      ...danielStory.characters.flatMap((person) => person.references),
+      ...quiz.map((question) => question.reference),
+      ...danielStory.talk.flatMap((entry) => [entry.question, entry.reference]),
+      ...danielStory.parentNotes,
+      ...danielStory.sensitivityNotes,
+      textCode(episode),
+    ];
+    for (const text of written) expect(doc).toContain(text);
+    expect(doc).toContain('src/content/daniel-review.ts');
+    expect(doc).not.toContain('undefined');
+  });
+
+  it('pede as decisões do revisor e diz que ninguém revisou', () => {
+    const points = doc.slice(doc.indexOf('Pontos para o revisor decidir'));
+    for (const text of [
+      'vulto de luz',
+      'Daniel 3.17–18',
+      'Acalmar os leões',
+      'Guardar os copos',
+      'A fase 4 sem festa',
+      'soldados mortos pelo fogo',
+      'acusadores',
+      'O Rei Jesus reina para sempre.',
+      'Daniel 2.44; 6.26–27',
+      'acrescentadas ao roteiro',
+    ]) {
+      expect(points).toContain(text);
+    }
+    expect(doc).toContain('não foi confirmado por ele');
+    expect(doc).toContain('**Não houve revisão bíblico-teológica.**');
+    // Os toques nos sinais não têm fala nem som.
+    expect(doc).toContain('- Toque 4: sem fala\n');
+    expect(doc).not.toMatch(
+      /noe-review|moises-review|davi-review|para o Noé|foi aprovado/,
+    );
+  });
+
+  it('o código muda com texto, referência ou resposta, e não com o registro', () => {
+    const before = textCode(episode);
+    const [scene] = danielStory.scenes;
+    const { narratorText, reference } = scene;
+    const { answer: right } = quiz[0];
+    const changes: [() => void, () => void][] = [
+      [
+        () => (scene.narratorText = `${narratorText} Outra frase.`),
+        () => (scene.narratorText = narratorText),
+      ],
+      [
+        () => (scene.reference = 'Daniel 2'),
+        () => (scene.reference = reference),
+      ],
+      [() => (quiz[0].answer = ['o-ouro']), () => (quiz[0].answer = right)],
+    ];
+    for (const [change, undo] of changes) {
+      change();
+      expect(textCode(episode)).not.toBe(before);
+      undo();
+      expect(textCode(episode)).toBe(before);
+    }
+    const approved = {
+      editorialStatus: 'approved',
+      reviewer: 'Alguém',
+      approvedAt: '2026-01-01',
+      textCode: before,
+    } as const;
+    const signed = {
+      ...episode,
+      story: { ...episode.story, review: approved },
+    };
+    expect(textCode(signed)).toBe(before);
+    expect(reviewDocument(signed)).toBe(doc);
   });
 });

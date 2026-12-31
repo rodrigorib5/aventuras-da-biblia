@@ -362,10 +362,14 @@ Há um documento e um registro por história:
 | Noé e a arca       | [docs/revisao-noe.md](docs/revisao-noe.md)       | [src/content/noe-review.ts](src/content/noe-review.ts)       |
 | Moisés e o êxodo   | [docs/revisao-moises.md](docs/revisao-moises.md) | [src/content/moises-review.ts](src/content/moises-review.ts) |
 | Davi, pastor e rei | [docs/revisao-davi.md](docs/revisao-davi.md)     | [src/content/davi-review.ts](src/content/davi-review.ts)     |
+| Daniel             | [docs/revisao-daniel.md](docs/revisao-daniel.md) | [src/content/daniel-review.ts](src/content/daniel-review.ts) |
 
 Davi tem o código `ec61119fd441` e **não foi revisado**. O roteiro foi aprovado
 pelo responsável pelo projeto para o app ser construído: isso não é revisão
 bíblica, e o registro continua vazio.
+
+Daniel tem o código `169ae620cd41` e **não foi revisado**. O roteiro foi escrito
+com o responsável pelo projeto ausente e não foi confirmado por ele.
 
 O estado de cada episódio fica só no registro dele. Enquanto não for `approved`
 ou `published`, o app mostra "Rascunho – aguardando revisão bíblica" nas telas
@@ -375,8 +379,8 @@ muda esses arquivos.**
 
 1. O revisor recebe o documento da história, que traz textos, falas, perguntas,
    respostas, referências, um **código do texto** e os passos do registro. Os
-   de Moisés e de Davi têm ainda os pontos que só ele decide. Todos se leem
-   direto no GitHub.
+   de Moisés, de Davi e de Daniel têm ainda os pontos que só ele decide. Todos
+   se leem direto no GitHub.
 2. Se aprovar, registra no arquivo o estado, o nome que pode ser público, a data
    (AAAA-MM-DD) e o código do documento que leu.
 3. O `npm run check` recusa uma aprovação sem nome, sem data, com data futura ou
