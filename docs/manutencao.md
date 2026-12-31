@@ -48,7 +48,7 @@ mas **não entra na cópia**, e restaurar uma cópia o apaga.
 ## Trocar um desenho provisório
 
 Em Davi, ainda são provisórios Jessé, Samuel, os irmãos, o soldado de Israel,
-Jônatas e os objetos em SVG. Para trocar:
+Jônatas, o levita, Natã e os objetos em SVG. Para trocar:
 
 - **Pessoa:** substitua o arquivo de mesmo nome em `public/art/` (WebP de
   400 x 400, fundo transparente, pés a 93,5% da altura). Nada mais muda.
@@ -67,6 +67,15 @@ Três opções que Davi usa, sem mudar as outras histórias:
   estiver ligado.
 - `trail: false` no presente o tira do caminho do mapa, que só tem dois
   lugares. Ele continua a ser entregue e guardado.
+
+## Fase sem desafio
+
+Uma fase sem perguntas e sem jogo vai da cena direto para o cartão. Se a
+celebração dela for sóbria, a tela também espera a voz a cada passo
+([phaseFlow.ts](../src/services/phaseFlow.ts)). A cena dessa fase precisa de
+`waitsForVoice` ([base.ts](../src/game/modules/base.ts)): só mostra o próximo
+alvo quando o app manda `RELEASE`. Um sem o outro trava a cena ou deixa o toque
+cortar a narração.
 
 ## Acrescentar um episódio
 

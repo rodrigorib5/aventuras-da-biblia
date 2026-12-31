@@ -198,7 +198,7 @@ o app. Começam ligadas, e "Apagar todos os dados" as liga de novo.
   ([music.ts](src/features/episode/music.ts)); não há arquivo nem música de
   terceiros. Toca no mapa e nas fases alegres, mais baixa enquanto a voz fala, e
   cala nas partes sobre o juízo (em Noé, fases 1 e 4) e nas partes sérias de
-  Moisés (fases 1, 4, 5 e 7): cena, desafio e cartão.
+  Moisés (fases 1, 4, 5 e 7) e de Davi (fases 2 e 5): cena, desafio e cartão.
 - **Efeitos:** os sons dos bichos.
 
 Se um arquivo de narração falhar, a voz de reserva só fala com uma voz em
@@ -209,6 +209,11 @@ Durante a narração, a criança pode **pausar** e **tocar** do mesmo ponto, ou
 **ouvir de novo** do primeiro trecho. Na voz do aparelho (o plano B quando um
 arquivo falha), "Tocar" relê o trecho que foi interrompido. Tocar no desenho ou
 em "Concluir fase" avança sem esperar a voz acabar.
+
+A exceção é uma parte séria que só se ouve, sem jogo nem desafio (hoje, a fase 5
+de Davi): cada alvo e o "Concluir fase" só liberam quando a voz termina. Com a
+narração desligada, ou se o áudio falhar, liberam na hora. A regra está em
+[phaseFlow.ts](src/services/phaseFlow.ts).
 
 Com o app escondido ou a tela bloqueada, música e narração param; a narração só
 volta com "Tocar". Se o áudio falhar, a brincadeira continua: quando não há
@@ -414,10 +419,13 @@ As falas de Noé e de Moisés foram geradas no ElevenLabs, uma por arquivo. O
 aí a fala sai na voz do Piper: regrave-a no ElevenLabs.
 
 A história de Davi está em construção: só abre pelo endereço `#davi`, e nenhuma
-tela a oferece. Hoje vão até a fase 3, de sete. A voz dela é **provisória**,
+tela a oferece. Hoje vão até a fase 5, de sete. A voz dela é **provisória**,
 toda do Piper, e será regravada no ElevenLabs pelo responsável pelo projeto
 quando o texto fechar. As notas da harpa não são gravações: o app as sintetiza
-na hora, e "Efeitos" as desliga.
+na hora, assim como o tamborim e os címbalos, e "Efeitos" as desliga.
+
+A fase 5, "O pecado e o perdão", não tem brincadeira, desafio, música, festa nem
+presente: conclui-se só ouvindo, com Natã e Davi na tela.
 
 O `narration` usa o [Piper](https://github.com/OHF-Voice/piper1-gpl) com a voz
 `pt_BR-cadu-medium` e exige duas variáveis: `PIPER_VENV`, um ambiente Python com
