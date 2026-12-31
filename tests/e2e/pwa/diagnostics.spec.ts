@@ -55,6 +55,8 @@ async function removePhaser(page: Page): Promise<void> {
 test('pronto: mostra os arquivos guardados e a situação dos dados', async ({
   page,
 }) => {
+  // Guardar o app inteiro pelo site publicado passa do prazo comum de um teste.
+  test.setTimeout(120_000);
   await openApp(page, './');
   await openParents(page);
 
