@@ -7,6 +7,7 @@ import {
   storyWords,
   type Progress,
 } from '../../src/services/rewards';
+import { gifts as daviGifts } from '../../src/content/davi';
 import { gifts as moisesGifts } from '../../src/content/moises';
 import { gifts } from '../../src/content/noe';
 
@@ -64,6 +65,17 @@ describe('presentes de Moisés', () => {
       ['arbusto'],
     );
     expect(newGifts(moisesGifts, after, after)).toEqual([]);
+  });
+});
+
+describe('presentes de Davi', () => {
+  it('o templo abre pela montagem, e jogar de novo não o repete', () => {
+    const before = { completed: 5, activities: [] };
+    const after = { completed: 6, activities: ['monte-templo'] };
+    expect(newGifts(daviGifts, before, after).map((gift) => gift.id)).toEqual([
+      'templo',
+    ]);
+    expect(newGifts(daviGifts, after, after)).toEqual([]);
   });
 });
 

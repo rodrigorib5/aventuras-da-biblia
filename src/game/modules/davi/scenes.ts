@@ -343,7 +343,6 @@ class SaulScene extends SceneBase {
   }
 }
 
-/** As cenas de alvos; a de buscar o povo está em procession.ts. */
 /**
  * Uma sala vazia do palácio, com pouca luz: só Natã e Davi. O pecado e as
  * mortes não se desenham (D-02). Fora dos alvos nada responde, e cada alvo
@@ -418,6 +417,89 @@ class ForgivenessScene extends SceneBase {
   }
 }
 
+/** Os materiais: onde estão no começo, para onde vão e o desenho. */
+const MATERIALS = [
+  { id: 'materiais-ouro', art: 'ouro', from: [750, 570], mat: 200 },
+  { id: 'materiais-prata', art: 'prata', from: [420, 575], mat: 420 },
+  { id: 'materiais-pedras', art: 'pedras', from: [915, 590], mat: 640 },
+  { id: 'materiais-madeira', art: 'tabuas', from: [585, 590], mat: 860 },
+] as const;
+
+/**
+ * O pátio: o rei Davi idoso, Salomão e o povo com as ofertas. A criança toca
+ * em cada material, em qualquer ordem, e ele vai para o seu monte.
+ */
+class MaterialsScene extends SceneBase {
+  draw(): void {
+    this.courtyard();
+    person(this, 110, 545, 'daviIdoso', 1.35);
+    person(this, 260, 550, 'salomao', 1.3);
+    const givers = [
+      person(this, 500, 500, 'levita', 1.05),
+      person(this, 665, 490, 'maeBebe', 1.1),
+      person(this, 830, 495, 'avo', 1.1),
+      person(this, 970, 505, 'miria', 1),
+    ];
+    const g = this.add.graphics();
+    for (const { mat } of MATERIALS) {
+      g.fillStyle(0x7a3b3f).fillEllipse(mat, 725, 190, 56);
+      g.lineStyle(5, 0xd9a85a).strokeEllipse(mat, 725, 165, 40);
+    }
+
+    let left = MATERIALS.length;
+    for (const { id, art: name, from, mat } of MATERIALS) {
+      const [x, y] = from;
+      const item = art(this, x, y, name, 140).setDepth(3);
+      const spot = this.hotspot(x, y, 80, () => {
+        spot.show(false);
+        this.emit({ type: 'HOTSPOT_TAPPED', id });
+        this.slide(item, { x: mat, y: 685 }, 700);
+        // O monte: mais dois iguais aparecem em volta dele.
+        for (const side of [-1, 1]) {
+          const more = art(this, mat + side * 50, 705, name, 90)
+            .setDepth(4)
+            .setAlpha(0);
+          this.slide(more, { alpha: 1 }, 1000);
+        }
+        left -= 1;
+        if (left === 0) this.cheer(givers);
+      });
+    }
+  }
+
+  /** O povo dá um pulinho de alegria. */
+  private cheer(people: Phaser.GameObjects.Container[]): void {
+    if (this.calm) return;
+    this.tweens.add({
+      targets: people,
+      y: '-=24',
+      duration: 220,
+      delay: this.tweens.stagger(90, {}),
+      yoyo: true,
+      repeat: 1,
+    });
+  }
+
+  /** Céu, o muro de pedra e o piso. */
+  private courtyard(): void {
+    sky(this, 0x9bdcff, 0xfff0d6);
+    cloud(this, 420, 100);
+    cloud(this, 780, -220);
+    art(this, 920, 100, 'sol', 120);
+    const g = this.add.graphics();
+    band(g, 0xe2c58f, 320, 480);
+    for (let x = -600; x < 1620; x += 90) {
+      g.fillStyle(0xe2c58f).fillRect(x, 296, 50, 30);
+      g.lineStyle(4, 0xc9a870).strokeRect(x, 340, 90, 56);
+      g.strokeRect(x + 45, 396, 90, 56);
+    }
+    band(g, 0xd8b989, 470);
+    g.lineStyle(4, 0xc4a271);
+    for (const y of [560, 650, 770]) g.lineBetween(-600, y, 1620, y);
+  }
+}
+
+/** As cenas de alvos; a de buscar o povo está em procession.ts. */
 export const SCENES: Record<
   Exclude<DaviSceneId, 'rei'>,
   new (id: string, story: StoryId, emit: EmitGameEvent) => Phaser.Scene
@@ -426,4 +508,5 @@ export const SCENES: Record<
   golias: GoliathScene,
   saul: SaulScene,
   perdao: ForgivenessScene,
+  materiais: MaterialsScene,
 };

@@ -60,7 +60,28 @@ const cymbal = (x: number, y: number, turn: number) =>
 /** Os címbalos: dois pratos de bronze, um de frente para o outro. */
 const cimbalos = `${cymbal(29, 54, -18)}${cymbal(71, 54, 18)}<path d="M50 8V22M36 14L42 26M64 14L58 26" stroke="#a8700a" stroke-width="4" stroke-linecap="round"/>`;
 
+/** Ouro, em barras empilhadas (1 Crônicas 22.14). */
+const bar = (x: number, y: number) =>
+  `<path d="M${x} ${y}L${x + 8} ${y - 18}H${x + 34}L${x + 42} ${y}Z" fill="#ffc928" stroke="#a8700a" stroke-width="3" ${ROUND}/><path d="M${x + 10} ${y - 13}H${x + 24}" stroke="#fff0a8" stroke-width="4" stroke-linecap="round"/>`;
+
+const ouro = `${bar(6, 82)}${bar(52, 82)}${bar(29, 61)}<path d="M74 10Q76 24 88 26Q76 28 74 42Q72 28 60 26Q72 24 74 10Z" fill="#fff0a8" stroke="#e08e0b" stroke-width="2.5" stroke-linejoin="round"/>`;
+
+/** Prata: um jarro e moedas, para não se distinguir do ouro só pela cor. */
+const coin = (x: number, y: number) =>
+  `<ellipse cx="${x}" cy="${y}" rx="15" ry="9" fill="#dfe4ee" stroke="#6d7690" stroke-width="3"/><ellipse cx="${x}" cy="${y}" rx="6" ry="3" fill="none" stroke="#8a92a6" stroke-width="2"/>`;
+
+const prata = `<path d="M38 12H62L58 28Q82 40 80 62Q78 86 50 86Q22 86 20 62Q18 40 42 28Z" fill="#dfe4ee" stroke="#6d7690" stroke-width="4" ${ROUND}/><path d="M32 50Q30 66 40 76" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M22 56H78" stroke="#8a92a6" stroke-width="3"/>${coin(76, 86)}${coin(24, 88)}${coin(84, 76)}`;
+
+const plank = (y: number, x: number) =>
+  `<rect x="${x}" y="${y}" width="82" height="17" rx="3" fill="#d29b60" stroke="#7d4520" stroke-width="3"/><path d="M${x + 10} ${y + 6}H${x + 46}M${x + 34} ${y + 12}H${x + 70}" fill="none" stroke="#a8713c" stroke-width="2" stroke-linecap="round"/>`;
+
+/** Tábuas empilhadas. */
+const tabuas = `${plank(66, 6)}${plank(48, 12)}${plank(30, 7)}`;
+
 export const DAVI_ART = {
+  ouro,
+  prata,
+  tabuas,
   arcaAlianca,
   tamborim,
   cimbalos,

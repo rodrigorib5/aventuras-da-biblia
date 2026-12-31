@@ -5,12 +5,15 @@ import {
   answerQuiz,
   clickUntilGone,
   openStory,
+  passGame,
   playPhase,
+  slot,
   storyButton,
   tapHand,
   tapScene,
   told,
 } from './engine';
+import { PIECES } from '../../src/features/episode/puzzleLogic';
 import { openParents } from './adult';
 import { expectLayout, expectNoScroll } from './layout';
 import {
@@ -26,7 +29,7 @@ import { reload } from './reload';
 test.use({ serviceWorkers: 'block' });
 
 const { story, questionsOf } = episodes.davi;
-const [pastor, golias, saul, rei, perdao] = story.scenes;
+const [pastor, golias, saul, rei, perdao, materiais] = story.scenes;
 
 const DRAFT = 'Rascunho – aguardando revisão bíblica';
 const GIFT = 'Um presente: uma ovelha do rebanho que Davi cuidava.';
@@ -327,6 +330,54 @@ test('a fase 4 reúne o povo, toca e leva a arca a Jerusalém', async ({
   await expect(page.locator('.level-confetti')).toHaveCount(1);
   await button(page, 'Continuar').click();
   await expect(node(page, 4)).toHaveAccessibleName(/concluída/);
+});
+
+test('a fase 6 separa os materiais, monta o desenho e dá o templo', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const gift = 'Um presente: o desenho do templo, a casa de Deus.';
+  await startAfter(page, 5);
+  await node(page, 6).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await told(page, materiais.narratorText);
+
+  // Fora da ordem em que estão escritos: cada um diz o seu nome.
+  const spots = materiais.activity!.hotspots;
+  const places = [
+    [3, 585, 590],
+    [1, 420, 575],
+    [2, 915, 590],
+    [0, 750, 570],
+  ];
+  for (const [n, [i, x, y]] of places.entries()) {
+    await tapUntil(page, x, y, n + 1, spots.length);
+    await told(page, spots[i].say!);
+  }
+  await told(page, materiais.activity!.done);
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+
+  const game = materiais.game!;
+  await expect(page.getByText(game.instruction)).toBeVisible();
+  for (const index of PIECES) await slot(page, index).click();
+  await expect(page.getByText(game.done)).toBeVisible();
+  await expect(page.getByText(gift)).toBeVisible();
+  await button(page, 'Continuar').click();
+  await answerQuiz(page, 5, 'davi');
+  await expect(card(page)).toContainText(
+    'Muito bem! Davi e o povo juntaram tudo para a casa de Deus.',
+  );
+  await expect(page.locator('.level-confetti')).toHaveCount(1);
+  await button(page, 'Continuar').click();
+  await expect(node(page, 6)).toHaveAccessibleName(/concluída/);
+
+  // Jogando de novo, a montagem não dá outro presente.
+  await node(page, 6).click();
+  await clickUntilGone(page, 'Ajudar');
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+  for (const index of PIECES) await slot(page, index).click();
+  await expect(page.getByText(game.done)).toBeVisible();
+  await expect(page.getByText(gift)).toHaveCount(0);
 });
 
 /** 0,05 s de silêncio em WAV: uma voz que termina logo. */
@@ -663,6 +714,11 @@ for (const [width, height] of [
       await clickUntilGone(page, 'Ajudar');
       await check(`cena ${i + 1} concluída`, '.noe-panel');
       await page.getByRole('button', { name: 'Concluir fase' }).click();
+      if (story.scenes[i].game) {
+        await expect(slot(page, 0)).toBeVisible();
+        await check(`montagem ${i + 1}`);
+        await passGame(page, i, 'davi');
+      }
       // A fase 5 vai direto ao cartão.
       if (questionsOf(i).length) {
         await expect(

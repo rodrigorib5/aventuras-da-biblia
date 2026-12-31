@@ -59,6 +59,11 @@ const SCRIPT: string[][] = [
     'Mesmo perdoado, houve consequências: o filho que nasceu ficou doente e morreu. Davi ficou muito triste, e depois adorou a Deus.',
     'Deus é santo e cheio de misericórdia. Depois, Davi e Bate-Seba tiveram outro filho: Salomão.',
   ],
+  [
+    'Davi queria fazer uma casa para Deus. Mas Deus disse que o filho dele é que ia construir.',
+    'Davi obedeceu. Ele juntou ouro, prata, pedras e madeira.',
+    'O povo também deu com alegria.',
+  ],
 ];
 
 /** A "Nota para o adulto" do roteiro. */
@@ -90,13 +95,16 @@ const sceneText = (scene: Scene) =>
   ].join(' ');
 
 describe('episódio de Davi', () => {
-  it('diz as falas do roteiro, letra por letra', () => {
+  it('diz as falas do roteiro, letra por letra e na ordem', () => {
     expect(SCRIPT).toHaveLength(daviStory.scenes.length);
     const said = allLines().map((line) => line.text);
     daviStory.scenes.forEach((scene, phase) => {
       // Uma fala do roteiro pode sair em dois trechos seguidos.
+      let from = 0;
       for (const line of SCRIPT[phase]) {
-        expect(sceneText(scene), line).toContain(line);
+        const at = sceneText(scene).indexOf(line, from);
+        expect(at, line).toBeGreaterThanOrEqual(0);
+        from = at + line.length;
       }
     });
     // E esses trechos existem como falas gravadas.
@@ -316,6 +324,7 @@ describe('episódio de Davi', () => {
       [
         ['ovelha', 1, undefined],
         ['harpa', 3, false],
+        ['templo', undefined, undefined],
       ],
     );
     const harp = newGifts(
@@ -397,6 +406,7 @@ describe('episódio de Davi', () => {
       'quiz',
       'quiz',
       'card',
+      'game',
     ]);
     expect(davi.story.scenes.map((_, i) => listenOnly(davi, i))).toEqual([
       false,
@@ -404,6 +414,7 @@ describe('episódio de Davi', () => {
       false,
       false,
       true,
+      false,
     ]);
     // Em Noé e Moisés, toda fase continua passando pelo desafio.
     for (const episode of [noe, moises]) {
@@ -432,11 +443,44 @@ describe('episódio de Davi', () => {
 
   it('a fala do presente fechado cita a fase em que ele se abre', () => {
     for (const gift of gifts) {
-      expect(gift.phase).toBe(gift.afterPhase);
+      const phase =
+        gift.afterGame === undefined
+          ? gift.afterPhase
+          : daviStory.scenes.findIndex(
+              (scene: Scene) => scene.game?.id === gift.afterGame,
+            ) + 1;
+      expect(gift.phase).toBe(phase);
       expect(allLines().map((line) => line.id)).toContain(
         `presente-fase-${gift.phase}`,
       );
       expect(episodes.davi.look.gifts[gift.id]).toBeDefined();
     }
+  });
+
+  it('a fase 6 separa quatro materiais e monta o desenho do templo', () => {
+    const scene = daviStory.scenes[5];
+    expect(scene.activity!.order).toBe('qualquer');
+    expect(scene.activity!.hotspots.map((spot) => spot.say)).toEqual([
+      'Ouro!',
+      'Prata!',
+      'Pedras!',
+      'Madeira!',
+    ]);
+    // Em qualquer ordem, o último toque diz o nome e o fecho.
+    const [gold] = scene.activity!.hotspots;
+    expect(tapLines(scene, gold, true).map((line) => line.text)).toEqual([
+      'Ouro!',
+      'O povo também deu com alegria.',
+    ]);
+    expect(scene.game).toMatchObject({ id: 'monte-templo', type: 'puzzle' });
+  });
+
+  it('cada lugar do desenho de montar tem um elemento próprio', () => {
+    const { sprites } = episodes.davi.look.puzzle!;
+    const slots = sprites.map(
+      ([, x, y]) => Math.floor(y / 100) * 3 + Math.floor(x / 100),
+    );
+    expect(slots.sort()).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(new Set(sprites.map(([name]) => name)).size).toBe(6);
   });
 });

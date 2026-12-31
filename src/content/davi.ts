@@ -14,7 +14,8 @@ import {
 } from './episode.ts';
 import { daviReview } from './davi-review.ts';
 
-export type DaviSceneId = 'pastor' | 'golias' | 'saul' | 'rei' | 'perdao';
+export type DaviSceneId =
+  'pastor' | 'golias' | 'saul' | 'rei' | 'perdao' | 'materiais';
 
 export interface DaviScene extends Scene {
   id: DaviSceneId;
@@ -57,6 +58,12 @@ export const daviStory = {
       name: 'Natã',
       say: 'Natã era um profeta. Deus o mandou mostrar a Davi o seu pecado.',
       references: ['2 Samuel 12.1–13'],
+    },
+    {
+      id: 'salomao',
+      name: 'Salomão',
+      say: 'Salomão, filho de Davi e de Bate-Seba. Ele foi rei depois de Davi e construiu o templo.',
+      references: ['2 Samuel 12.24', '1 Reis 6.1'],
     },
   ] satisfies Character[],
   biblicalReferences: ['1 Samuel 16 a 1 Reis 8'],
@@ -266,6 +273,34 @@ export const daviStory = {
         done: 'Deus é santo e cheio de misericórdia. Depois, Davi e Bate-Seba tiveram outro filho: Salomão.',
       },
     },
+    {
+      id: 'materiais',
+      title: 'Preparando o templo',
+      reference: '1 Crônicas 22.6–16; 28 – 29',
+      picture:
+        'Um pátio em Jerusalém. O rei Davi, já idoso, o seu filho Salomão e o povo, que traz ouro, prata, pedras e madeira com alegria.',
+      narratorText:
+        'Davi queria fazer uma casa para Deus. Mas Deus disse que o filho dele é que ia construir. Davi obedeceu. Ele juntou ouro, prata, pedras e madeira.',
+      activity: {
+        instruction: 'Toque em cada material para separar.',
+        order: 'qualquer',
+        hotspots: [
+          { id: 'materiais-ouro', say: 'Ouro!' },
+          { id: 'materiais-prata', say: 'Prata!' },
+          { id: 'materiais-pedras', say: 'Pedras!' },
+          { id: 'materiais-madeira', say: 'Madeira!' },
+        ],
+        done: 'O povo também deu com alegria.',
+      },
+      game: {
+        id: 'monte-templo',
+        type: 'puzzle',
+        reference: '1 Crônicas 28.11–12',
+        instruction: 'Davi deu a Salomão o desenho do templo. Monte o desenho.',
+        right: 'Isso! Encaixou.',
+        done: 'Muito bem! Você montou o desenho do templo.',
+      },
+    },
   ] satisfies DaviScene[] as DaviScene[],
 };
 
@@ -303,6 +338,10 @@ export const celebrations: Celebration[] = [
     sober: true,
     text: 'Você ouviu uma parte muito séria da história. Deus perdoa quem se arrepende.',
   },
+  {
+    sober: false,
+    text: 'Muito bem! Davi e o povo juntaram tudo para a casa de Deus.',
+  },
 ];
 
 export const celebrationLine = (index: number) =>
@@ -330,6 +369,16 @@ export const gifts: Gift[] = [
     ),
     // O caminho tem dois lugares: a harpa fica só em "Presentes".
     trail: false,
+  },
+  {
+    id: 'templo',
+    afterGame: 'monte-templo',
+    phase: 6,
+    name: 'O desenho do templo',
+    line: voice.narration(
+      'presente-templo',
+      'Um presente: o desenho do templo, a casa de Deus.',
+    ),
   },
 ];
 

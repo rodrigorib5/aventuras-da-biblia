@@ -131,6 +131,34 @@ export const quiz: QuizQuestion[] = [
     answer: ['o-tamborim'],
     right: 'Isso! O povo tocou com alegria.',
   },
+  {
+    id: 'juntou',
+    phase: 5,
+    reference: '1 Crônicas 22.14',
+    prompt: 'Toque no que Davi juntou para a casa de Deus.',
+    backdrop: 'campo',
+    options: [
+      option('a-flor', 'flor', 'A flor'),
+      option('o-ouro', 'ouro', 'O ouro'),
+      option('a-ovelha', 'ovelha', 'A ovelha'),
+    ],
+    answer: ['o-ouro'],
+    right: 'Sim. Davi juntou ouro, e também prata, pedras e madeira.',
+  },
+  {
+    id: 'construir',
+    phase: 5,
+    reference: '1 Crônicas 22.9–10',
+    prompt: 'Quem ia construir a casa de Deus? Toque nele.',
+    backdrop: 'campo',
+    options: [
+      option('saul', 'saul', 'Saul'),
+      option('golias', 'golias', 'Golias'),
+      option('salomao', 'salomao', 'Salomão'),
+    ],
+    answer: ['salomao'],
+    right: 'Sim. Salomão, o filho de Davi.',
+  },
 ];
 
 export const questionsOf = (phase: number) =>

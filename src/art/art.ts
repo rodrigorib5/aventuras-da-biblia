@@ -50,8 +50,8 @@ export const PICTURES = {
   ],
   /**
    * Trocar um desenho é substituir o arquivo de mesmo nome. Ainda são
-   * provisórios (D-07): jesse, samuel, os irmãos, soldado, jonatas, levita e
-   * nata.
+   * provisórios (D-07): jesse, samuel, os irmãos, soldado, jonatas, levita,
+   * nata e daviIdoso.
    */
   davi: [
     'davi',
@@ -71,6 +71,9 @@ export const PICTURES = {
     'nata',
     'daviTriste',
     'daviOrando',
+    'daviIdoso',
+    'salomao',
+    'templo',
   ],
   /** Só nas telas: as cenas não as carregam. */
   telas: [

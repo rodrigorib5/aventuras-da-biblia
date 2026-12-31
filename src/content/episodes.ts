@@ -143,8 +143,33 @@ export const episodes: Record<StoryId, Episode> = {
     look: {
       walker: 'davi',
       goal: { art: 'coroa', size: 120 },
-      parties: ['ovelha', 'funda', 'harpa', 'arcaAlianca', 'daviOrando'],
-      gifts: { ovelha: 'ovelha', harpa: 'harpa' },
+      parties: [
+        'ovelha',
+        'funda',
+        'harpa',
+        'arcaAlianca',
+        'daviOrando',
+        'ouro',
+      ],
+      gifts: {
+        ovelha: 'ovelha',
+        harpa: 'harpa',
+        templo: 'templo',
+      },
+      // Um elemento em cada lugar do quadro.
+      puzzle: {
+        title: 'Montar o desenho',
+        ground: '#e8cf8e',
+        horizon: 88,
+        sprites: [
+          ['sol', 48, 45, 70],
+          ['templo', 150, 52, 128],
+          ['arvore', 252, 52, 92],
+          ['daviIdoso', 48, 150, 96],
+          ['ouro', 150, 158, 76],
+          ['salomao', 252, 150, 96],
+        ],
+      },
     },
   },
 };
