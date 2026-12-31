@@ -52,6 +52,18 @@ const SCRIPT: string[][] = [
     'Daniel leu a escrita: o rei não tinha honrado a Deus, e o seu reino ia acabar.',
     'Naquela noite, o reino passou para outro rei.',
   ],
+  [
+    'O rei Dario confiava em Daniel. Outros homens ficaram com inveja.',
+    'Eles fizeram o rei assinar uma lei: ninguém podia orar a não ser ao rei.',
+    'Daniel continuou orando a Deus três vezes por dia, com a janela aberta para Jerusalém.',
+  ],
+  [
+    'O rei ficou triste, mas mandou Daniel para a cova dos leões.',
+    'Deus enviou o seu anjo e fechou a boca dos leões.',
+    'De manhã, Daniel estava sem nenhum machucado, porque confiou em Deus.',
+    'O rei mandou dizer a todos que o Deus de Daniel é o Deus vivo.',
+    'Deus cuida do seu povo. O Rei Jesus reina para sempre.',
+  ],
 ];
 
 /** A "Nota para o adulto" do roteiro. */
@@ -83,7 +95,8 @@ const sceneText = (scene: Scene) =>
   ].join(' ');
 
 describe('episódio de Daniel', () => {
-  it('diz as falas do roteiro, letra por letra e na ordem', () => {
+  it('diz as 24 falas do roteiro, letra por letra e na ordem', () => {
+    expect(SCRIPT.flat()).toHaveLength(24);
     expect(SCRIPT).toHaveLength(danielStory.scenes.length);
     danielStory.scenes.forEach((scene, phase) => {
       // Uma fala do roteiro pode sair em dois trechos seguidos.
@@ -219,10 +232,6 @@ describe('episódio de Daniel', () => {
       'sonho-pedra',
     ]);
     expect(scene.game).toMatchObject({ id: 'monte-estatua', type: 'puzzle' });
-    expect(gifts.map((gift) => [gift.id, gift.phase])).toEqual([
-      ['verduras', 1],
-      ['pedra', 2],
-    ]);
   });
 
   it('cada lugar do desenho de montar mostra algo diferente', () => {
@@ -285,6 +294,80 @@ describe('episódio de Daniel', () => {
   it('a fase 4 não narra a morte do rei', () => {
     const scene = danielStory.scenes[3] as Scene;
     expect(sceneText(scene)).not.toMatch(/morr|mort|matar|matou/i);
+  });
+
+  it('a fase 5 abre a janela e ora de manhã, ao meio-dia e à tarde', () => {
+    const scene = danielStory.scenes[4] as Scene;
+    expect(scene.activity!.hotspots.map((spot) => spot.id)).toEqual([
+      'oracao-janela',
+      'oracao-manha',
+      'oracao-meiodia',
+      'oracao-tarde',
+    ]);
+    expect(scene.activity!.instructionTaps).toBe(1);
+    expect(celebrations[4].sober).toBe(false);
+    expect(questionsOf(4).map((q) => q.id)).toEqual(['janela', 'orava']);
+  });
+
+  it('a fase 6 acalma três leões, acha o sol e o rei e chega a Daniel', () => {
+    const scene = danielStory.scenes[5] as Scene;
+    expect(scene.activity!.hotspots.map((spot) => spot.id)).toEqual([
+      'cova-leao1',
+      'cova-leao2',
+      'cova-leao3',
+      'cova-sol',
+      'cova-rei',
+      'cova-daniel',
+    ]);
+    expect(scene.activity!.instructionTaps).toBe(3);
+    expect(celebrations[5].sober).toBe(false);
+    expect(questionsOf(5).map((q) => q.id)).toEqual(['boca', 'ordem']);
+    expect(questionsOf(5)[1].answer).toEqual([
+      'as-verduras',
+      'a-fornalha',
+      'os-leoes',
+    ]);
+  });
+
+  it('as fases 5 e 6 não falam dos acusadores nem de castigo', () => {
+    const said = (danielStory.scenes.slice(4) as Scene[])
+      .map(sceneText)
+      .join(' ');
+    expect(said).not.toMatch(/acusa|lançad|devor|morr|mort/i);
+  });
+
+  it('são seis fases, doze desafios, cinco pessoas e quatro presentes', () => {
+    expect(danielStory.scenes).toHaveLength(6);
+    expect(quiz).toHaveLength(12);
+    expect(danielStory.characters.map((person) => person.id)).toEqual([
+      'daniel',
+      'amigos',
+      'nabucodonosor',
+      'belsazar',
+      'dario',
+    ]);
+    expect(
+      gifts.map((gift) => [gift.id, gift.phase, gift.trail ?? true]),
+    ).toEqual([
+      ['verduras', 1, true],
+      ['pedra', 2, true],
+      ['janela', 5, false],
+      ['leao', 6, true],
+    ]);
+    // Os dois lugares do caminho do mapa.
+    expect(
+      gifts
+        .filter((gift) => gift.afterPhase && gift.trail !== false)
+        .map((gift) => gift.id),
+    ).toEqual(['verduras', 'leao']);
+    expect(episodes.daniel.look.parties).toEqual([
+      'verduras',
+      'estatuaSonho',
+      'fornalha',
+      'copoOuro',
+      'janela',
+      'leao',
+    ]);
   });
 
   it('cada fase tem celebração, e desafios com a resposta entre as figuras', () => {

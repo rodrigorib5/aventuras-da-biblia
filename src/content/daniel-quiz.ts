@@ -131,6 +131,63 @@ export const quiz: QuizQuestion[] = [
     answer: ['daniel'],
     right: 'Sim. Daniel leu a escrita.',
   },
+  {
+    id: 'janela',
+    phase: 4,
+    reference: 'Daniel 6.10',
+    prompt: 'Toque no que Daniel deixava aberto.',
+    backdrop: 'ceu',
+    options: [
+      option('o-cesto', 'cesto', 'O cesto'),
+      option('a-janela', 'janela', 'A janela'),
+      option('o-jarro', 'jarro', 'O jarro'),
+    ],
+    answer: ['a-janela'],
+    right: 'Sim. A janela aberta para Jerusalém.',
+  },
+  {
+    id: 'orava',
+    phase: 4,
+    reference: 'Daniel 6.10',
+    prompt: 'Quem continuou orando a Deus? Toque nele.',
+    backdrop: 'ceu',
+    options: [
+      option('o-rei-dario', 'dario', 'O rei Dario'),
+      option('daniel', 'danielIdosoOrando', 'Daniel'),
+      option('um-leao', 'leao', 'Um leão'),
+    ],
+    answer: ['daniel'],
+    right: 'Sim. Daniel orava três vezes por dia.',
+  },
+  {
+    id: 'boca',
+    phase: 5,
+    reference: 'Daniel 6.22',
+    prompt: 'De quem Deus fechou a boca? Toque.',
+    backdrop: 'campo',
+    options: [
+      option('uma-ovelha', 'ovelha', 'Uma ovelha'),
+      option('um-boi', 'boi', 'Um boi'),
+      option('um-leao', 'leao', 'Um leão'),
+    ],
+    answer: ['um-leao'],
+    right: 'Sim. Deus fechou a boca dos leões.',
+  },
+  {
+    id: 'ordem',
+    phase: 5,
+    reference: 'Daniel 1.12; 3.21; 6.16',
+    prompt:
+      'Monte a história. Toque no que aconteceu primeiro, depois no seguinte, e por último.',
+    backdrop: 'campo',
+    options: [
+      option('a-fornalha', 'fornalha', 'A fornalha'),
+      option('os-leoes', 'leao', 'Os leões'),
+      option('as-verduras', 'verduras', 'As verduras'),
+    ],
+    answer: ['as-verduras', 'a-fornalha', 'os-leoes'],
+    right: 'Sim. Você montou a história.',
+  },
 ];
 
 export const questionsOf = (phase: number) =>

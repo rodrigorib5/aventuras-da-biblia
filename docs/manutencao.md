@@ -166,7 +166,8 @@ de 10240 quando entrou Daniel).
 ## Orçamento e velocidade
 
 Mude [size-budget.json](../size-budget.json) só quando um conteúdo novo precisar, e
-explique no commit. Se a tela inicial passar do limite, veja primeiro o que entrou
+explique no commit (o `jsGzip`, que soma todo o JS, passou de 520 para 525 KiB
+quando Daniel ficou completo). Se a tela inicial passar do limite, veja primeiro o que entrou
 no JS inicial: as outras telas são carregadas sob demanda. Os tempos de
 [speed.spec.ts](../tests/e2e/pwa/speed.spec.ts) aparecem no log do CI; compare
 antes de afrouxar um limite.

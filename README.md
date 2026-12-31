@@ -16,13 +16,14 @@ telas delas dizem isso. Os desenhos são provisórios; a narração é gravada n
 ElevenLabs. Veja [Revisão bíblica](#revisão-bíblica).
 
 **Em construção:** "Daniel, fiel a Deus" (Daniel 1 a 6) abre só pelo endereço,
-com `#daniel` no fim, e nenhuma tela do app a oferece. Por enquanto são três das
-seis fases. A voz é provisória (Piper) e os desenhos das pessoas são originais,
+com `#daniel` no fim, e nenhuma tela do app a oferece. As seis fases estão
+prontas. A voz é provisória (Piper) e os desenhos das pessoas são originais,
 feitos em código por [make-art-daniel.ts](scripts/make-art-daniel.ts). Também é
-um rascunho sem revisão bíblica. Até a história ficar completa, o progresso dela
-não entra na cópia de segurança, e restaurar uma cópia o apaga. Com ela, o
-limite de áudio passou de 10240 para 12288 KiB
-([size-budget.json](size-budget.json)).
+um rascunho sem revisão bíblica. Até a história ser oferecida pelas telas, o
+progresso dela não entra na cópia de segurança, e restaurar uma cópia o apaga.
+Com ela, o limite de áudio passou de 10240 para 12288 KiB e o de JS total
+(gzip), de 520 para 525 KiB ([size-budget.json](size-budget.json)): o texto e as
+seis cenas de Daniel somam cerca de 16 KiB.
 
 A tela inicial tem um desenho grande para cada história, "Noé e a arca",
 "Moisés e o êxodo" (Êxodo 1–14) e "Davi, pastor e rei" (1 Samuel 16 a 1 Reis

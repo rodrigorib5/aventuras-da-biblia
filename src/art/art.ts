@@ -87,6 +87,8 @@ export const PICTURES = {
     'curvado',
     'belsazar',
     'danielIdoso',
+    'danielIdosoOrando',
+    'dario',
   ],
   /** Só nas telas: as cenas não as carregam. */
   telas: [

@@ -8,6 +8,7 @@ import {
   clickUntilGone,
   openStory,
   passGame,
+  playPhase,
   playScene,
   slot,
   storyButton,
@@ -18,6 +19,7 @@ import {
 import { expectLayout, expectNoScroll } from './layout';
 import {
   createProfile,
+  readRecord,
   storedKeys,
   waitForStored,
   writeRecord,
@@ -28,7 +30,7 @@ import { reload } from './reload';
 test.use({ serviceWorkers: 'block' });
 
 const { story, gifts, questionsOf, gatherOf } = episodes.daniel;
-const [babilonia, sonho, fornalha, parede] = story.scenes;
+const [babilonia, sonho, fornalha, parede, oracao, cova] = story.scenes;
 
 const DRAFT = 'Rascunho – aguardando revisão bíblica';
 const gift = (id: string) => gifts.find((item) => item.id === id)!.line.text;
@@ -315,20 +317,143 @@ test('a fase 4 guarda os copos, ilumina a parede e termina sem festa', async ({
   await expect(node(page, 4)).toHaveAccessibleName(/concluída/);
 });
 
-test('com movimento reduzido, as fases 2 e 3 vão até o fim por "Ajudar"', async ({
+test('a fase 5 abre a janela, ora três vezes e dá a janela', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await startAfter(page, 4);
+  await node(page, 5).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await expect(page.getByText(DRAFT)).toBeVisible();
+  await told(page, oracao.narratorText);
+
+  const spots = oracao.activity!.hotspots;
+  await tapHand(page);
+  await told(page, spots[0].say!);
+  for (const i of [1, 2, 3]) {
+    await tapUntil(page, 512, 610, i + 1, spots.length);
+    await told(page, spots[i].say!);
+  }
+  await told(page, oracao.activity!.done);
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+
+  await answerQuiz(page, 4, 'daniel');
+  await expect(card(page)).toContainText(
+    'Muito bem! Daniel continuou orando a Deus.',
+  );
+  await expect(card(page)).toContainText(gift('janela'));
+  await button(page, 'Continuar').click();
+  await expect(node(page, 6)).toHaveAccessibleName(/aberta/);
+});
+
+test('a fase 6 acalma os leões, acha o sol e o rei e conclui a história', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await startAfter(page, 5);
+  await node(page, 6).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await told(page, cova.narratorText);
+
+  const spots = cova.activity!.hotspots;
+  const total = spots.length;
+  await tapHand(page);
+  await told(page, spots[0].say!);
+  await tapUntil(page, 395, 640, 2, total);
+  await tapUntil(page, 870, 640, 3, total);
+  await told(page, spots[2].say!);
+  await expect(page.locator('.noe-panel')).not.toContainText(
+    cova.activity!.instruction,
+  );
+  // O rei antes do sol: a ordem dos dois é livre.
+  await tapUntil(page, 750, 200, 4, total);
+  await told(page, spots[4].say!);
+  await tapUntil(page, 250, 170, 5, total);
+  await told(page, spots[3].say!);
+  await tapUntil(page, 630, 590, 6, total);
+  await told(page, spots[5].say!);
+  await told(page, cova.activity!.done);
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+
+  await answerQuiz(page, 5, 'daniel');
+  await expect(card(page)).toContainText(
+    'Você chegou ao fim da história. Deus cuida do seu povo.',
+  );
+  await expect(card(page)).toContainText(gift('leao'));
+  await button(page, 'Continuar').click();
+  await expect(node(page, 6)).toHaveAccessibleName(/concluída/);
+  for (const name of ['As verduras', 'O leão quietinho']) {
+    await expect(button(page, `Presente: ${name}`)).toBeVisible();
+  }
+});
+
+test('com movimento reduzido, as fases 2 a 6 se jogam em ordem por "Ajudar"', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await startAfter(page, 1);
+  for (const i of [1, 2, 3, 4, 5]) {
+    await playPhase(page, i, 'daniel');
+    await expect(node(page, i + 1)).toHaveAccessibleName(/concluída/);
+  }
+});
+
+test('a voz vem da pasta de Daniel, e sem os mp3 a fase 6 ainda se conclui', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const asked: string[] = [];
+  await page.route('**/audio/**', (route) => {
+    asked.push(route.request().url().split('/audio/')[1]);
+    return route.abort();
+  });
+  await startAfter(page, 5);
+  await node(page, 6).click();
+  await clickUntilGone(page, 'Ajudar');
+  // Sem som, o texto aparece sozinho.
+  await told(page, cova.activity!.done);
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+  await answerQuiz(page, 5, 'daniel');
+  await button(page, 'Continuar').click();
+  await expect(node(page, 6)).toHaveAccessibleName(/concluída/);
+  expect(asked).toContain('daniel/nome-daniel.mp3');
+  expect(asked).toContain('daniel/cova-narracao.mp3');
+  expect(asked.filter((file) => file.startsWith('noe/fase'))).toEqual([]);
+});
+
+test('remover o perfil apaga também o progresso de Daniel', async ({
   page,
 }) => {
   test.setTimeout(120_000);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await startAfter(page, 1);
-  await playScene(page, 1, 'daniel');
-  await passGame(page, 1, 'daniel');
-  await answerQuiz(page, 1, 'daniel');
+  await page.goto('./');
+  await createProfile(page, 'Ana', 'Leão');
+  await waitForStored(page, 'Ana');
+  const active = await readRecord(page, 'settings', 'activeProfileId');
+  const ana = String(active!.value);
+  const keys = async () =>
+    (await storedKeys(page, 'settings')).filter((key) => key.includes(ana));
+
+  await openStory(page, 'daniel');
+  await node(page, 1).click();
+  const gather = gatherOf(babilonia)!;
+  await clickUntilGone(page, gather.button);
+  const calls = page.getByRole('group', { name: gather.callsLabel });
+  for (const call of gather.calls) {
+    await calls.getByRole('button', { name: call.label }).click();
+  }
+  await page
+    .getByRole('button', { name: 'Concluir fase' })
+    .click({ timeout: 60_000 });
+  await expect.poll(keys).toEqual([`danielProgress:${ana}`]);
+
+  await button(page, 'Mapa').click();
   await button(page, 'Continuar').click();
-  await playScene(page, 2, 'daniel');
-  await expect(
-    page.getByRole('heading', { name: questionsOf(2)[0].prompt }),
-  ).toBeVisible();
+  await button(page, 'Início').click();
+  await openParents(page);
+  await button(page, 'Remover Ana').click();
+  await button(page, 'Sim, remover').click();
+  await expect.poll(keys).toEqual([]);
 });
 
 test('"Ajudar" não é preciso: os botões levam a fase 1 até o fim', async ({
@@ -362,7 +487,7 @@ for (const [width, height] of [
     page,
   }) => {
     test.skip(test.info().project.name !== 'retrato', 'define os tamanhos');
-    test.setTimeout(240_000);
+    test.setTimeout(480_000);
     await page.setViewportSize({ width, height });
     const check = async (screen: string, mayScroll = '') => {
       await expect(page.getByText(DRAFT)).toBeVisible();

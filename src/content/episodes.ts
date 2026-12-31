@@ -212,7 +212,12 @@ export const episodes: Record<StoryId, Episode> = {
         'janela',
         'leao',
       ],
-      gifts: { verduras: 'verduras', pedra: 'pedra' },
+      gifts: {
+        verduras: 'verduras',
+        pedra: 'pedra',
+        janela: 'janela',
+        leao: 'leao',
+      },
       // A estátua ocupa os dois lugares do meio: em cima e embaixo diferem.
       puzzle: {
         title: 'Montar a estátua',

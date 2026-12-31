@@ -487,6 +487,38 @@ function belsazar(): string {
   });
 }
 
+/** O rei Dario: coroa baixa de pontas e barba grisalha. */
+function dario(): string {
+  const hair = '#8d8780';
+  return ruler({
+    skin: '#d9a06e',
+    hair,
+    robe: ['#2e8b57', '#1f6440'],
+    cape: '#8e2f3c',
+    sides: SIDES,
+    right: [254, 262],
+    beard: shortBeard(hair, '#e8e4dc'),
+    head: [
+      path(
+        'M149 100Q148 66 200 64Q252 66 251 100Q238 82 200 82Q162 82 149 100Z',
+        hair,
+      ),
+      path(
+        'M146 86L142 38L172 60L200 30L228 60L258 38L254 86Q200 70 146 86Z',
+        '#ffc928',
+      ),
+      line('M150 76Q200 62 250 76', '#b5790a', 5),
+      ...[
+        [142, 36],
+        [200, 28],
+        [258, 36],
+      ].map(([x, y]) =>
+        circle(x, y, 7, '#4fd0d8', `stroke="${LINE}" stroke-width="3"`),
+      ),
+    ].join(''),
+  });
+}
+
 /** Um rapaz menor, com os pés em (x, y): para o grupo. */
 const at = (x: number, y: number, scale: number, drawing: string) =>
   `<g transform="translate(${x} ${y}) scale(${scale}) translate(-200 -374)">${drawing}</g>`;
@@ -495,12 +527,14 @@ const drawings: Record<string, string> = {
   daniel: youth(DANIEL),
   danielOrando: praying(DANIEL),
   danielIdoso: youth(DANIEL_OLD),
+  danielIdosoOrando: praying(DANIEL_OLD),
   curvado: bowed(),
   sadraque: youth(SADRAQUE),
   mesaque: youth(MESAQUE),
   abedenego: youth(ABEDENEGO),
   nabucodonosor: nabucodonosor(),
   belsazar: belsazar(),
+  dario: dario(),
   tresAmigos:
     at(88, 352, 0.66, youth(SADRAQUE)) +
     at(312, 352, 0.66, youth(ABEDENEGO)) +

@@ -14,7 +14,8 @@ import {
 } from './episode.ts';
 import { danielReview } from './daniel-review.ts';
 
-export type DanielSceneId = 'babilonia' | 'sonho' | 'fornalha' | 'parede';
+export type DanielSceneId =
+  'babilonia' | 'sonho' | 'fornalha' | 'parede' | 'oracao' | 'cova';
 
 export interface DanielScene extends Scene {
   id: DanielSceneId;
@@ -57,6 +58,12 @@ export const danielStory = {
       name: 'O rei Belsazar',
       say: 'Belsazar também foi rei da Babilônia. Ele não honrou a Deus.',
       references: ['Daniel 5.1', 'Daniel 5.22–23'],
+    },
+    {
+      id: 'dario',
+      name: 'O rei Dario',
+      say: 'Dario foi um rei que confiava em Daniel. Ele viu que Deus cuidou de Daniel.',
+      references: ['Daniel 6.1–3', 'Daniel 6.25–27'],
     },
   ] satisfies Character[],
   biblicalReferences: ['Daniel 1 a 6'],
@@ -256,6 +263,62 @@ export const danielStory = {
         done: 'Naquela noite, o reino passou para outro rei.',
       },
     },
+    // Daniel ora na direção de Jerusalém, que não se vê da Babilônia.
+    {
+      id: 'oracao',
+      title: 'Daniel ora',
+      reference: 'Daniel 6.1–15',
+      picture: 'O quarto de Daniel, no alto da casa, com uma janela.',
+      narratorText:
+        'O rei Dario confiava em Daniel. Outros homens ficaram com inveja. Eles fizeram o rei assinar uma lei: ninguém podia orar a não ser ao rei.',
+      activity: {
+        instruction: 'Toque na janela para abrir.',
+        order: 'sequencia',
+        // Depois do primeiro toque, a fala pede as três orações.
+        instructionTaps: 1,
+        hotspots: [
+          {
+            id: 'oracao-janela',
+            say: 'Daniel continuou orando a Deus três vezes por dia, com a janela aberta para Jerusalém. Toque em Daniel: de manhã, ao meio-dia e à tarde.',
+          },
+          { id: 'oracao-manha', say: 'De manhã, Daniel orou.' },
+          { id: 'oracao-meiodia', say: 'Ao meio-dia, Daniel orou.' },
+          { id: 'oracao-tarde', say: 'À tarde, Daniel orou.' },
+        ],
+        done: 'A lei do rei não fez Daniel parar de orar.',
+      },
+    },
+    // Sem figura de anjo, e sem os acusadores.
+    {
+      id: 'cova',
+      title: 'Na cova dos leões',
+      reference: 'Daniel 6.16–28',
+      picture:
+        'Uma cova de pedra com três leões mansos e Daniel. De manhã, o sol nasce e o rei chega.',
+      narratorText:
+        'O rei ficou triste, mas mandou Daniel para a cova dos leões. Deus enviou o seu anjo e fechou a boca dos leões.',
+      activity: {
+        instruction: 'Toque em cada leão para acalmar.',
+        // O sol e o rei, depois dos leões, podem vir em qualquer ordem.
+        order: 'sequencia',
+        instructionTaps: 3,
+        hotspots: [
+          { id: 'cova-leao1', say: 'Um leão quietinho.' },
+          { id: 'cova-leao2', say: 'Dois leões quietinhos.' },
+          {
+            id: 'cova-leao3',
+            say: 'Três leões quietinhos! Já é de manhã. Toque no que mudou e, depois, em Daniel.',
+          },
+          { id: 'cova-sol', say: 'O sol nasceu.' },
+          { id: 'cova-rei', say: 'O rei voltou.' },
+          {
+            id: 'cova-daniel',
+            say: 'De manhã, Daniel estava sem nenhum machucado, porque confiou em Deus. O rei mandou dizer a todos que o Deus de Daniel é o Deus vivo.',
+          },
+        ],
+        done: 'Deus cuida do seu povo. O Rei Jesus reina para sempre.',
+      },
+    },
   ] satisfies DanielScene[] as DanielScene[],
 };
 
@@ -283,6 +346,11 @@ export const celebrations: Celebration[] = [
     sober: true,
     text: 'Você ouviu esta parte da história. Deus quer ser honrado.',
   },
+  { sober: false, text: 'Muito bem! Daniel continuou orando a Deus.' },
+  {
+    sober: false,
+    text: 'Você chegou ao fim da história. Deus cuida do seu povo.',
+  },
 ];
 
 export const celebrationLine = (index: number) =>
@@ -308,6 +376,28 @@ export const gifts: Gift[] = [
     line: voice.narration(
       'presente-pedra',
       'Um presente: a pedra do sonho. O reino de Deus nunca terá fim.',
+    ),
+  },
+  // Não ocupa lugar no caminho do mapa, que só tem dois.
+  {
+    id: 'janela',
+    afterPhase: 5,
+    phase: 5,
+    name: 'A janela aberta',
+    trail: false,
+    line: voice.narration(
+      'presente-janela',
+      'Um presente: a janela aberta. Daniel orava a Deus todos os dias.',
+    ),
+  },
+  {
+    id: 'leao',
+    afterPhase: 6,
+    phase: 6,
+    name: 'O leão quietinho',
+    line: voice.narration(
+      'presente-leao',
+      'Um presente: um leão bem quietinho. Ele lembra que Deus cuida do seu povo.',
     ),
   },
 ];

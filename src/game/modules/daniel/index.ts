@@ -1,6 +1,8 @@
 import type { DanielSceneId } from '../../../content/daniel';
 import type { GameModule } from '../../adapters/gameAdapter';
 import { CourtScene } from './court';
+import { DenScene } from './den';
+import { PrayerScene } from './prayer';
 import { DreamScene, FurnaceScene } from './scenes';
 import { WallScene } from './wall';
 
@@ -9,6 +11,8 @@ const SCENES = {
   sonho: DreamScene,
   fornalha: FurnaceScene,
   parede: WallScene,
+  oracao: PrayerScene,
+  cova: DenScene,
 };
 
 export function danielModule(sceneId: DanielSceneId): GameModule {
