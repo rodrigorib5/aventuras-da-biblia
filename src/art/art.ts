@@ -24,6 +24,8 @@ export const PICTURES = {
     'jafe',
     'esposa-jafe',
     'leao',
+    'elefante',
+    'girafa',
     'pomba',
     'pombaFolha',
   ],
@@ -49,9 +51,14 @@ export const PICTURES = {
     'cestoBebe',
     'boi',
   ],
-  /** Provisórios (D-07): trocar é substituir o arquivo de mesmo nome. */
+  /**
+   * Trocar um desenho é substituir o arquivo de mesmo nome. Ainda são
+   * provisórios (D-07): jesse, samuel, os irmãos, soldado e jonatas.
+   */
   davi: [
     'davi',
+    'daviOvelha',
+    'daviFunda',
     'jesse',
     'samuel',
     'irmao1',
@@ -63,7 +70,15 @@ export const PICTURES = {
     'jonatas',
   ],
   /** Só nas telas: as cenas não as carregam. */
-  telas: ['animais', 'esposas', 'pessoas1', 'pessoas3', 'pessoas8', 'logo'],
+  telas: [
+    'animais',
+    'esposas',
+    'pessoas1',
+    'pessoas3',
+    'pessoas8',
+    'logo',
+    'mar',
+  ],
 } as const;
 
 export type PictureName = (typeof PICTURES)[keyof typeof PICTURES][number];

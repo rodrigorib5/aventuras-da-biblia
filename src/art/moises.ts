@@ -46,9 +46,6 @@ const roupa = [
   )
   .join('');
 
-/** O mar aberto: um caminho seco entre duas paredes de água. */
-const mar = `<path d="M36 34H64L82 94H18Z" fill="#e6cf9a"/><path d="M2 22Q14 10 24 20Q32 12 40 32L22 94H2Z" fill="#2b86d9"/><path d="M98 22Q86 10 76 20Q68 12 60 32L78 94H98Z" fill="#2b86d9"/><path d="M8 34Q16 30 22 36M6 54Q15 50 24 56M6 74Q12 70 20 76M92 34Q84 30 78 36M94 54Q85 50 76 56M94 74Q88 70 80 76" fill="none" stroke="#c9ecff" stroke-width="4" stroke-linecap="round"/><path d="M42 50h6M54 64h7M40 78h8" stroke="#c4a86c" stroke-width="3" stroke-linecap="round"/>`;
-
 /** Um monte de pedra: o Horebe (Êxodo 3.1). */
 const monte = `<path d="M2 92L36 30Q50 6 64 30L98 92Z" fill="#a9805f" ${ROUND}/><path d="M50 16Q58 18 64 30L98 92H68Z" fill="#8a6348"/><path d="M36 30Q50 6 64 30Q57 38 50 31Q43 38 36 30Z" fill="#d3b598"/>`;
 
@@ -141,7 +138,6 @@ export const MOISES_ART = {
   palmeira,
   piramide,
   jarro,
-  mar,
   cabra,
   roupa,
   jarroPrata,

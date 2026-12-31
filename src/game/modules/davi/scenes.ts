@@ -26,7 +26,7 @@ class PastorScene extends SceneBase {
 
     // Davi fica mais longe: é desenhado antes dos irmãos, que o encobrem um
     // pouco.
-    const david = person(this, 565, 560, 'davi', 1.3).setDepth(2);
+    const david = person(this, 565, 560, 'daviOvelha', 1.3).setDepth(2);
 
     // Espalhadas; a cada toque, uma vai para junto dele.
     const flock = [
@@ -132,18 +132,10 @@ class GoliathScene extends SceneBase {
     person(this, 75, 540, 'soldado', 1.05);
     person(this, 185, 520, 'soldado', 1).setDepth(1);
     const golias = person(this, 850, 610, 'golias', 2.5).setDepth(1);
-    person(this, 280, 595, 'davi', 1.35).setDepth(3);
-    // A bolsa de pastor, onde as pedras entram.
-    this.add
-      .graphics()
-      .fillStyle(0x8a5a33)
-      .fillRoundedRect(292, 508, 50, 44, 14)
-      .fillStyle(0x6b4423)
-      .fillRect(292, 516, 50, 8)
-      .setDepth(4);
+    const david = person(this, 280, 595, 'davi', 1.35).setDepth(3);
 
-    // A funda pende do alto das tiras, e gira em volta dali.
-    const sling = art(this, 345, 475, 'funda', 170, 0.5, 0.08)
+    // A funda pende do alto das tiras, na mão dele, e gira em volta dali.
+    const sling = art(this, 340, 437, 'funda', 160, 0.5, 0.08)
       .setAngle(-55)
       .setDepth(5)
       .setVisible(false);
@@ -158,12 +150,18 @@ class GoliathScene extends SceneBase {
         radius: 80,
         run: () => {
           stone.setDepth(6);
+          // Para a bolsa de pastor, desenhada com ele.
           this.slide(
             stone,
-            { x: 316, y: 528, scale: stone.scale * 0.3, alpha: 0 },
+            { x: 248, y: 530, scale: stone.scale * 0.3, alpha: 0 },
             700,
           );
-          if (i === 4) sling.setVisible(true);
+          if (i < 4) return;
+          // Com as cinco, ele larga o cajado e prepara a funda.
+          (david.getData('body') as Phaser.GameObjects.Image).setTexture(
+            'daviFunda',
+          );
+          sling.setVisible(true);
         },
       };
     });
