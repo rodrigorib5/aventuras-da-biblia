@@ -5,21 +5,21 @@ Aventuras bíblicas em 2D para crianças de 4 a 6 anos, usadas com um adulto.
 Endereço público: <https://rodrigorib5.github.io/aventuras-da-biblia/>
 
 Hoje o app pode ser instalado e abre sem internet. Tem perfis locais (apelido e
-avatar) e duas histórias: "Noé e a arca", em seis fases, e "Moisés e o êxodo",
-em sete, cada uma com duas atividades, quatro presentes e o progresso guardado
-por perfil. A criança vê as histórias e as pessoas delas em telas próprias, e a
-área dos responsáveis, protegida, mostra o que cada perfil já fez e como
-conversar sobre cada história.
+avatar) e três histórias: "Noé e a arca", em seis fases, "Moisés e o êxodo" e
+"Davi, pastor e rei", em sete cada uma, todas com atividades, quatro presentes e
+o progresso guardado por perfil. A criança vê as histórias e as pessoas delas em
+telas próprias, e a área dos responsáveis, protegida, mostra o que cada perfil já
+fez e como conversar sobre cada história.
 
-**Nenhuma das duas histórias passou por revisão bíblica** nem está aprovada; as
-telas delas dizem isso. Os desenhos e a voz são provisórios. Veja
-[Revisão bíblica](#revisão-bíblica).
+**Nenhuma das três histórias passou por revisão bíblica** nem está aprovada; as
+telas delas dizem isso. Os desenhos são provisórios; a narração é gravada no
+ElevenLabs. Veja [Revisão bíblica](#revisão-bíblica).
 
-A tela inicial tem um desenho grande para cada história, "Noé e a arca" e
-"Moisés e o êxodo" (Êxodo 1–14), que leva ao mapa das fases dela, e três botões
-menores, cada um com o seu desenho: "Histórias", "Pessoas" e "Presentes". A
-antiga cena de teste do motor saiu do menu e só abre pelo endereço, com
-`#teste-motor` no fim.
+A tela inicial tem um desenho grande para cada história, "Noé e a arca",
+"Moisés e o êxodo" (Êxodo 1–14) e "Davi, pastor e rei" (1 Samuel 16 a 1 Reis
+8), que leva ao mapa das fases dela, e três botões menores, cada um com o seu
+desenho: "Histórias", "Pessoas" e "Presentes". A antiga cena de teste do motor
+saiu do menu e só abre pelo endereço, com `#teste-motor` no fim.
 
 **Estado:** publicado como rascunho. Os testes automáticos passam; aparelhos
 reais, uso com crianças e revisão bíblico-teológica ainda dependem de uma pessoa.
@@ -49,8 +49,9 @@ teológicas, identidade visual e arquitetura.
   Tela de Início".
 
 Depois de instalar, abra o app uma vez com internet e espere aparecer "Pronto
-para usar sem internet". O aparelho guarda o app inteiro (páginas, código e
-imagens), e nada é buscado na rede para jogar.
+para usar sem internet". O aparelho guarda o app inteiro (páginas, código,
+imagens e narração), seis arquivos por vez ([sw.ts](src/offline/sw.ts)), e nada
+é buscado na rede para jogar.
 
 ## Velocidade
 
@@ -111,20 +112,21 @@ No protótipo, isso deixou o app sem abrir quando estava sem internet.
 ## Histórias e Pessoas
 
 No início, em "Pessoas" e em "Presentes" a história se escolhe pelo desenho: a
-arca ou o mar aberto. O nome é falado ao abrir o mapa e ao trocar, e as telas
+arca, o mar aberto ou a harpa. O nome é falado ao abrir o mapa e ao trocar, e as telas
 abrem na última história jogada desde que o app foi aberto (a escolha não é
 gravada).
 
 **Histórias** é um mapa da cronologia bíblica, com um caminho e seis paradas em
-ordem: Noé, Moisés, Davi, Daniel, Ester e Jesus. Noé e Moisés têm o personagem
-ilustrado e se escolhem pelo toque; as outras quatro mostram um cadeado e "Em
+ordem: Noé, Moisés, Davi, Daniel, Ester e Jesus. Noé, Moisés e Davi têm o
+personagem ilustrado e se escolhem pelo toque; as outras três mostram um cadeado e "Em
 breve", sem figura de pessoa. Embaixo do mapa (deitado, ao lado) aparecem, da
 história escolhida, o resumo (escrito e narrado), a referência e até onde o
 perfil chegou, em uma marca por fase e em palavras. O botão leva ao mapa e diz "Jogar de novo" depois de concluída; as
 fases continuam abertas. A tela só lê.
 
 **Pessoas** mostra, em Noé: Noé, sua esposa, Sem, Cam, Jafé e as esposas dos
-três; em Moisés: Moisés, Arão, Miriã, Joquebede, a filha do faraó e o faraó. Ao
+três; em Moisés: Moisés, Arão, Miriã, Joquebede, a filha do faraó e o faraó; em
+Davi: Davi, Samuel, Saul, Jônatas, Natã e Salomão. Ao
 tocar em uma figura aparecem e se ouvem o nome e uma descrição curta, com a
 referência. As descrições são paráfrases só do que as passagens dizem; a
 aparência é ilustrativa, e nenhuma figura representa Deus. Em telas baixas a
@@ -150,9 +152,12 @@ Depois da proteção, além de perfis, sons e diagnóstico:
 - **A história e a conversa:** o adulto escolhe a história (abre em Noé) e vê
   referências, objetivo, ideia central, a passagem de cada fase, a orientação,
   perguntas para conversar com a criança, o resumo e as notas de sensibilidade.
+  Em Davi, a nota da fase 5, a da morte do filho e a de Urias ficam à vista na
+  orientação e também em "Para o adulto", no mapa.
 
 Esses textos saem de [noe.ts](src/content/noe.ts) e
-[moises.ts](src/content/moises.ts), os mesmos que vão para os documentos do
+[moises.ts](src/content/moises.ts) e [davi.ts](src/content/davi.ts), os mesmos
+que vão para os documentos do
 revisor, e levam o aviso de rascunho até a aprovação de cada história. As perguntas
 são só para o adulto ler: não têm áudio.
 
@@ -163,14 +168,15 @@ o que há no aparelho e o traz de volta, neste ou em outro.
 
 - **O que vai no arquivo** (`aventuras-da-biblia-AAAA-MM-DD.json`): os perfis,
   **com os apelidos** e avatares, o perfil escolhido, o progresso e as
-  atividades de cada um nas duas histórias (e de quem jogou sem perfil) e as
+  atividades de cada um nas três histórias (e de quem jogou sem perfil) e as
   três chaves de som. Os
   presentes não vão porque saem do progresso e das atividades. O arquivo não tem
   senha: guarde em um lugar seu.
 - **Restaurar troca tudo**, sem juntar. Antes, a tela mostra o que vai entrar e o
-  que vai ser apagado, avisa quando o arquivo é anterior à história de Moisés (e,
-  se houver progresso de Moisés no aparelho, que ele será apagado), oferece guardar uma cópia do que está no aparelho e
-  pergunta de novo. A troca é uma transação só: se o aparelho falhar no meio, os
+  que vai ser apagado, avisa quando o arquivo é anterior a alguma história,
+  dizendo quais ele não traz (e, se houver progresso delas no aparelho, que ele
+  será apagado), oferece guardar uma cópia do que está no aparelho e pergunta de
+  novo. A troca é uma transação só: se o aparelho falhar no meio, os
   dados de antes continuam.
 - **É recusado, sem mudar nada,** um arquivo que não é do app, tem mais de 256
   KiB, foi alterado fora do formato (campo a mais ou a menos, valor fora da
@@ -180,11 +186,11 @@ o que há no aparelho e o traz de volta, neste ou em outro.
 - **Nada vai para a rede.** O arquivo é criado e lido no aparelho, e funciona sem
   internet.
 
-O formato tem número de versão (`formatVersion`, hoje 2) e fica com as famílias:
-o app grava o 2 e precisa continuar lendo o 1, anterior a Moisés
-([backupService.ts](src/services/backupService.ts)). Um arquivo que o app 1
-gravou entra com Noé inteiro e Moisés não começado; o app 1 recusa um arquivo 2
-dizendo que ele é de uma versão mais nova.
+O formato tem número de versão (`formatVersion`, hoje 3) e fica com as famílias:
+o app grava o 3 e precisa continuar lendo o 1, anterior a Moisés, e o 2,
+anterior a Davi ([backupService.ts](src/services/backupService.ts)). Um arquivo
+antigo entra inteiro, com as histórias que ele não traz não começadas; um app
+antigo recusa um arquivo mais novo dizendo que ele é de uma versão mais nova.
 
 ## Sons
 
@@ -299,6 +305,10 @@ comparação entre perfis.
 | Moisés   | O arbusto em chamas | montar o arbusto             | 2       |
 | Moisés   | O pão sem fermento  | achar os três pares          | 6       |
 | Moisés   | O caminho no mar    | concluir a fase 7 (história) | 7       |
+| Davi     | A ovelha            | concluir a fase 1            | 1       |
+| Davi     | A harpa             | concluir a fase 3            | 3       |
+| Davi     | O desenho do templo | montar o templo              | 6       |
+| Davi     | A coroa             | concluir a fase 7 (história) | 7       |
 
 Os presentes **não são gravados**: saem do progresso e das atividades por essas
 regras fixas ([rewards.ts](src/services/rewards.ts)), então quem terminou Noé em
@@ -307,18 +317,15 @@ jogar de novo uma fase funciona e não repete o presente. O mapa mostra os dois
 presentes do caminho, que podem ser tocados e ouvidos quantas vezes a criança
 quiser.
 
-Davi, que ainda não é oferecido no início, também entrega quatro: a ovelha,
-depois da fase 1; a harpa, depois da fase 3; o desenho do templo, ao montá-lo na
-fase 6; e a coroa, depois da fase 7. No caminho do mapa ficam a ovelha e a coroa
-(a harpa tem `trail: false`, em [davi.ts](src/content/davi.ts)), e "Presentes"
-ainda não oferece a história.
+Em Davi, o caminho do mapa mostra a ovelha e a coroa; a harpa tem
+`trail: false`, em [davi.ts](src/content/davi.ts).
 
-As atividades feitas ficam, por perfil, nas chaves `noeActivities:<id>` e
-`moisesActivities:<id>` do depósito `settings` (um JSON como
+As atividades feitas ficam, por perfil, nas chaves `noeActivities:<id>`,
+`moisesActivities:<id>` e `daviActivities:<id>` do depósito `settings` (um JSON como
 `["monte-arca","pares"]`). "Recomeçar o mapa" apaga a chave da história do mapa e
-zera o progresso dela, sem tocar na outra: as fases se fecham e os quatro
+zera o progresso dela, sem tocar nas outras: as fases se fecham e os quatro
 presentes voltam a ficar fechados. Remover o perfil ou apagar todos os dados
-apaga as duas.
+apaga todas.
 
 ## Telas sob demanda
 
@@ -340,11 +347,11 @@ fechou. A fase se conclui e o progresso é salvo.
 
 Há um documento e um registro por história:
 
-| História         | Documento para o revisor                         | Registro                                                     |
-| ---------------- | ------------------------------------------------ | ------------------------------------------------------------ |
-| Noé e a arca     | [docs/revisao-noe.md](docs/revisao-noe.md)       | [src/content/noe-review.ts](src/content/noe-review.ts)       |
-| Moisés e o êxodo | [docs/revisao-moises.md](docs/revisao-moises.md) | [src/content/moises-review.ts](src/content/moises-review.ts) |
-| Davi             | [docs/revisao-davi.md](docs/revisao-davi.md)     | [src/content/davi-review.ts](src/content/davi-review.ts)     |
+| História           | Documento para o revisor                         | Registro                                                     |
+| ------------------ | ------------------------------------------------ | ------------------------------------------------------------ |
+| Noé e a arca       | [docs/revisao-noe.md](docs/revisao-noe.md)       | [src/content/noe-review.ts](src/content/noe-review.ts)       |
+| Moisés e o êxodo   | [docs/revisao-moises.md](docs/revisao-moises.md) | [src/content/moises-review.ts](src/content/moises-review.ts) |
+| Davi, pastor e rei | [docs/revisao-davi.md](docs/revisao-davi.md)     | [src/content/davi-review.ts](src/content/davi-review.ts)     |
 
 Davi tem o código `ec61119fd441` e **não foi revisado**. O roteiro foi aprovado
 pelo responsável pelo projeto para o app ser construído: isso não é revisão
@@ -424,19 +431,16 @@ As falas de Noé, de Moisés e de Davi foram geradas no ElevenLabs, uma por arqu
 `narration` só refaz um arquivo quando o texto dele muda ou o arquivo falta, e
 aí a fala sai na voz do Piper: regrave-a no ElevenLabs.
 
-A história de Davi tem as sete fases, mas só abre pelo endereço `#davi`: nenhuma
-tela a oferece ainda. A voz dela é **provisória**, toda do Piper. O texto está
-completo, e o responsável pelo projeto já pode gravar a voz definitiva no
-ElevenLabs: um mp3 por fala em `public/audio/davi`, com o nome do id de
-[davi-audio.json](src/content/davi-audio.json), que lista os ids (ele guarda só a
-assinatura de cada texto; o texto está em [davi.ts](src/content/davi.ts),
+As notas da harpa, o tamborim e os címbalos não são gravações: o app os
+sintetiza na hora, e "Efeitos" os desliga. Os ids das falas de Davi estão em
+[davi-audio.json](src/content/davi-audio.json) (ele guarda só a assinatura de
+cada texto; o texto está em [davi.ts](src/content/davi.ts),
 [davi-quiz.ts](src/content/davi-quiz.ts) e
 [docs/revisao-davi.md](docs/revisao-davi.md)). Uma mudança de texto pedida pelo
-revisor exige regravar a fala. As notas da harpa não são gravações: o app as sintetiza
-na hora, assim como o tamborim e os címbalos, e "Efeitos" as desliga.
+revisor exige regravar a fala.
 
-A fase 5, "O pecado e o perdão", não tem brincadeira, desafio, música, festa nem
-presente: conclui-se só ouvindo, com Natã e Davi na tela.
+A fase 5 de Davi, "O pecado e o perdão", não tem brincadeira, desafio, música,
+festa nem presente: conclui-se só ouvindo, com Natã e Davi na tela.
 
 O `narration` usa o [Piper](https://github.com/OHF-Voice/piper1-gpl) com a voz
 `pt_BR-cadu-medium` e exige duas variáveis: `PIPER_VENV`, um ambiente Python com
@@ -479,13 +483,13 @@ O workflow [deploy.yml](.github/workflows/deploy.yml) roda em cada push na
 
 1. `check`: `npm ci` e `npm run check`; guarda o `dist/` como o artefato
    `github-pages`.
-2. `e2e`: em dez partes paralelas, baixa esse artefato e roda
-   `npm run test:e2e -- --shard=N/10`, com limite de 20 minutos cada.
+2. `e2e`: em doze partes paralelas, baixa esse artefato e roda
+   `npm run test:e2e -- --shard=N/12`, com limite de 20 minutos cada.
 3. `browsers`: baixa o mesmo artefato e roda `npm run test:browsers`, o fluxo
    principal no Firefox e no WebKit, com limite de 15 minutos.
 4. `deploy`: publica no GitHub Pages o mesmo `dist/` testado. Só roda na `main`
-   e só se o `check`, as dez partes e o `browsers` passarem.
-5. `smoke`: também em dez partes, espera o endereço público mostrar a versão do
+   e só se o `check`, as doze partes e o `browsers` passarem.
+5. `smoke`: também em doze partes, espera o endereço público mostrar a versão do
    commit (até 10 minutos) e roda o `npm run test:e2e` contra ele.
 
 O resumo de cada execução mostra os tamanhos comparados ao orçamento.
@@ -510,7 +514,7 @@ src/art/         nomes das figuras e os desenhos em SVG
 src/content/     textos, falas e desafios de cada história
 src/database/    banco Dexie (só os serviços o usam)
 src/features/    telas (home, episode, stories, characters, collection, parents, ...)
-src/game/        Phaser: adapter, eventos e cenas (modules/noe e modules/moises)
+src/game/        Phaser: adapter, eventos e cenas (modules/noe, moises e davi)
 src/offline/     Service Worker e registro
 src/services/    regras e persistência de perfis, progresso, presentes e cópia
 src/stores/      estado compartilhado (Zustand)

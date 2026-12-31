@@ -4,7 +4,7 @@
 
 Este documento traz o que a criança ouve e lê no episódio, para uma pessoa revisar antes da publicação. Não é preciso saber programar.
 
-Os desenhos e a voz só aparecem no app. A história ainda não é oferecida no início: abra <https://rodrigorib5.github.io/aventuras-da-biblia/#davi>. Vale a pena jogar as sete fases além de ler.
+Os desenhos e a voz só aparecem no app: <https://rodrigorib5.github.io/aventuras-da-biblia/>, tocando no desenho de Davi, no início. Vale a pena jogar as sete fases além de ler.
 
 ## 1. Estado e código do texto
 
@@ -348,7 +348,7 @@ Davi, idoso, está na cena só no começo, com Salomão. No primeiro toque ele j
 
 ## 5. Mapa das fases e presentes
 
-- Ao abrir o mapa desta história (só falado): Davi, pastor e rei.
+- Ao abrir o mapa desta história, pelo início ou por "Histórias", e ao escolhê-la em "Presentes" (só falado): Davi, pastor e rei.
 - No mapa: Toque em um número para jogar. Cada fase concluída abre o próximo lugar.
 - Ao tocar em uma fase fechada: Este lugar ainda está fechado. Jogue a fase anterior primeiro.
 - Ao tocar em um presente fechado: Este presente ainda está fechado.

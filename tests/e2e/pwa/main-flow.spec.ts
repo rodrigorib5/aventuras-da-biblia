@@ -107,6 +107,11 @@ test('o fluxo principal roda do começo ao fim, com e sem servidor', async ({
     await playPhase(page, 0, 'moises');
     await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
     await button(page, 'Início').click();
+    // E Davi.
+    await openStory(page, 'davi');
+    await playPhase(page, 0, 'davi');
+    await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
+    await button(page, 'Início').click();
 
     // Guardar uma cópia, apagar tudo e restaurar.
     await openParents(page);
@@ -134,9 +139,11 @@ test('o fluxo principal roda do começo ao fim, com e sem servidor', async ({
     await expect(page.locator('.progress-list')).toContainText(
       'Começou: 2 de 6 fases',
     );
-    await expect(page.locator('.progress-list')).toContainText(
-      'Começou: 1 de 7 fases',
-    );
+    for (const story of ['moises', 'davi']) {
+      await expect(
+        page.locator(`.progress-story[data-story="${story}"]`),
+      ).toContainText('Começou: 1 de 7 fases');
+    }
 
     // O voltar do aparelho leva ao início.
     await page.goBack();

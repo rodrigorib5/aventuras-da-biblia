@@ -173,7 +173,7 @@ const BOOKS: Record<StoryId, Book> = {
   davi: {
     file: 'revisao-davi.md',
     review: 'davi-review.ts',
-    play: `Os desenhos e a voz só aparecem no app. A história ainda não é oferecida no início: abra <${APP}#davi>. Vale a pena jogar as sete fases além de ler.`,
+    play: `Os desenhos e a voz só aparecem no app: <${APP}>, tocando no desenho de Davi, no início. Vale a pena jogar as sete fases além de ler.`,
     approval:
       'O roteiro foi aprovado pelo responsável pelo projeto, para o app poder ser construído. **Isso não é revisão bíblico-teológica.** O registro continua vazio até um revisor ler este documento.',
     drama: 'fala criada para Davi',
@@ -187,7 +187,7 @@ const BOOKS: Record<StoryId, Book> = {
     },
     check: [],
     opening: [
-      `Ao abrir o mapa desta história (só falado): ${davi.nameLine.text}`,
+      `Ao abrir o mapa desta história, pelo início ou por "Histórias", e ao escolhê-la em "Presentes" (só falado): ${davi.nameLine.text}`,
     ],
     storyLine: davi.storyLine,
     peopleLine: davi.peopleLine,
