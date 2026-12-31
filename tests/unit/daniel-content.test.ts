@@ -12,7 +12,7 @@ import {
   tapLines,
 } from '../../src/content/daniel';
 import { danielReview } from '../../src/content/daniel-review';
-import { quiz, quizLines } from '../../src/content/daniel-quiz';
+import { questionsOf, quiz, quizLines } from '../../src/content/daniel-quiz';
 import { isApproved } from '../../src/content/noe-review';
 import { storyProblems } from '../../src/content/storySchema';
 import { STORIES, STORY_IDS } from '../../src/content/storyIndex';
@@ -45,6 +45,12 @@ const SCRIPT: string[][] = [
     'Sadraque, Mesaque e Abede-Nego não se curvaram. Eles adoravam só a Deus.',
     'O rei mandou jogá-los numa fornalha de fogo.',
     'O rei viu quatro homens andando no fogo. Os três saíram sem se queimar. Deus os protegeu.',
+  ],
+  [
+    'O rei Belsazar fez uma festa e usou os copos da casa de Deus.',
+    'Uma mão escreveu na parede. O rei ficou com muito medo.',
+    'Daniel leu a escrita: o rei não tinha honrado a Deus, e o seu reino ia acabar.',
+    'Naquela noite, o reino passou para outro rei.',
   ],
 ];
 
@@ -255,6 +261,30 @@ describe('episódio de Daniel', () => {
         .map((line) => line.text),
     ].join(' ');
     expect(said).not.toMatch(/Jesus|anjo|[Ff]ilho de Deus/);
+  });
+
+  it('a fase 4 guarda três copos, ilumina três luzes e se conclui sem festa', () => {
+    const scene = danielStory.scenes[3] as Scene;
+    expect(scene.activity!.hotspots.map((spot) => spot.id)).toEqual([
+      'parede-copo1',
+      'parede-copo2',
+      'parede-copo3',
+      'parede-luz1',
+      'parede-luz2',
+      'parede-luz3',
+    ]);
+    expect(scene.activity!.instructionTaps).toBe(3);
+    // As duas primeiras luzes não cortam a narração.
+    expect(scene.activity!.hotspots[3].say).toBeUndefined();
+    expect(scene.activity!.hotspots[4].say).toBeUndefined();
+    expect(celebrations[3].sober).toBe(true);
+    expect(gifts.some((gift) => gift.phase === 4)).toBe(false);
+    expect(questionsOf(3).map((q) => q.id)).toEqual(['copos', 'leu']);
+  });
+
+  it('a fase 4 não narra a morte do rei', () => {
+    const scene = danielStory.scenes[3] as Scene;
+    expect(sceneText(scene)).not.toMatch(/morr|mort|matar|matou/i);
   });
 
   it('cada fase tem celebração, e desafios com a resposta entre as figuras', () => {

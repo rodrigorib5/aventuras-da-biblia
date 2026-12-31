@@ -172,6 +172,30 @@ const DANIEL: Youth = {
   right: [266, 232],
 };
 
+const WHITE = '#f1eee8';
+
+/** Daniel em Daniel 5 e 6, já velho: o mesmo manto azul. */
+const DANIEL_OLD: Youth = {
+  ...DANIEL,
+  brows: '#9b958c',
+  head:
+    path(
+      'M139 122Q128 66 168 54Q190 40 222 50Q266 56 262 122Q256 108 250 92Q232 98 214 84Q206 96 184 94Q196 84 196 76Q178 94 152 96Q144 106 139 122Z',
+      WHITE,
+    ) +
+    line('M168 66Q186 56 204 60M222 62Q240 70 246 84', '#c9c3b8', 5) +
+    // A barba, em volta da boca, e o bigode.
+    path(
+      'M144 130Q146 196 200 212Q254 196 256 130Q246 164 226 168Q214 178 200 178Q186 178 174 168Q154 164 144 130Z',
+      WHITE,
+    ) +
+    path(
+      'M172 154Q188 140 200 148Q212 140 228 154Q214 160 200 152Q186 160 172 154Z',
+      WHITE,
+    ) +
+    line('M182 196q10 6 18 2M206 194q8 2 14-6', '#c9c3b8', 4),
+};
+
 const SADRAQUE: Youth = {
   skin: '#c98554',
   brows: '#1e120c',
@@ -248,8 +272,7 @@ const ABEDENEGO: Youth = {
 };
 
 /** Daniel orando: de joelhos, de mãos juntas e olhos fechados. */
-function praying(): string {
-  const y = DANIEL;
+function praying(y: Youth): string {
   const [light, dark] = y.robe;
   const closed = (x: number) => line(`M${x - 11} 122Q${x} 132 ${x + 11} 122`);
   // A cabeça de Daniel, com os olhos fechados no lugar dos abertos.
@@ -314,11 +337,78 @@ function bowed(): string {
   ].join('');
 }
 
+interface King {
+  skin: string;
+  hair: string;
+  robe: Cloth;
+  cape: string;
+  /** Cabelo atrás das orelhas e junto delas. */
+  sides: [number, number, number][];
+  /** A barba, por cima do rosto, com o bigode e a boca. */
+  beard: string;
+  /** A coroa ou a faixa. */
+  head: string;
+  /** O que ele segura, atrás do braço. */
+  held?: string;
+  /** Onde fica a mão direita (a do cetro). */
+  right: [number, number];
+}
+
+/** Um rei de pé: capa, manto com a faixa de ouro e sandálias. */
+function ruler(k: King): string {
+  const { skin, robe, cape, hair } = k;
+  return [
+    // A capa, atrás.
+    path('M160 186Q110 220 100 348Q200 372 300 348Q290 220 240 186Z', cape),
+    line('M104 340Q200 362 296 340', GOLD, 9),
+    sandal(176, skin),
+    sandal(224, skin),
+    path('M162 190Q200 178 238 190L262 354Q200 370 138 354Z', robe[0]),
+    path('M224 190L238 190L262 354Q246 359 232 361Z', robe[1], ''),
+    path('M187 212H213L220 362H180Z', GOLD),
+    ...[244, 280, 316, 348].map((y) =>
+      path(`M200 ${y - 11}L209 ${y}L200 ${y + 11}L191 ${y}Z`, cape),
+    ),
+    line('M140 344Q200 362 260 344', GOLD, 9),
+    path('M154 250Q200 264 246 250L248 268Q200 282 152 268Z', cape),
+    k.held ?? '',
+    arm(-1, 146, 262, robe, skin),
+    arm(1, ...k.right, robe, skin),
+    // Cabelo atrás, orelhas e rosto.
+    curls(hair, k.sides),
+    path(
+      'M149 100Q151 72 200 72Q249 72 251 100Q254 146 232 166Q218 178 200 178Q182 178 168 166Q146 146 149 100Z',
+      skin,
+    ),
+    face(120, hair, false),
+    k.beard,
+    k.head,
+  ].join('');
+}
+
+const SIDES: [number, number, number][] = [
+  [146, 118, 16],
+  [142, 142, 16],
+  [254, 118, 16],
+  [258, 142, 16],
+];
+
+/** O bigode, a boca e os fios de uma barba curta. */
+const shortBeard = (color: string, strands: string) =>
+  path(
+    'M149 128Q152 188 200 196Q248 188 251 128Q242 156 224 154Q200 146 176 154Q158 156 149 128Z',
+    color,
+  ) +
+  path(
+    'M170 156Q186 144 200 154Q214 144 230 156Q216 166 200 158Q184 166 170 156Z',
+    color,
+  ) +
+  line('M189 167Q200 173 211 167', '#e58a74', 4) +
+  line('M170 176q6 5 12 0M218 176q6 5 12 0M192 186q8 5 16 0', strands, 3);
+
 /** O rei Nabucodonosor: coroa alta, barba longa em cachos, manto e cetro. */
-function king(): string {
-  const skin = '#d2915f';
+function nabucodonosor(): string {
   const beard = '#2e1d14';
-  const robe: Cloth = ['#a5293a', '#7a1a28'];
   const beardCurls: [number, number, number][] = [
     [157, 150, 13],
     [243, 150, 13],
@@ -333,64 +423,68 @@ function king(): string {
     [214, 208, 15],
     [200, 224, 15],
   ];
-  return [
-    // A capa, atrás.
-    path(
-      'M160 186Q110 220 100 348Q200 372 300 348Q290 220 240 186Z',
-      '#2d3f8f',
-    ),
-    line('M104 340Q200 362 296 340', GOLD, 9),
-    sandal(176, skin),
-    sandal(224, skin),
-    path('M162 190Q200 178 238 190L262 354Q200 370 138 354Z', robe[0]),
-    path('M224 190L238 190L262 354Q246 359 232 361Z', robe[1], ''),
-    path('M187 212H213L220 362H180Z', GOLD),
-    ...[244, 280, 316, 348].map((y) =>
-      path(`M200 ${y - 11}L209 ${y}L200 ${y + 11}L191 ${y}Z`, '#2d3f8f'),
-    ),
-    line('M140 344Q200 362 260 344', GOLD, 9),
-    path('M154 250Q200 264 246 250L248 268Q200 282 152 268Z', '#2d3f8f'),
-    // O cetro, na mão dele.
-    line('M290 132V356', LINE, 13),
-    line('M290 132V356', GOLD, 7),
-    circle(290, 122, 14, '#ffd24a', `stroke="${LINE}" stroke-width="4"`),
-    circle(290, 122, 5, '#4fd0d8'),
-    arm(-1, 146, 262, robe, skin),
-    arm(1, 288, 232, robe, skin),
-    // Cabelo atrás, orelhas e rosto.
-    curls(beard, [
-      [146, 118, 16],
-      [142, 142, 16],
-      [254, 118, 16],
-      [258, 142, 16],
-    ]),
-    path(
-      'M149 100Q151 72 200 72Q249 72 251 100Q254 146 232 166Q218 178 200 178Q182 178 168 166Q146 146 149 100Z',
-      skin,
-    ),
-    face(120, beard, false),
-    curls(beard, beardCurls),
-    // O bigode e a boca, por cima da barba.
-    path(
-      'M170 152Q186 140 200 150Q214 140 230 152Q216 164 200 156Q184 164 170 152Z',
-      beard,
-    ),
-    line('M189 166Q200 171 211 166', '#e58a74', 4),
-    line('M168 176q6 5 12 0M220 176q6 5 12 0M192 204q8 6 16 0', '#6b4a34', 3),
-    // A coroa alta, em andares.
-    path('M152 90L162 22Q200 8 238 22L248 90Q200 74 152 90Z', '#ffc928'),
-    line('M160 44Q200 30 240 44M157 66Q200 52 243 66', '#b5790a', 5),
-    path('M148 82Q200 66 252 82L252 96Q200 80 148 96Z', GOLD),
-    ...[174, 200, 226].map((x, i) =>
-      circle(
-        x,
-        i === 1 ? 54 : 57,
-        6.5,
-        i === 1 ? '#e03131' : '#1c7ed6',
-        `stroke="${LINE}" stroke-width="2.5"`,
+  return ruler({
+    skin: '#d2915f',
+    hair: beard,
+    robe: ['#a5293a', '#7a1a28'],
+    cape: '#2d3f8f',
+    sides: SIDES,
+    right: [288, 232],
+    held: [
+      // O cetro, na mão dele.
+      line('M290 132V356', LINE, 13),
+      line('M290 132V356', GOLD, 7),
+      circle(290, 122, 14, '#ffd24a', `stroke="${LINE}" stroke-width="4"`),
+      circle(290, 122, 5, '#4fd0d8'),
+    ].join(''),
+    beard: [
+      curls(beard, beardCurls),
+      // O bigode e a boca, por cima da barba.
+      path(
+        'M170 152Q186 140 200 150Q214 140 230 152Q216 164 200 156Q184 164 170 152Z',
+        beard,
       ),
-    ),
-  ].join('');
+      line('M189 166Q200 171 211 166', '#e58a74', 4),
+      line('M168 176q6 5 12 0M220 176q6 5 12 0M192 204q8 6 16 0', '#6b4a34', 3),
+    ].join(''),
+    head: [
+      // A coroa alta, em andares.
+      path('M152 90L162 22Q200 8 238 22L248 90Q200 74 152 90Z', '#ffc928'),
+      line('M160 44Q200 30 240 44M157 66Q200 52 243 66', '#b5790a', 5),
+      path('M148 82Q200 66 252 82L252 96Q200 80 148 96Z', GOLD),
+      ...[174, 200, 226].map((x, i) =>
+        circle(
+          x,
+          i === 1 ? 54 : 57,
+          6.5,
+          i === 1 ? '#e03131' : '#1c7ed6',
+          `stroke="${LINE}" stroke-width="2.5"`,
+        ),
+      ),
+    ].join(''),
+  });
+}
+
+/** O rei Belsazar: faixa de ouro na cabeça e barba curta, sem cetro. */
+function belsazar(): string {
+  const hair = '#3a2418';
+  return ruler({
+    skin: '#e0a472',
+    hair,
+    robe: ['#7b3fa0', '#572a74'],
+    cape: '#1d7a74',
+    sides: SIDES,
+    right: [254, 262],
+    beard: shortBeard(hair, '#7a5238'),
+    head: [
+      path(
+        'M147 108Q140 58 200 56Q260 58 253 108Q240 82 200 82Q160 82 147 108Z',
+        hair,
+      ),
+      path('M147 84Q200 62 253 84L254 102Q200 80 146 102Z', '#ffc928'),
+      circle(200, 82, 8, '#e03131', `stroke="${LINE}" stroke-width="3"`),
+    ].join(''),
+  });
 }
 
 /** Um rapaz menor, com os pés em (x, y): para o grupo. */
@@ -399,12 +493,14 @@ const at = (x: number, y: number, scale: number, drawing: string) =>
 
 const drawings: Record<string, string> = {
   daniel: youth(DANIEL),
-  danielOrando: praying(),
+  danielOrando: praying(DANIEL),
+  danielIdoso: youth(DANIEL_OLD),
   curvado: bowed(),
   sadraque: youth(SADRAQUE),
   mesaque: youth(MESAQUE),
   abedenego: youth(ABEDENEGO),
-  nabucodonosor: king(),
+  nabucodonosor: nabucodonosor(),
+  belsazar: belsazar(),
   tresAmigos:
     at(88, 352, 0.66, youth(SADRAQUE)) +
     at(312, 352, 0.66, youth(ABEDENEGO)) +

@@ -28,7 +28,7 @@ import { reload } from './reload';
 test.use({ serviceWorkers: 'block' });
 
 const { story, gifts, questionsOf, gatherOf } = episodes.daniel;
-const [babilonia, sonho, fornalha] = story.scenes;
+const [babilonia, sonho, fornalha, parede] = story.scenes;
 
 const DRAFT = 'Rascunho – aguardando revisão bíblica';
 const gift = (id: string) => gifts.find((item) => item.id === id)!.line.text;
@@ -271,6 +271,48 @@ test('a fase 3 acha quem ficou de pé e conta quatro no fogo', async ({
   await expect(card(page)).not.toContainText('Um presente');
   await button(page, 'Continuar').click();
   await expect(node(page, 3)).toHaveAccessibleName(/concluída/);
+});
+
+test('a fase 4 guarda os copos, ilumina a parede e termina sem festa', async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await startAfter(page, 3);
+  await node(page, 4).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await expect(page.getByText(DRAFT)).toBeVisible();
+  await told(page, parede.narratorText);
+  // Parte séria: sem música.
+  await expect(page.locator('main')).toHaveAttribute('data-music', 'off');
+
+  const spots = parede.activity!.hotspots;
+  await tapHand(page);
+  await told(page, spots[0].say!);
+  await tapUntil(page, 440, 480, 2, spots.length);
+  await told(page, spots[1].say!);
+  await tapUntil(page, 610, 480, 3, spots.length);
+  await told(page, spots[2].say!);
+  await expect(page.locator('.noe-panel')).not.toContainText(
+    parede.activity!.instruction,
+  );
+  // As duas primeiras luzes não trocam o que está no painel.
+  for (const [i, x] of [400, 630].entries()) {
+    await tapUntil(page, x, 185, i + 4, spots.length);
+    await told(page, spots[2].say!);
+  }
+  await tapUntil(page, 860, 185, 6, spots.length);
+  await told(page, spots[5].say!);
+  await told(page, parede.activity!.done);
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+
+  await answerQuiz(page, 3, 'daniel');
+  await expect(card(page)).toContainText(
+    'Você ouviu esta parte da história. Deus quer ser honrado.',
+  );
+  await expect(card(page)).not.toContainText('Um presente');
+  await expect(page.locator('main')).toHaveAttribute('data-music', 'off');
+  await button(page, 'Continuar').click();
+  await expect(node(page, 4)).toHaveAccessibleName(/concluída/);
 });
 
 test('com movimento reduzido, as fases 2 e 3 vão até o fim por "Ajudar"', async ({

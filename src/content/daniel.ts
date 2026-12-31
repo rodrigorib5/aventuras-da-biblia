@@ -14,7 +14,7 @@ import {
 } from './episode.ts';
 import { danielReview } from './daniel-review.ts';
 
-export type DanielSceneId = 'babilonia' | 'sonho' | 'fornalha';
+export type DanielSceneId = 'babilonia' | 'sonho' | 'fornalha' | 'parede';
 
 export interface DanielScene extends Scene {
   id: DanielSceneId;
@@ -51,6 +51,12 @@ export const danielStory = {
       name: 'O rei Nabucodonosor',
       say: 'Nabucodonosor era o rei da Babilônia. Ele levou o povo de Jerusalém. Deus lhe mostrou que é o Rei maior.',
       references: ['Daniel 1.1–2', 'Daniel 2.47'],
+    },
+    {
+      id: 'belsazar',
+      name: 'O rei Belsazar',
+      say: 'Belsazar também foi rei da Babilônia. Ele não honrou a Deus.',
+      references: ['Daniel 5.1', 'Daniel 5.22–23'],
     },
   ] satisfies Character[],
   biblicalReferences: ['Daniel 1 a 6'],
@@ -218,6 +224,38 @@ export const danielStory = {
         done: 'Os três saíram sem se queimar. Deus os protegeu.',
       },
     },
+    // A mão que escreveu não é desenhada, e a morte do rei não é narrada.
+    {
+      id: 'parede',
+      title: 'A escrita na parede',
+      reference: 'Daniel 5',
+      picture:
+        'Um salão de festa do rei, com copos de ouro na mesa e uma parede grande.',
+      narratorText:
+        'O rei Belsazar fez uma festa e usou os copos da casa de Deus.',
+      activity: {
+        instruction: 'Toque nos copos para guardar.',
+        order: 'sequencia',
+        // Depois do terceiro copo, a fala pede os toques na parede.
+        instructionTaps: 3,
+        hotspots: [
+          { id: 'parede-copo1', say: 'Um copo.' },
+          { id: 'parede-copo2', say: 'Dois copos.' },
+          {
+            id: 'parede-copo3',
+            say: 'Três copos! Uma mão escreveu na parede. O rei ficou com muito medo. Toque na parede para iluminar as palavras.',
+          },
+          // Sem fala: não cortam a narração.
+          { id: 'parede-luz1' },
+          { id: 'parede-luz2' },
+          {
+            id: 'parede-luz3',
+            say: 'Daniel leu a escrita: o rei não tinha honrado a Deus, e o seu reino ia acabar.',
+          },
+        ],
+        done: 'Naquela noite, o reino passou para outro rei.',
+      },
+    },
   ] satisfies DanielScene[] as DanielScene[],
 };
 
@@ -241,6 +279,10 @@ export const celebrations: Celebration[] = [
   { sober: false, text: 'Muito bem! Daniel e os amigos ficaram fiéis a Deus.' },
   { sober: false, text: 'Muito bem! O reino de Deus nunca terá fim.' },
   { sober: false, text: 'Muito bem! Deus protegeu os três amigos.' },
+  {
+    sober: true,
+    text: 'Você ouviu esta parte da história. Deus quer ser honrado.',
+  },
 ];
 
 export const celebrationLine = (index: number) =>

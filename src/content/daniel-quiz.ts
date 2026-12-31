@@ -103,6 +103,34 @@ export const quiz: QuizQuestion[] = [
     answer: ['o-fogo'],
     right: 'Sim. Havia fogo, e Deus os protegeu.',
   },
+  {
+    id: 'copos',
+    phase: 3,
+    reference: 'Daniel 5.2–3',
+    prompt: 'Toque no que o rei usou na festa.',
+    backdrop: 'campo',
+    options: [
+      option('o-cesto', 'cesto', 'O cesto'),
+      option('a-harpa', 'harpa', 'A harpa'),
+      option('os-copos', 'copoOuro', 'Os copos'),
+    ],
+    answer: ['os-copos'],
+    right: 'Sim. Os copos da casa de Deus.',
+  },
+  {
+    id: 'leu',
+    phase: 3,
+    reference: 'Daniel 5.25–28',
+    prompt: 'Quem leu a escrita? Toque nele.',
+    backdrop: 'campo',
+    options: [
+      option('um-leao', 'leao', 'Um leão'),
+      option('o-rei-belsazar', 'belsazar', 'O rei Belsazar'),
+      option('daniel', 'danielIdoso', 'Daniel'),
+    ],
+    answer: ['daniel'],
+    right: 'Sim. Daniel leu a escrita.',
+  },
 ];
 
 export const questionsOf = (phase: number) =>

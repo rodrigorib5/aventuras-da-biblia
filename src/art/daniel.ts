@@ -40,7 +40,11 @@ const estatuaOuro = `<path d="M24 98V86H76V98ZM30 86V80H70V86Z" fill="#c9a26a" $
 /** A fornalha de tijolos, com a boca cheia de fogo. */
 const fornalha = `<path d="M6 94V44Q8 8 50 8Q92 8 94 44V94Z" fill="#b5563a" stroke="#6e2a17" stroke-width="3" ${ROUND}/><path d="M9 34H30M70 34H91M7 52H20M80 52H93M7 70H20M80 70H93M31 18V34M69 18V34M50 9V24" fill="none" stroke="#d98a68" stroke-width="2.500" stroke-linecap="round"/><path d="M22 94V54Q22 28 50 28Q78 28 78 54V94Z" fill="#3a1a12" stroke="#6e2a17" stroke-width="3"/><path d="M26 92Q24 70 34 58Q36 70 42 72Q40 52 54 38Q54 58 64 66Q68 62 68 54Q80 72 74 92Z" fill="#ff7a1f"/><path d="M36 92Q34 76 44 68Q46 78 50 78Q50 66 58 60Q58 72 64 78Q68 86 62 92Z" fill="#ffd23f"/>`;
 
+/** Um copo de ouro da casa de Deus (Daniel 5.2–3). */
+const copoOuro = `<g fill="#ffc928" ${EDGE('#a8700a')}><path d="M22 14H78Q78 54 50 56Q22 54 22 14Z"/><path d="M45 54H55L57 76H43Z"/><path d="M30 90Q30 76 50 76Q70 76 70 90Z"/></g><ellipse cx="50" cy="14" rx="28" ry="6" fill="#e59b0c" stroke="#a8700a" stroke-width="2"/><circle cx="50" cy="35" r="7" fill="#1c7ed6" stroke="#a8700a" stroke-width="2"/><circle cx="34" cy="32" r="3.500" fill="#e03131"/><circle cx="66" cy="32" r="3.500" fill="#e03131"/><path d="M30 22Q30 36 38 44" fill="none" stroke="#fff5c0" stroke-width="3" stroke-linecap="round"/>`;
+
 export const DANIEL_ART = {
+  copoOuro,
   verduras,
   banquete,
   estatuaSonho,

@@ -41,6 +41,7 @@ const PICTURES: Record<StoryId, Record<string, string>> = {
     daniel: artUrl('daniel'),
     amigos: pictureUrl('tresAmigos'),
     nabucodonosor: artUrl('nabucodonosor'),
+    belsazar: artUrl('belsazar'),
   },
 };
 

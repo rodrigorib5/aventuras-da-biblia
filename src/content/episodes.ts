@@ -204,12 +204,11 @@ export const episodes: Record<StoryId, Episode> = {
     look: {
       walker: 'daniel',
       goal: { art: 'leao', size: 120 },
-      // O da fase 4 ainda não tem desenho.
       parties: [
         'verduras',
         'estatuaSonho',
         'fornalha',
-        'verduras',
+        'copoOuro',
         'janela',
         'leao',
       ],
