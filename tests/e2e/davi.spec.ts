@@ -26,7 +26,7 @@ import { reload } from './reload';
 test.use({ serviceWorkers: 'block' });
 
 const { story, questionsOf } = episodes.davi;
-const [pastor, golias, saul, rei] = story.scenes;
+const [pastor, golias, saul, rei, perdao] = story.scenes;
 
 const DRAFT = 'Rascunho – aguardando revisão bíblica';
 const GIFT = 'Um presente: uma ovelha do rebanho que Davi cuidava.';
@@ -329,6 +329,172 @@ test('a fase 4 reúne o povo, toca e leva a arca a Jerusalém', async ({
   await expect(node(page, 4)).toHaveAccessibleName(/concluída/);
 });
 
+/** 0,05 s de silêncio em WAV: uma voz que termina logo. */
+const SILENCE = Buffer.from(
+  'UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACA' +
+    'gICA'.repeat(132) +
+    'gIA=',
+  'base64',
+);
+
+/**
+ * Faz a voz terminar logo, menos a dos trechos de `held`: cada um fica em
+ * andamento até ser solto.
+ */
+async function holdVoice(page: Page, held: string[]) {
+  const release = new Map<string, () => void>();
+  const gates = new Map(
+    held.map((id) => [
+      id,
+      new Promise<void>((resolve) => release.set(id, resolve)),
+    ]),
+  );
+  await page.route('**/audio/**', async (route) => {
+    const id = /([^/]+)\.mp3$/.exec(route.request().url())![1];
+    await gates.get(id);
+    await route.fulfill({ contentType: 'audio/wav', body: SILENCE });
+  });
+  return (id: string) => release.get(id)!();
+}
+
+test('a fase 5 se ouve passo a passo, sem desafio, e abre a 6', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const release = await holdVoice(page, [
+    'perdao-narracao',
+    'perdao-nata',
+    'perdao-davi',
+  ]);
+  await startAfter(page, 4);
+  await node(page, 5).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await told(page, perdao.narratorText);
+
+  const screen = page.locator('.noe-screen');
+  const canvas = page.locator('.noe-stage canvas');
+  const help = button(page, 'Ajudar');
+  const finish = page.getByRole('button', { name: 'Concluir fase' });
+  const count = (n: number) => page.getByText(`${n} de 2`, { exact: true });
+  const NATHAN = [190, 560] as const;
+  const DAVID = [690, 590] as const;
+  // A música fica calada, e a descrição só cita os dois.
+  await expect(screen).toHaveAttribute('data-music', 'off');
+  await expect(page.getByRole('img', { name: perdao.picture })).toBeVisible();
+
+  // Enquanto a voz fala, não há alvo, nem mão, nem "Ajudar".
+  await expect(help).toHaveAttribute('aria-disabled', 'true');
+  await tapScene(page, ...NATHAN);
+  await page.waitForTimeout(600);
+  await expect(count(0)).toBeVisible();
+  await expect(canvas).not.toHaveAttribute('data-hand');
+  release('perdao-narracao');
+  await expect(help).toHaveAttribute('aria-disabled', 'false');
+  await expect(canvas).toHaveAttribute('data-hand', /^\[/);
+  // Fora dos alvos, nada responde.
+  await tapScene(page, 430, 200);
+  await expect(canvas).not.toHaveAttribute('data-reply');
+
+  await tapUntil(page, ...NATHAN, 1, 2);
+  await told(page, perdao.activity!.hotspots[0].say!);
+  // O segundo alvo espera a voz.
+  await expect(help).toHaveAttribute('aria-disabled', 'true');
+  await tapScene(page, ...DAVID);
+  await page.waitForTimeout(1200);
+  await expect(count(1)).toBeVisible();
+  release('perdao-nata');
+  await expect(help).toHaveAttribute('aria-disabled', 'false');
+
+  await expect(async () => {
+    await tapScene(page, ...DAVID);
+    await expect(count(1)).toBeHidden({ timeout: 500 });
+  }).toPass({ timeout: 30_000 });
+  await told(page, perdao.activity!.hotspots[1].say!);
+  await told(page, perdao.activity!.done);
+  // E o botão de seguir também.
+  await expect(finish).toHaveAttribute('aria-disabled', 'true');
+  release('perdao-davi');
+  await expect(finish).toHaveAttribute('aria-disabled', 'false');
+  await finish.click();
+
+  // Direto ao cartão: sem desafio, festa, música nem presente.
+  await expect(card(page)).toContainText(
+    'Você ouviu uma parte muito séria da história. Deus perdoa quem se arrepende.',
+  );
+  await expect(
+    page.getByRole('group', { name: 'Figuras para tocar' }),
+  ).toHaveCount(0);
+  await expect(page.locator('.level-confetti')).toHaveCount(0);
+  await expect(card(page)).not.toContainText('Um presente');
+  await expect(screen).toHaveAttribute('data-music', 'off');
+  await button(page, 'Continuar').click();
+  await expect(node(page, 5)).toHaveAccessibleName(/concluída/);
+  // O 5 gravado é o que abre a fase 6.
+  await expect
+    .poll(
+      async () =>
+        (await readRecord(page, 'settings', 'daviProgress:sem-perfil'))?.value,
+    )
+    .toBe('5');
+  await button(page, 'Início').click();
+  await reload(page);
+  await openStory(page, 'davi');
+  await expect(node(page, 5)).toHaveAccessibleName(/concluída/);
+});
+
+for (const silence of ['com a narração desligada', 'sem voz no aparelho']) {
+  test(`${silence}, a fase 5 não tranca nada`, async ({ page }) => {
+    test.setTimeout(120_000);
+    if (silence === 'sem voz no aparelho') {
+      // Sem os arquivos e sem voz do aparelho.
+      await page.route('**/audio/**', (route) => route.abort());
+      await page.addInitScript(() => {
+        if (window.speechSynthesis) speechSynthesis.getVoices = () => [];
+      });
+      await startAfter(page, 4);
+    } else {
+      await startAfter(page, 4);
+      await button(page, 'Início').click();
+      await openParents(page);
+      const narration = page.getByRole('switch', { name: /^Narração/ });
+      await narration.click();
+      await expect(narration).not.toBeChecked();
+      await button(page, 'Voltar').click();
+      await openStory(page, 'davi');
+    }
+    await node(page, 5).click();
+    await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+    // Bem menos que a voz levaria.
+    const soon = { timeout: 5_000 };
+    await expect(button(page, 'Ajudar')).toHaveAttribute(
+      'aria-disabled',
+      'false',
+      soon,
+    );
+    await tapUntil(page, 190, 560, 1, 2);
+    await expect(button(page, 'Ajudar')).toHaveAttribute(
+      'aria-disabled',
+      'false',
+      soon,
+    );
+    await tapUntil(page, 690, 590, 2, 2);
+  });
+}
+
+test('na fase 5, "Mapa" e o voltar do aparelho saem sem concluir', async ({
+  page,
+}) => {
+  await startAfter(page, 4);
+  await node(page, 5).click();
+  await told(page, perdao.narratorText);
+  await button(page, 'Mapa').click();
+  await expect(node(page, 5)).toHaveAccessibleName(/aberta/);
+  await node(page, 5).click();
+  await told(page, perdao.narratorText);
+  await page.goBack();
+  await expect(node(page, 5)).toHaveAccessibleName(/aberta/);
+});
+
 for (const silence of ['com "Efeitos" desligado', 'sem áudio no aparelho']) {
   test(`${silence}, o toque na corda conta igual`, async ({ page }) => {
     const errors: string[] = [];
@@ -497,11 +663,14 @@ for (const [width, height] of [
       await clickUntilGone(page, 'Ajudar');
       await check(`cena ${i + 1} concluída`, '.noe-panel');
       await page.getByRole('button', { name: 'Concluir fase' }).click();
-      await expect(
-        page.getByRole('heading', { name: questionsOf(i)[0].prompt }),
-      ).toBeVisible();
-      await check(`desafio ${i + 1}`);
-      await answerQuiz(page, i, 'davi');
+      // A fase 5 vai direto ao cartão.
+      if (questionsOf(i).length) {
+        await expect(
+          page.getByRole('heading', { name: questionsOf(i)[0].prompt }),
+        ).toBeVisible();
+        await check(`desafio ${i + 1}`);
+        await answerQuiz(page, i, 'davi');
+      }
       await expect(card(page)).toBeVisible();
       await expectNoScroll(page, `cartão ${i + 1}`);
       await button(page, 'Continuar').click();

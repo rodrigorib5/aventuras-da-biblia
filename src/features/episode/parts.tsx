@@ -13,6 +13,8 @@ export interface SceneViewProps {
   /** Volta ao mapa sem concluir. */
   onMap: () => void;
   onFinish: () => void;
+  /** Cada passo espera a voz terminar (listenOnly). */
+  listen?: boolean;
 }
 
 /** O texto narrado. As falas encenadas vêm sempre marcadas, sem aspas. */

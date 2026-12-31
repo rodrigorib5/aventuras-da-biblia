@@ -510,15 +510,16 @@ test.describe('com o desenho quebrado', () => {
     page,
   }) => {
     let replaced = false;
-    // O create() das cenas fica no arquivo que as histórias dividem.
-    await page.route('**/assets/base-*.js', async (route) => {
+    // O create() das cenas fica no arquivo que as histórias dividem, que o build
+    // chama de base ou de gather conforme o que mais cabe nele.
+    await page.route('**/assets/{base,gather}-*.js', async (route) => {
       const response = await route.fetch();
       const body = await response.text();
       const broken = body.replace(
         'create(){',
         "create(){throw new Error('falha de teste');",
       );
-      replaced = broken !== body;
+      replaced ||= broken !== body;
       await route.fulfill({ response, body: broken });
     });
     await page.goto('./');

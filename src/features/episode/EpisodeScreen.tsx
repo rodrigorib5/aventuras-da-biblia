@@ -26,6 +26,7 @@ import {
   saveProgress,
   startStory,
 } from '../../services/progressService';
+import { afterScene, listenOnly } from '../../services/phaseFlow';
 import { newGifts } from '../../services/rewards';
 import { useProfileStore } from '../../stores/profileStore';
 import { initSound } from '../../stores/soundStore';
@@ -168,6 +169,7 @@ export function EpisodeScreen({
           story={story}
           scene={scene}
           position={`${phase! + 1} de ${scenes.length}`}
+          listen={listenOnly(episode, phase!)}
           onMap={leaveScene}
           onFinish={() => {
             const next = Math.max(completed, phase! + 1);
@@ -179,8 +181,10 @@ export function EpisodeScreen({
               )[0],
             );
             if (next > completed) save(next);
-            if (scene.game) setBuilding(phase);
-            else setAsking(phase);
+            const after = afterScene(episode, phase!);
+            if (after === 'game') setBuilding(phase);
+            else if (after === 'quiz') setAsking(phase);
+            else setFinished(phase);
             setPhase(undefined);
           }}
         />
@@ -217,6 +221,7 @@ function SceneView({
   position,
   onMap,
   onFinish,
+  listen,
 }: SceneViewProps) {
   const { introLines, tapLines, look } = episodes[story];
   const [found, setFound] = useState<string[]>([]);
@@ -273,6 +278,23 @@ function SceneView({
     else void aloud(introLines(scene), !scene.activity);
   }, [scene, silent, tell, aloud, introLines]);
 
+  // Numa parte que se ouve, cada passo espera a voz terminar, ou a falta dela.
+  // Ouvida uma vez, "Ouvir de novo" não volta a fechar o passo.
+  const [heard, setHeard] = useState(-1);
+  if (
+    listen &&
+    (ready || failed) &&
+    handDue(narration.current) &&
+    heard !== found.length
+  ) {
+    setHeard(found.length);
+  }
+  const free = !listen || heard === found.length;
+  // A cena só mostra o próximo alvo quando o app solta.
+  useEffect(() => {
+    if (listen && ready && free) sendRef.current?.({ type: 'RELEASE' });
+  }, [listen, ready, free, found.length]);
+
   const tap = useCallback(
     (id: string) => {
       if (!ids.includes(id) || foundRef.current.includes(id)) return;
@@ -300,6 +322,7 @@ function SceneView({
   );
 
   function help() {
+    if (!free) return;
     if (!failed) return sendRef.current?.({ type: 'TAP_NEXT' });
     const next = ids.find((id) => !foundRef.current.includes(id));
     if (next) tap(next);
@@ -339,13 +362,18 @@ function SceneView({
           <p>
             {found.length} de {ids.length}
           </p>
-          <button type="button" className="button-primary" onClick={help}>
+          <button
+            type="button"
+            className="button-primary"
+            aria-disabled={!free}
+            onClick={help}
+          >
             Ajudar
           </button>
         </div>
       )}
       <Nav
-        complete={complete}
+        complete={complete && free}
         hand={handDue(narration.current)}
         onFinish={onFinish}
       />

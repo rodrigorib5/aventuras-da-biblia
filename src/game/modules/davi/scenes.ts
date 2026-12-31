@@ -344,6 +344,80 @@ class SaulScene extends SceneBase {
 }
 
 /** As cenas de alvos; a de buscar o povo está em procession.ts. */
+/**
+ * Uma sala vazia do palácio, com pouca luz: só Natã e Davi. O pecado e as
+ * mortes não se desenham (D-02). Fora dos alvos nada responde, e cada alvo
+ * espera a voz terminar.
+ */
+class ForgivenessScene extends SceneBase {
+  protected override readonly serious = true;
+  protected override readonly waitsForVoice = true;
+
+  draw(): void {
+    this.room();
+    // Davi olha para a janela: ele ora a Deus, e não ao profeta.
+    const david = person(this, 690, 710, 'daviTriste', 1.85);
+    const nathan = person(this, 180, 720, 'nata', 1.7);
+    // A luz baixa, por cima de tudo menos do anel e da mão.
+    const shade = this.add.graphics().setDepth(10);
+    band(shade, 0x1d1a3a, -BLEED, 768 + BLEED, 0.45);
+
+    this.sequence([
+      {
+        id: 'perdao-nata',
+        x: 190,
+        y: 560,
+        radius: 135,
+        run: () => this.slide(nathan, { x: 405 }, 1600),
+      },
+      {
+        id: 'perdao-davi',
+        x: 690,
+        y: 590,
+        radius: 135,
+        run: () => {
+          (david.getData('body') as Phaser.GameObjects.Image).setTexture(
+            'daviOrando',
+          );
+          // Um pouco mais clara.
+          this.slide(shade, { alpha: 0.4 }, 1800);
+        },
+      },
+    ]);
+  }
+
+  /** Paredes, piso, a janela do fim do dia e um tapete. */
+  private room(): void {
+    const g = this.add.graphics();
+    band(g, 0xb59c8a, -BLEED, 590);
+    band(g, 0x8a6a55, 590);
+    band(g, 0x6f5140, 586, 600);
+    for (const x of [-520, -200, 330, 1090, 1420]) {
+      g.fillStyle(0xcab3a0).fillRect(x, 40, 60, 550);
+      g.fillStyle(0x9a7f6c).fillRect(x - 10, 24, 80, 24);
+      g.fillRect(x - 10, 566, 80, 24);
+    }
+    // A janela, alta, à direita.
+    const arch = { tl: 90, tr: 90, bl: 0, br: 0 };
+    g.fillStyle(0x6f5140).fillRoundedRect(778, 120, 184, 274, arch);
+    g.fillStyle(0xf6d29a).fillRoundedRect(792, 134, 156, 246, arch);
+    g.fillStyle(0x6f5140).fillRect(866, 134, 8, 246);
+    // A claridade que desce dela até o tapete.
+    g.fillStyle(0xfff0c8, 0.16);
+    g.fillPoints(
+      [
+        { x: 792, y: 380 },
+        { x: 948, y: 380 },
+        { x: 860, y: 720 },
+        { x: 560, y: 720 },
+      ],
+      true,
+    );
+    g.fillStyle(0x7a3b3f).fillEllipse(690, 712, 430, 90);
+    g.lineStyle(6, 0xd9a85a).strokeEllipse(690, 712, 390, 68);
+  }
+}
+
 export const SCENES: Record<
   Exclude<DaviSceneId, 'rei'>,
   new (id: string, story: StoryId, emit: EmitGameEvent) => Phaser.Scene
@@ -351,4 +425,5 @@ export const SCENES: Record<
   pastor: PastorScene,
   golias: GoliathScene,
   saul: SaulScene,
+  perdao: ForgivenessScene,
 };

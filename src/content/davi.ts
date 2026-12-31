@@ -14,7 +14,7 @@ import {
 } from './episode.ts';
 import { daviReview } from './davi-review.ts';
 
-export type DaviSceneId = 'pastor' | 'golias' | 'saul' | 'rei';
+export type DaviSceneId = 'pastor' | 'golias' | 'saul' | 'rei' | 'perdao';
 
 export interface DaviScene extends Scene {
   id: DaviSceneId;
@@ -52,6 +52,12 @@ export const daviStory = {
       say: 'Jônatas era filho do rei Saul e grande amigo de Davi.',
       references: ['1 Samuel 18.1–4', '1 Samuel 20.42'],
     },
+    {
+      id: 'nata',
+      name: 'Natã',
+      say: 'Natã era um profeta. Deus o mandou mostrar a Davi o seu pecado.',
+      references: ['2 Samuel 12.1–13'],
+    },
   ] satisfies Character[],
   biblicalReferences: ['1 Samuel 16 a 1 Reis 8'],
   summary:
@@ -71,6 +77,8 @@ export const daviStory = {
     'A fase 5 fala de pecado grave e de duas mortes, em poucas palavras. Fique junto, deixe a criança perguntar e mostre que Deus leva o pecado a sério e perdoa quem se arrepende.',
     'Juntar as ovelhas e achar Davi são brincadeiras: o texto não conta que alguém precisou procurá-lo entre os irmãos, e sim que Jessé mandou buscá-lo no pasto (1 Samuel 16.11–12).',
     'Deus não é desenhado.',
+    'A Bíblia liga a morte do filho ao pecado de Davi (2 Samuel 12.13–14). Isso não quer dizer que toda doença ou morte seja castigo (João 9.1–3). Se a criança perguntar, diga isso com calma.',
+    'O nome de Urias e o modo como ele morreu ficaram fora da narração. O adulto encontra em 2 Samuel 11.',
   ],
   parentNotes: [
     'O centro da história não é Davi: é o Senhor, que escolhe, perdoa e cumpre o que promete (1 Samuel 16.7, 12–13).',
@@ -232,6 +240,32 @@ export const daviStory = {
           'Deus prometeu a Davi um rei na sua família cujo reino não terá fim. Esse rei é Jesus.',
       },
     },
+    // Sem brincadeira, jogo, desafio ou presente: é a parte do pecado e de duas
+    // mortes, que se ouve com calma (D-02). Os dois toques só viram a página.
+    {
+      id: 'perdao',
+      title: 'O pecado e o perdão',
+      reference: '2 Samuel 11 – 12; Salmo 51',
+      picture:
+        'Uma sala vazia do palácio, com pouca luz. Só estão ali o profeta Natã e Davi.',
+      narratorText:
+        'Davi fez uma coisa muito errada. Ele tomou para si a esposa de outro homem, e fez com que esse homem morresse.',
+      activity: {
+        instruction: 'Toque em Natã, e depois em Davi, com calma.',
+        order: 'sequencia',
+        hotspots: [
+          {
+            id: 'perdao-nata',
+            say: 'Deus mandou o profeta Natã mostrar a Davi o seu pecado.',
+          },
+          {
+            id: 'perdao-davi',
+            say: 'Davi se arrependeu e pediu perdão. Deus o perdoou. Mesmo perdoado, houve consequências: o filho que nasceu ficou doente e morreu. Davi ficou muito triste, e depois adorou a Deus.',
+          },
+        ],
+        done: 'Deus é santo e cheio de misericórdia. Depois, Davi e Bate-Seba tiveram outro filho: Salomão.',
+      },
+    },
   ] satisfies DaviScene[] as DaviScene[],
 };
 
@@ -264,6 +298,10 @@ export const celebrations: Celebration[] = [
   {
     sober: false,
     text: 'Muito bem! A arca chegou a Jerusalém, com música e alegria.',
+  },
+  {
+    sober: true,
+    text: 'Você ouviu uma parte muito séria da história. Deus perdoa quem se arrepende.',
   },
 ];
 

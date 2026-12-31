@@ -25,6 +25,10 @@ export abstract class SceneBase extends Phaser.Scene {
   protected readonly serious: boolean = false;
   /** A altura do anel dos alvos; acima das pessoas quando o alvo é o povo. */
   protected readonly ringDepth: number = 20;
+  /** Cena que se ouve: cada alvo só aparece quando o app manda 'RELEASE'. */
+  protected readonly waitsForVoice: boolean = false;
+  /** O que o próximo 'RELEASE' mostra. */
+  private awaited?: () => void;
   /** Área de andar: tocar nela conta como tocar no desenho. */
   protected floor?: Phaser.GameObjects.Zone;
   private release?: () => void;
@@ -78,6 +82,11 @@ export abstract class SceneBase extends Phaser.Scene {
       if (command.type === 'TAP_NEXT') {
         this.taps.find((tap) => tap.visible)?.onTap();
       }
+      if (command.type === 'RELEASE') {
+        const show = this.awaited;
+        this.awaited = undefined;
+        show?.();
+      }
     });
     this.emit({ type: 'SCENE_READY' });
   }
@@ -104,14 +113,27 @@ export abstract class SceneBase extends Phaser.Scene {
       const { id, x, y, radius, run, wait = 800, ringAfter } = step;
       const tap = () => {
         spots[i].show(false);
+        const next = spots[i + 1];
+        // Guardado antes de avisar o app: a soltura só vem depois.
+        if (this.waitsForVoice && next) this.awaited = () => next.show(true);
         this.emit({ type: 'HOTSPOT_TAPPED', id });
         run();
-        const next = spots[i + 1];
-        if (next) this.time.delayedCall(wait, () => next.show(true));
+        if (next && !this.waitsForVoice) {
+          this.time.delayedCall(wait, () => next.show(true));
+        }
       };
       return this.hotspot(x, y, radius, tap, ringAfter);
     });
     spots.slice(1).forEach((spot) => spot.show(false));
+    if (!this.waitsForVoice) return;
+    // Nem o primeiro alvo, nem a mão: a história começa a ser ouvida.
+    const [{ x, y, radius }] = steps;
+    spots[0].show(false);
+    this.dropHand();
+    this.awaited = () => {
+      spots[0].show(true);
+      this.handOn(x, y, radius);
+    };
   }
 
   /** Leva até `to`; com "reduzir movimento", muda de uma vez. */
@@ -196,9 +218,7 @@ export abstract class SceneBase extends Phaser.Scene {
     };
     zone.on('pointerdown', act);
     // A mão fica no primeiro alvo da cena, com o meio dela dentro dele.
-    if (this.taps.length === 0) {
-      this.showHand(x + radius * 0.3, y + radius * 0.15, Math.min(radius, 130));
-    }
+    if (this.taps.length === 0) this.handOn(x, y, radius);
     const tap = { visible: true, onTap: act };
     this.taps.push(tap);
     let waiting: Phaser.Time.TimerEvent | undefined;
@@ -214,6 +234,11 @@ export abstract class SceneBase extends Phaser.Scene {
     };
     if (ringAfter) show(true);
     return { show };
+  }
+
+  /** A mão sobre um alvo redondo. */
+  private handOn(x: number, y: number, radius: number): void {
+    this.showHand(x + radius * 0.3, y + radius * 0.15, Math.min(radius, 130));
   }
 
   /**

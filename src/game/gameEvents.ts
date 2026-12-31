@@ -11,4 +11,8 @@ export type EmitGameEvent = (event: GameEvent) => void;
 
 /** Pedidos do app React à cena (botões que também funcionam pelo teclado). */
 export type GameCommand =
-  { type: 'TAP_NEXT' } | { type: 'GATHER_NEXT' } | { type: 'CALL'; id: string };
+  | { type: 'TAP_NEXT' }
+  | { type: 'GATHER_NEXT' }
+  | { type: 'CALL'; id: string }
+  /** A voz terminou: a cena que a espera pode mostrar o próximo alvo. */
+  | { type: 'RELEASE' };

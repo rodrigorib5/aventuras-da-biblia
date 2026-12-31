@@ -16,6 +16,7 @@ import { isApproved } from '../../src/content/noe-review';
 import { storyProblems } from '../../src/content/storySchema';
 import { STORIES, STORY_IDS } from '../../src/content/storyIndex';
 import { TIMELINE } from '../../src/features/stories/timeline';
+import { afterScene, listenOnly } from '../../src/services/phaseFlow';
 import { PHASES } from '../../src/services/progressService';
 import { newGifts } from '../../src/services/rewards';
 import { reviewDocument } from '../../scripts/review-doc';
@@ -50,6 +51,13 @@ const SCRIPT: string[][] = [
     'Saul morreu numa batalha. Davi ficou triste. Depois, ele se tornou rei.',
     'Davi levou a arca da aliança para Jerusalém, com música e alegria.',
     'Deus prometeu a Davi um rei na sua família cujo reino não terá fim. Esse rei é Jesus.',
+  ],
+  [
+    'Davi fez uma coisa muito errada. Ele tomou para si a esposa de outro homem, e fez com que esse homem morresse.',
+    'Deus mandou o profeta Natã mostrar a Davi o seu pecado.',
+    'Davi se arrependeu e pediu perdão. Deus o perdoou.',
+    'Mesmo perdoado, houve consequências: o filho que nasceu ficou doente e morreu. Davi ficou muito triste, e depois adorou a Deus.',
+    'Deus é santo e cheio de misericórdia. Depois, Davi e Bate-Seba tiveram outro filho: Salomão.',
   ],
 ];
 
@@ -343,10 +351,76 @@ describe('episódio de Davi', () => {
     expect(rei.picture).not.toMatch(/Jesus|Deus|carro/);
   });
 
-  it('cada fase tem celebração e desafios com a resposta entre as figuras', () => {
+  it('a fase 5 só se ouve: sem jogo, desafio, presente, som nem festa', () => {
+    const forgiveness = daviStory.scenes[4] as Scene;
+    expect(forgiveness.id).toBe('perdao');
+    expect(forgiveness.game).toBeUndefined();
+    expect(forgiveness.meeting).toBeUndefined();
+    expect(quiz.filter((question) => question.phase === 4)).toEqual([]);
+    expect(
+      gifts.filter((gift) => gift.phase === 5 || gift.afterPhase === 5),
+    ).toEqual([]);
+    expect(celebrations[4]).toEqual({
+      sober: true,
+      text: 'Você ouviu uma parte muito séria da história. Deus perdoa quem se arrepende.',
+    });
+    // Dois toques, que só viram a página.
+    const spots = forgiveness.activity!.hotspots;
+    expect(spots.map((spot) => spot.id)).toEqual([
+      'perdao-nata',
+      'perdao-davi',
+    ]);
+    expect(spots.filter((spot) => spot.sound)).toEqual([]);
+    expect(episodes.davi.look.touches?.perdao).toBeUndefined();
+  });
+
+  it('o desenho da fase 5 só cita Natã e Davi (D-02)', () => {
+    const { picture } = daviStory.scenes[4];
+    expect(picture).toMatch(/Natã e Davi/);
+    expect(picture).not.toMatch(
+      /Bate-Seba|Urias|filho|criança|cama|chor|sangue|mor[rt]|doen/i,
+    );
+  });
+
+  it('a nota do adulto explica a morte do filho sem ensinar castigo', () => {
+    const notes = daviStory.sensitivityNotes.join(' ');
+    expect(notes).toContain('2 Samuel 12.13–14');
+    expect(notes).toContain('João 9.1–3');
+    expect(notes).toContain('O nome de Urias');
+  });
+
+  it('depois da cena vem o desafio, e só a fase 5 de Davi vai direto ao cartão', () => {
+    const { davi, noe, moises } = episodes;
+    expect(davi.story.scenes.map((_, i) => afterScene(davi, i))).toEqual([
+      'quiz',
+      'quiz',
+      'quiz',
+      'quiz',
+      'card',
+    ]);
+    expect(davi.story.scenes.map((_, i) => listenOnly(davi, i))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+    // Em Noé e Moisés, toda fase continua passando pelo desafio.
+    for (const episode of [noe, moises]) {
+      episode.story.scenes.forEach((scene, phase) => {
+        expect(episode.questionsOf(phase).length, scene.id).toBeGreaterThan(0);
+        expect(afterScene(episode, phase)).not.toBe('card');
+        expect(listenOnly(episode, phase)).toBe(false);
+      });
+    }
+  });
+
+  it('cada fase tem celebração, e desafios com a resposta entre as figuras', () => {
     expect(celebrations).toHaveLength(daviStory.scenes.length);
     expect(episodes.davi.look.parties).toHaveLength(daviStory.scenes.length);
     daviStory.scenes.forEach((_, phase) => {
+      // A fase 5 não tem desafio.
+      if (phase === 4) return;
       const questions = quiz.filter((q) => q.phase === phase);
       expect(questions.length).toBeGreaterThanOrEqual(2);
       for (const q of questions) {
