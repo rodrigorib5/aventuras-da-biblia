@@ -13,7 +13,7 @@ import { SYMBOLS } from './symbols';
  */
 export const PICTURES = {
   /** As que todas as histórias usam. */
-  comuns: ['ovelha'],
+  comuns: ['ovelha', 'maeBebe', 'avo', 'miria'],
   noe: [
     'noe',
     'esposa',
@@ -38,22 +38,19 @@ export const PICTURES = {
     'lider3',
     'farao',
     'joquebede',
-    'miria',
     'miriaAdulta',
     'filhaFarao',
     'mae',
-    'maeBebe',
     'pai',
     'paiDescalco',
     'filho',
-    'avo',
     'outroPovo',
     'cestoBebe',
     'boi',
   ],
   /**
    * Trocar um desenho é substituir o arquivo de mesmo nome. Ainda são
-   * provisórios (D-07): jesse, samuel, os irmãos, soldado e jonatas.
+   * provisórios (D-07): jesse, samuel, os irmãos, soldado, jonatas e levita.
    */
   davi: [
     'davi',
@@ -68,6 +65,8 @@ export const PICTURES = {
     'soldado',
     'saul',
     'jonatas',
+    'daviRei',
+    'levita',
   ],
   /** Só nas telas: as cenas não as carregam. */
   telas: [

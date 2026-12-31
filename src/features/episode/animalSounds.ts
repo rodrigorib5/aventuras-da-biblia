@@ -19,6 +19,26 @@ const string = (pitch: number): Tone[] => [
   [0, 0.9, [pitch, pitch], 'triangle'],
 ];
 
+/** Os três instrumentos da arca (2 Samuel 6.5): a harpa dá as três notas. */
+const HARPS: Tone[] = [262, 330, 392].map((pitch, i): Tone => [
+  i * 0.15,
+  0.7,
+  [pitch, pitch],
+  'triangle',
+]);
+/** Duas batidas curtas, que descem. */
+const TAMBOURINES: Tone[] = [0, 0.3].map((start): Tone => [
+  start,
+  0.2,
+  [240, 90],
+  'triangle',
+]);
+/** Metal: duas alturas agudas que tremem. */
+const CYMBALS: Tone[] = [
+  [0, 0.7, [2350, 2300], 'triangle', 37],
+  [0, 0.7, [3150, 3100], 'triangle', 53],
+];
+
 /** Por chamado, carta ou alvo; quem não tem som próprio não está aqui. */
 const SOUNDS: Partial<Record<string, Tone[]>> = {
   ovelhas: SHEEP,
@@ -26,6 +46,9 @@ const SOUNDS: Partial<Record<string, Tone[]>> = {
   corda1: string(262),
   corda2: string(330),
   corda3: string(392),
+  harpas: HARPS,
+  tamborins: TAMBOURINES,
+  cimbalos: CYMBALS,
   boi: OX,
   bois: OX,
   cabra: GOAT,

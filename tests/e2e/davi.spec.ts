@@ -26,7 +26,7 @@ import { reload } from './reload';
 test.use({ serviceWorkers: 'block' });
 
 const { story, questionsOf } = episodes.davi;
-const [pastor, golias, saul] = story.scenes;
+const [pastor, golias, saul, rei] = story.scenes;
 
 const DRAFT = 'Rascunho – aguardando revisão bíblica';
 const GIFT = 'Um presente: uma ovelha do rebanho que Davi cuidava.';
@@ -276,6 +276,59 @@ test('a fase 3 toca a harpa, acha a caverna e dá a harpa', async ({ page }) => 
   await expect(button(page, 'Presente: A ovelha')).toBeVisible();
 });
 
+test('a fase 4 reúne o povo, toca e leva a arca a Jerusalém', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await watchNotes(page);
+  await startAfter(page, 3);
+  await node(page, 4).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await told(page, rei.narratorText);
+  const meeting = rei.meeting!;
+  const panel = page.locator('.noe-panel');
+  await expect(panel).toContainText(`Encenação · Davi: ${meeting.say.text}`);
+
+  await clickUntilGone(page, 'Buscar as pessoas');
+  await told(page, meeting.gathered);
+  await expect(panel).toContainText(
+    `Encenação · Davi: ${meeting.gatheredSay.text}`,
+  );
+  const calls = page.getByRole('group', { name: meeting.callsLabel });
+  for (const call of meeting.calls) {
+    await calls.getByRole('button', { name: call.label }).click();
+    await told(page, call.say);
+  }
+  await told(page, meeting.follow!);
+  // Cada instrumento tem o seu som: a harpa dá as três notas primeiro.
+  const heard = await notes(page);
+  expect(heard.slice(0, 3)).toEqual([262, 330, 392]);
+  expect(new Set(heard.slice(3)).size).toBeGreaterThan(1);
+
+  // O primeiro dos três toques, no povo; os outros por "Ajudar".
+  const walker = page.locator('.noe-stage canvas');
+  const at = async () =>
+    JSON.parse((await walker.getAttribute('data-walker')) ?? '[0,0]')[0];
+  await expect.poll(at, { timeout: 60_000 }).toBeGreaterThan(400);
+  const before = await at();
+  await expect(async () => {
+    await tapScene(page, 320, 570);
+    expect(await at()).toBeGreaterThan(before + 50);
+  }).toPass({ timeout: 30_000 });
+  await clickUntilGone(page, 'Ajudar');
+  await told(page, meeting.closing);
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+
+  await answerQuiz(page, 3, 'davi');
+  await expect(card(page)).toContainText(
+    'Muito bem! A arca chegou a Jerusalém, com música e alegria.',
+  );
+  await expect(card(page)).not.toContainText('Um presente');
+  await expect(page.locator('.level-confetti')).toHaveCount(1);
+  await button(page, 'Continuar').click();
+  await expect(node(page, 4)).toHaveAccessibleName(/concluída/);
+});
+
 for (const silence of ['com "Efeitos" desligado', 'sem áudio no aparelho']) {
   test(`${silence}, o toque na corda conta igual`, async ({ page }) => {
     const errors: string[] = [];
@@ -432,6 +485,15 @@ for (const [width, height] of [
       await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
       // O texto da cena pode rolar dentro do cartão dele.
       await check(`cena ${i + 1}`, '.noe-panel');
+      const gather = episodes.davi.gatherOf(story.scenes[i]);
+      if (gather) {
+        await clickUntilGone(page, gather.button);
+        await check(`cena ${i + 1} reunida`, '.noe-panel');
+        const calls = page.getByRole('group', { name: gather.callsLabel });
+        for (const call of gather.calls) {
+          await calls.getByRole('button', { name: call.label }).click();
+        }
+      }
       await clickUntilGone(page, 'Ajudar');
       await check(`cena ${i + 1} concluída`, '.noe-panel');
       await page.getByRole('button', { name: 'Concluir fase' }).click();

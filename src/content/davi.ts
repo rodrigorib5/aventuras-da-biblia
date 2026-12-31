@@ -14,7 +14,7 @@ import {
 } from './episode.ts';
 import { daviReview } from './davi-review.ts';
 
-export type DaviSceneId = 'pastor' | 'golias' | 'saul';
+export type DaviSceneId = 'pastor' | 'golias' | 'saul' | 'rei';
 
 export interface DaviScene extends Scene {
   id: DaviSceneId;
@@ -174,6 +174,64 @@ export const daviStory = {
         done: 'Ele esperou o tempo de Deus.',
       },
     },
+    {
+      id: 'rei',
+      title: 'Davi é rei',
+      reference: '2 Samuel 5 – 7',
+      picture:
+        'Um caminho de terra até Jerusalém, no alto. O rei Davi, o povo e os levitas, que levam a arca da aliança nos ombros, por varas.',
+      narratorText:
+        'Saul morreu numa batalha. Davi ficou triste. Depois, ele se tornou rei.',
+      meeting: {
+        say: {
+          characterId: 'davi',
+          kind: 'dramatization',
+          text: 'Venham! Vamos cantar ao Senhor!',
+        },
+        instruction: 'Toque nas pessoas para chamar o povo.',
+        people: [
+          // A arca vai nos ombros deles, por varas (1 Crônicas 15.15).
+          { id: 'rei-levitas', say: 'Os levitas carregavam a arca.' },
+          { id: 'rei-mae', say: 'Uma mãe com o seu filho.' },
+          { id: 'rei-avo', say: 'Um avô.' },
+          { id: 'rei-menina', say: 'Uma menina.' },
+        ],
+        gathered:
+          'Davi levou a arca da aliança para Jerusalém, com música e alegria.',
+        gatheredSay: {
+          characterId: 'davi',
+          kind: 'dramatization',
+          text: 'Você me ajuda a tocar?',
+        },
+        gatheredInstruction: 'Toque nos instrumentos.',
+        callsLabel: 'Tocar os instrumentos',
+        // 2 Samuel 6.5.
+        calls: [
+          {
+            id: 'harpas',
+            label: 'Harpas',
+            art: 'harpa',
+            say: 'As harpas tocaram!',
+          },
+          {
+            id: 'tamborins',
+            label: 'Tamborins',
+            art: 'tamborim',
+            say: 'Os tamborins tocaram!',
+          },
+          {
+            id: 'cimbalos',
+            label: 'Címbalos',
+            art: 'cimbalos',
+            say: 'Os címbalos tocaram!',
+          },
+        ],
+        follow: 'Toque no povo para seguir até Jerusalém.',
+        // A promessa é dita, e não desenhada.
+        closing:
+          'Deus prometeu a Davi um rei na sua família cujo reino não terá fim. Esse rei é Jesus.',
+      },
+    },
   ] satisfies DaviScene[] as DaviScene[],
 };
 
@@ -203,6 +261,10 @@ export const celebrations: Celebration[] = [
     text: 'Você ouviu esta parte da história. A vitória era do Senhor.',
   },
   { sober: false, text: 'Muito bem! Davi esperou o tempo de Deus.' },
+  {
+    sober: false,
+    text: 'Muito bem! A arca chegou a Jerusalém, com música e alegria.',
+  },
 ];
 
 export const celebrationLine = (index: number) =>

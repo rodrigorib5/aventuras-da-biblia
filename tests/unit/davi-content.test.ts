@@ -46,6 +46,11 @@ const SCRIPT: string[][] = [
     'Saul ficou com inveja e quis matar Davi. Davi precisou fugir.',
     'Um dia Davi pôde ferir Saul, mas não fez isso. Ele esperou o tempo de Deus.',
   ],
+  [
+    'Saul morreu numa batalha. Davi ficou triste. Depois, ele se tornou rei.',
+    'Davi levou a arca da aliança para Jerusalém, com música e alegria.',
+    'Deus prometeu a Davi um rei na sua família cujo reino não terá fim. Esse rei é Jesus.',
+  ],
 ];
 
 /** A "Nota para o adulto" do roteiro. */
@@ -54,10 +59,24 @@ const ADULT_NOTE =
 
 const lines = () => [...allLines(), ...quizLines()];
 
+/** O que se diz ao buscar o povo, na ordem. */
+function meetingLines(scene: Scene) {
+  const gather = gatherOf(scene);
+  if (!gather) return [];
+  return [
+    ...gather.people.map((person) => person.line),
+    ...gather.gathered,
+    ...gather.calls.flatMap((call) => call.lines),
+    ...(gather.follow ? [gather.follow] : []),
+    gather.closing,
+  ];
+}
+
 /** O que se ouve na cena, na ordem. */
 const sceneText = (scene: Scene) =>
   [
     ...introLines(scene).map((line) => line.text),
+    ...meetingLines(scene).map((line) => line.text),
     ...(scene.activity?.hotspots.map((spot) => spot.say) ?? []),
     scene.activity?.done,
   ].join(' ');
@@ -74,12 +93,15 @@ describe('episódio de Davi', () => {
     });
     // E esses trechos existem como falas gravadas.
     for (const scene of daviStory.scenes) {
-      for (const spot of scene.activity!.hotspots) {
+      for (const spot of scene.activity?.hotspots ?? []) {
         if (spot.say === undefined) continue;
         expect(said).toContain(spot.say);
       }
+      for (const line of meetingLines(scene)) {
+        expect(said).toContain(line.text);
+      }
       expect(said).toContain(scene.narratorText);
-      expect(said).toContain(scene.activity!.done);
+      if (scene.activity) expect(said).toContain(scene.activity.done);
     }
   });
 
@@ -118,6 +140,18 @@ describe('episódio de Davi', () => {
           tapLines(scene, spot, i === all.length - 1),
         ) ?? []),
       ];
+      const gather = gatherOf(scene);
+      if (gather) {
+        const last = gather.people.length - 1;
+        panels.push(
+          ...gather.people.map((person, i) => [
+            person.line,
+            ...(i === last ? gather.gathered : []),
+          ]),
+          ...gather.calls.map((call) => [...call.lines, gather.follow!]),
+          [gather.closing],
+        );
+      }
       // Um toque sem fala não muda o painel.
       for (const panel of panels.filter((item) => item.length)) {
         const size = panel.map((line) => line.text).join(' ').length;
@@ -132,35 +166,16 @@ describe('episódio de Davi', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('uma fala encenada é de Davi, e não de Noé', () => {
-    const drama = {
-      characterId: 'davi',
-      kind: 'dramatization' as const,
-      text: 'Venham!',
-    };
-    // Nenhuma fase tem uma ainda: uma cena de teste passa pela voz da história.
-    const scene = {
-      id: 'teste',
-      title: 'Teste',
-      reference: '1 Samuel 16',
-      picture: 'Teste',
-      narratorText: 'Teste.',
-      meeting: {
-        say: drama,
-        instruction: 'Toque.',
-        people: [],
-        gathered: 'Pronto.',
-        gatheredSay: drama,
-        gatheredInstruction: 'Toque.',
-        callsLabel: 'Seguir',
-        calls: [],
-        closing: 'Fim.',
-      },
-    };
-    const spoken = [...introLines(scene), ...gatherOf(scene)!.gathered].filter(
-      (line) => line.kind === 'dramatization',
-    );
-    expect(spoken.map((line) => line.speaker)).toEqual(['Davi', 'Davi']);
+  it('uma fala encenada é de Davi, e não de Noé, e não parece citação', () => {
+    const spoken = daviStory.scenes
+      .flatMap((scene: Scene) => [...introLines(scene), ...meetingLines(scene)])
+      .filter((line) => line.kind === 'dramatization');
+    expect(spoken.map((line) => [line.speaker, line.text])).toEqual([
+      ['Davi', 'Venham! Vamos cantar ao Senhor!'],
+      ['Davi', 'Você me ajuda a tocar?'],
+    ]);
+    // Sem aspas: nada disso é citação da Bíblia.
+    for (const line of spoken) expect(line.text).not.toMatch(/["“”«»']/);
   });
 
   it('toda cena, pessoa e desafio tem referência', () => {
@@ -303,6 +318,29 @@ describe('episódio de Davi', () => {
     expect(harp.map((gift) => gift.line.text)).toEqual([
       'Um presente: a harpa que Davi tocava.',
     ]);
+  });
+
+  it('a fase 4 chama o povo, toca três instrumentos e leva a arca', () => {
+    const rei = daviStory.scenes[3];
+    const gather = gatherOf(rei)!;
+    expect(gather.people.map((person) => person.id)).toEqual([
+      'rei-levitas',
+      'rei-mae',
+      'rei-avo',
+      'rei-menina',
+    ]);
+    expect(gather.calls.map((call) => [call.id, call.art])).toEqual([
+      ['harpas', 'harpa'],
+      ['tamborins', 'tamborim'],
+      ['cimbalos', 'cimbalos'],
+    ]);
+    // Os instrumentos só falam o que tocou: ninguém encena nada neles.
+    for (const call of gather.calls) expect(call.lines).toHaveLength(1);
+    expect(gather.follow).toBeDefined();
+    expect(celebrations[3].sober).toBe(false);
+    // A arca vai nos ombros dos levitas, e a promessa não se desenha.
+    expect(rei.picture).toMatch(/nos ombros, por varas/);
+    expect(rei.picture).not.toMatch(/Jesus|Deus|carro/);
   });
 
   it('cada fase tem celebração e desafios com a resposta entre as figuras', () => {

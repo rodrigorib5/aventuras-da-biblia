@@ -103,6 +103,34 @@ export const quiz: QuizQuestion[] = [
     answer: ['jonatas'],
     right: 'Isso! Jônatas era o grande amigo de Davi.',
   },
+  {
+    id: 'levou',
+    phase: 3,
+    reference: '2 Samuel 6.12–15',
+    prompt: 'Toque no que Davi levou para Jerusalém.',
+    backdrop: 'campo',
+    options: [
+      option('o-jarro', 'jarro', 'O jarro'),
+      option('a-arca-da-alianca', 'arcaAlianca', 'A arca da aliança'),
+      option('as-pedras', 'pedras', 'As pedras'),
+    ],
+    answer: ['a-arca-da-alianca'],
+    right: 'Sim. Davi levou a arca da aliança.',
+  },
+  {
+    id: 'musica',
+    phase: 3,
+    reference: '2 Samuel 6.5',
+    prompt: 'Toque no que fazia música.',
+    backdrop: 'campo',
+    options: [
+      option('a-madeira', 'madeira', 'A madeira'),
+      option('o-cesto', 'cesto', 'O cesto'),
+      option('o-tamborim', 'tamborim', 'O tamborim'),
+    ],
+    answer: ['o-tamborim'],
+    right: 'Isso! O povo tocou com alegria.',
+  },
 ];
 
 export const questionsOf = (phase: number) =>

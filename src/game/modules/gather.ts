@@ -55,6 +55,12 @@ export abstract class GatherScene extends SceneBase {
   /** Todos acabaram de se reunir. */
   protected ready(): void {}
 
+  /**
+   * O que a cena põe junto de alguém que espera. Os dados `gap` (o espaço na
+   * fila) e `width` (a largura do alvo) abrem lugar para o que for largo.
+   */
+  protected dress?(body: Body, id: string): void;
+
   draw(): void {
     this.scenery();
     const { walker } = this;
@@ -73,6 +79,7 @@ export abstract class GatherScene extends SceneBase {
     for (const home of this.homes) {
       const { id, x, y } = home;
       const body = this.figure(home).setDepth(y);
+      this.dress?.(body, id);
       const ring = this.add
         .ellipse(x, y, 130, 46)
         .setStrokeStyle(8, 0xffffff)
@@ -89,7 +96,7 @@ export abstract class GatherScene extends SceneBase {
       }
       // Alvo grande: a pessoa inteira e em volta dela.
       const zone = this.add
-        .zone(x, y - 70, 170, 190)
+        .zone(x, y - 70, (body.getData('width') as number) ?? 170, 190)
         .setInteractive({ useHandCursor: true })
         .setDepth(2000)
         .on('pointerdown', () => this.fetch(id));
@@ -125,11 +132,15 @@ export abstract class GatherScene extends SceneBase {
     for (const follower of this.followers) {
       const far =
         Phaser.Math.Distance.Between(follower.x, follower.y, ahead.x, ahead.y) >
-        70;
+        Math.max(this.gap(follower), this.gap(ahead));
       if (far) this.move(follower, ahead, distance * 1.05, time);
       else step(follower, time, false);
       ahead = follower;
     }
+  }
+
+  private gap(body: Body): number {
+    return (body.getData('gap') as number) ?? 70;
   }
 
   /** Uma pessoa no mapa, com o nome embaixo. */
@@ -189,7 +200,7 @@ export abstract class GatherScene extends SceneBase {
     if (!member) return;
     this.dropHand();
     const { body } = member;
-    const side = this.leader.x < body.x ? -70 : 70;
+    const side = this.leader.x < body.x ? -this.gap(body) : this.gap(body);
     this.walkTo(body.x + side, body.y, () => {
       if (!this.waiting.delete(id)) return;
       member.ring.destroy();

@@ -343,8 +343,9 @@ class SaulScene extends SceneBase {
   }
 }
 
+/** As cenas de alvos; a de buscar o povo está em procession.ts. */
 export const SCENES: Record<
-  DaviSceneId,
+  Exclude<DaviSceneId, 'rei'>,
   new (id: string, story: StoryId, emit: EmitGameEvent) => Phaser.Scene
 > = {
   pastor: PastorScene,

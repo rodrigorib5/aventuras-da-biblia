@@ -1,6 +1,6 @@
 {
   "initialGzip": 110,
-  "jsGzip": 500,
+  "jsGzip": 520,
   "cssGzip": 20,
   "images": 4096,
   "spritesheets": 4096,
