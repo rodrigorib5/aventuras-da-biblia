@@ -18,7 +18,13 @@ import { STORIES, STORY_IDS } from '../../src/content/storyIndex';
 import { TIMELINE } from '../../src/features/stories/timeline';
 import { afterScene, listenOnly } from '../../src/services/phaseFlow';
 import { PHASES } from '../../src/services/progressService';
-import { newGifts } from '../../src/services/rewards';
+import { newGifts, openGifts } from '../../src/services/rewards';
+import {
+  answer,
+  revealed,
+  solved,
+  START,
+} from '../../src/features/episode/quizLogic';
 import { reviewDocument } from '../../scripts/review-doc';
 
 // O maior texto que um painel mostra, e que cabe em 320x568.
@@ -64,6 +70,11 @@ const SCRIPT: string[][] = [
     'Davi obedeceu. Ele juntou ouro, prata, pedras e madeira.',
     'O povo também deu com alegria.',
   ],
+  [
+    'Davi ficou velho e disse a Salomão para obedecer ao Senhor. Depois, Davi morreu.',
+    'O rei Salomão construiu o templo, como Deus tinha dito.',
+    'Deus cumpre o que promete. Jesus, da família de Davi, é o Rei para sempre.',
+  ],
 ];
 
 /** A "Nota para o adulto" do roteiro. */
@@ -95,8 +106,9 @@ const sceneText = (scene: Scene) =>
   ].join(' ');
 
 describe('episódio de Davi', () => {
-  it('diz as falas do roteiro, letra por letra e na ordem', () => {
+  it('diz as 26 falas do roteiro, letra por letra e na ordem', () => {
     expect(SCRIPT).toHaveLength(daviStory.scenes.length);
+    expect(SCRIPT.flat()).toHaveLength(26);
     const said = allLines().map((line) => line.text);
     daviStory.scenes.forEach((scene, phase) => {
       // Uma fala do roteiro pode sair em dois trechos seguidos.
@@ -325,6 +337,7 @@ describe('episódio de Davi', () => {
         ['ovelha', 1, undefined],
         ['harpa', 3, false],
         ['templo', undefined, undefined],
+        ['coroa', 7, undefined],
       ],
     );
     const harp = newGifts(
@@ -407,6 +420,7 @@ describe('episódio de Davi', () => {
       'quiz',
       'card',
       'game',
+      'quiz',
     ]);
     expect(davi.story.scenes.map((_, i) => listenOnly(davi, i))).toEqual([
       false,
@@ -414,6 +428,7 @@ describe('episódio de Davi', () => {
       false,
       false,
       true,
+      false,
       false,
     ]);
     // Em Noé e Moisés, toda fase continua passando pelo desafio.
@@ -482,5 +497,42 @@ describe('episódio de Davi', () => {
     );
     expect(slots.sort()).toEqual([0, 1, 2, 3, 4, 5]);
     expect(new Set(sprites.map(([name]) => name)).size).toBe(6);
+  });
+
+  it('o templo tem três toques em ordem, e a morte de Davi não se desenha', () => {
+    const scene = daviStory.scenes[6];
+    expect(scene.activity!.order).toBe('sequencia');
+    expect(scene.activity!.hotspots.map((spot) => spot.id)).toEqual([
+      'templo-pedras',
+      'templo-paredes',
+      'templo-porta',
+    ]);
+    expect(scene.picture).not.toMatch(/mor[rt]|t[uú]mulo|cama|doen/i);
+  });
+
+  it('o último desafio só aceita a ordem da história e mostra após dois erros', () => {
+    const last = quiz.at(-1)!;
+    expect(last.id).toBe('ordem');
+    expect(last.answer).toEqual(['davi-pastor', 'davi-rei', 'o-templo']);
+    // As figuras não aparecem já em ordem.
+    expect(last.options.map((option) => option.id)).not.toEqual(last.answer);
+    let state = START;
+    for (const id of ['o-templo', 'davi-rei']) {
+      state = answer(last, state, id).state;
+    }
+    expect(revealed(last, state)).toBe('davi-pastor');
+    for (const id of last.answer) state = answer(last, state, id).state;
+    expect(solved(last, state)).toBe(true);
+  });
+
+  it('com as sete fases são quatro presentes e doze desafios', () => {
+    expect(quiz).toHaveLength(12);
+    expect(daviStory.characters).toHaveLength(6);
+    expect(
+      openGifts(gifts, { completed: 7, activities: ['monte-templo'] }),
+    ).toHaveLength(4);
+    expect(
+      openGifts(gifts, { completed: 7, activities: [] }).map((gift) => gift.id),
+    ).toEqual(['ovelha', 'harpa', 'coroa']);
   });
 });

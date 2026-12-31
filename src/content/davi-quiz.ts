@@ -159,6 +159,35 @@ export const quiz: QuizQuestion[] = [
     answer: ['salomao'],
     right: 'Sim. Salomão, o filho de Davi.',
   },
+  {
+    id: 'construiu',
+    phase: 6,
+    reference: '1 Reis 6.1',
+    prompt: 'Toque no que Salomão construiu.',
+    backdrop: 'campo',
+    options: [
+      option('a-arca-de-noe', 'arca', 'A arca de Noé'),
+      option('o-cesto', 'cesto', 'O cesto'),
+      option('o-templo', 'templo', 'O templo'),
+    ],
+    answer: ['o-templo'],
+    right: 'Sim. Salomão construiu o templo.',
+  },
+  {
+    id: 'ordem',
+    phase: 6,
+    reference: '1 Samuel 16.11–13; 2 Samuel 5.3; 1 Reis 6.1',
+    prompt:
+      'Monte a história. Toque no que aconteceu primeiro, depois no seguinte, e por último.',
+    backdrop: 'campo',
+    options: [
+      option('davi-rei', 'daviRei', 'Davi, o rei'),
+      option('o-templo', 'templo', 'O templo'),
+      option('davi-pastor', 'daviOvelha', 'Davi, o pastor'),
+    ],
+    answer: ['davi-pastor', 'davi-rei', 'o-templo'],
+    right: 'Sim. Você montou a história.',
+  },
 ];
 
 export const questionsOf = (phase: number) =>

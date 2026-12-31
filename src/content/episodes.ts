@@ -150,11 +150,13 @@ export const episodes: Record<StoryId, Episode> = {
         'arcaAlianca',
         'daviOrando',
         'ouro',
+        'templo',
       ],
       gifts: {
         ovelha: 'ovelha',
         harpa: 'harpa',
         templo: 'templo',
+        coroa: 'coroa',
       },
       // Um elemento em cada lugar do quadro.
       puzzle: {

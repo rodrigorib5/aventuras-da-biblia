@@ -15,7 +15,7 @@ import {
 import { daviReview } from './davi-review.ts';
 
 export type DaviSceneId =
-  'pastor' | 'golias' | 'saul' | 'rei' | 'perdao' | 'materiais';
+  'pastor' | 'golias' | 'saul' | 'rei' | 'perdao' | 'materiais' | 'templo';
 
 export interface DaviScene extends Scene {
   id: DaviSceneId;
@@ -68,15 +68,45 @@ export const daviStory = {
   ] satisfies Character[],
   biblicalReferences: ['1 Samuel 16 a 1 Reis 8'],
   summary:
-    'Deus mandou o profeta Samuel à casa de Jessé para escolher um novo rei. O Senhor não olha só a aparência, mas o coração, e escolheu Davi, o filho mais novo, que cuidava das ovelhas (1 Samuel 16.1–13).',
+    'Deus mandou o profeta Samuel à casa de Jessé, e Davi, o filho mais novo, foi escolhido para ser rei (1 Samuel 16.1–13). Davi confiou no Senhor diante de Golias, fugiu de Saul e se tornou rei (1 Samuel 17 – 24; 2 Samuel 5). Ele pecou, se arrependeu e Deus o perdoou (2 Samuel 11 – 12). Deus prometeu um Rei da família dele para sempre, e Salomão, seu filho, construiu o templo (2 Samuel 7.12–16; 1 Reis 6).',
   learningGoal:
-    'A criança ouve que Deus escolhe quem ele quer e olha o coração, e não só o que aparece por fora.',
+    'A criança ouve que Deus escolhe, perdoa quem se arrepende e cumpre o que promete, e que Jesus é o Rei para sempre.',
   theologicalTheme: 'Deus escolhe, perdoa e cumpre o que promete',
   vocabulary: [
+    {
+      word: 'ungir',
+      meaning:
+        'Derramar óleo na cabeça de alguém, para mostrar que Deus o escolheu (1 Samuel 16.13).',
+    },
     {
       word: 'profeta',
       meaning:
         'Uma pessoa que dizia ao povo o que Deus mandava (1 Samuel 3.20).',
+    },
+    {
+      word: 'funda',
+      meaning:
+        'Duas tiras com uma bolsinha de couro, para atirar pedras (1 Samuel 17.40).',
+    },
+    {
+      word: 'arca da aliança',
+      meaning:
+        'Uma caixa coberta de ouro, que lembrava que Deus estava com o seu povo (Êxodo 25.10–22).',
+    },
+    {
+      word: 'arrepender-se',
+      meaning:
+        'Ficar triste por ter feito o mal, pedir perdão a Deus e querer mudar (Salmo 51).',
+    },
+    {
+      word: 'consequência',
+      meaning:
+        'O que acontece depois por causa do que se fez (2 Samuel 12.10–14).',
+    },
+    {
+      word: 'templo',
+      meaning:
+        'A casa de Deus em Jerusalém, onde o povo o adorava. Deus é maior que qualquer casa (1 Reis 8.27).',
     },
   ],
   sensitivityNotes: [
@@ -88,15 +118,26 @@ export const daviStory = {
     'O nome de Urias e o modo como ele morreu ficaram fora da narração. O adulto encontra em 2 Samuel 11.',
   ],
   parentNotes: [
-    'O centro da história não é Davi: é o Senhor, que escolhe, perdoa e cumpre o que promete (1 Samuel 16.7, 12–13).',
+    'O centro da história não é Davi: é o Senhor e a sua promessa de um Rei para sempre, que se cumpre em Jesus (2 Samuel 7.12–16; Lucas 1.32–33).',
     'Davi não foi escolhido pela aparência nem pela força. Evite ensinar que Deus escolhe quem é melhor (1 Samuel 16.7).',
-    'Os desenhos são ilustrativos e provisórios. A aparência das pessoas e dos lugares não é informada dessa forma pelo texto bíblico.',
+    'O perdão vem da graça de Deus: Davi não o mereceu (Salmo 51; Romanos 4.6–8).',
+    'As mortes são ditas em poucas palavras e não são desenhadas.',
+    'Separar materiais, tocar instrumentos e montar são brincadeiras, e não fatos do texto.',
+    'Os desenhos são ilustrativos. A aparência das pessoas, dos lugares e do templo não é informada dessa forma pelo texto bíblico.',
   ],
   /** Perguntas que só o adulto lê, para conversar com a Bíblia aberta. */
   talk: [
     {
       question: 'O que Deus olha, além do que aparece por fora?',
       reference: '1 Samuel 16.7',
+    },
+    {
+      question: 'O que Davi disse quando Natã mostrou o seu pecado?',
+      reference: '2 Samuel 12.13',
+    },
+    {
+      question: 'Que promessa Deus fez a Davi sobre a sua família?',
+      reference: '2 Samuel 7.12–16',
     },
   ],
   scenes: [
@@ -301,6 +342,29 @@ export const daviStory = {
         done: 'Muito bem! Você montou o desenho do templo.',
       },
     },
+    // A morte de Davi é narrada e não desenhada: ele só está no começo.
+    {
+      id: 'templo',
+      title: 'Salomão constrói o templo',
+      reference: '1 Reis 2.1–10; 6; 8',
+      picture:
+        'Um lugar de obra em Jerusalém, com o rei Salomão e trabalhadores. No começo, o rei Davi, já idoso, fala com Salomão.',
+      narratorText:
+        'Davi ficou velho e disse a Salomão para obedecer ao Senhor. Depois, Davi morreu.',
+      activity: {
+        instruction: 'Toque para construir o templo.',
+        order: 'sequencia',
+        hotspots: [
+          { id: 'templo-pedras', say: 'Primeiro, as pedras.' },
+          { id: 'templo-paredes', say: 'Depois, as paredes.' },
+          {
+            id: 'templo-porta',
+            say: 'O rei Salomão construiu o templo, como Deus tinha dito.',
+          },
+        ],
+        done: 'Deus cumpre o que promete. Jesus, da família de Davi, é o Rei para sempre.',
+      },
+    },
   ] satisfies DaviScene[] as DaviScene[],
 };
 
@@ -342,6 +406,10 @@ export const celebrations: Celebration[] = [
     sober: false,
     text: 'Muito bem! Davi e o povo juntaram tudo para a casa de Deus.',
   },
+  {
+    sober: false,
+    text: 'Você chegou ao fim da história. Deus cumpre o que promete.',
+  },
 ];
 
 export const celebrationLine = (index: number) =>
@@ -380,6 +448,16 @@ export const gifts: Gift[] = [
       'Um presente: o desenho do templo, a casa de Deus.',
     ),
   },
+  {
+    id: 'coroa',
+    afterPhase: 7,
+    phase: 7,
+    name: 'A coroa',
+    line: voice.narration(
+      'presente-coroa',
+      'Um presente: a coroa. Ela lembra que Jesus é o Rei para sempre.',
+    ),
+  },
 ];
 
 /** Davi não tem jogo de pares. */
@@ -391,7 +469,7 @@ export const nameLine = voice.narration('nome-davi', 'Davi, pastor e rei.');
 /** Ao abrir "Histórias". */
 export const storyLine = voice.narration(
   'historia-davi',
-  'Davi, pastor e rei. Deus escolheu um pastorzinho para ser rei do seu povo.',
+  'Davi, pastor e rei. Deus escolheu Davi, perdoou o seu pecado e prometeu um Rei para sempre: Jesus.',
 );
 
 /** Ao abrir "Pessoas". */

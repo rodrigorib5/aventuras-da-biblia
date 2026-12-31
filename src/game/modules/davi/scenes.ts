@@ -499,6 +499,87 @@ class MaterialsScene extends SceneBase {
   }
 }
 
+/** O templo na cena: o meio, o chão dele e o lado do desenho. */
+const TEMPLE = { x: 640, y: 660, size: 660 };
+
+/**
+ * As três partes do mesmo desenho (400 x 400), na ordem da obra: a base de
+ * pedras, as paredes e a entrada.
+ */
+const PARTS = [
+  {
+    id: 'templo-pedras',
+    crop: [0, 292, 400, 108],
+    spot: [640, 600, 100],
+  },
+  { id: 'templo-paredes', crop: [183, 0, 217, 292], spot: [800, 380, 115] },
+  { id: 'templo-porta', crop: [0, 0, 183, 292], spot: [465, 410, 115] },
+] as const;
+
+/**
+ * O canteiro da obra. Davi idoso fala com Salomão só no começo: quando a
+ * construção começa, já não está na cena. A morte dele não se desenha.
+ */
+class TempleScene extends SceneBase {
+  draw(): void {
+    sky(this, 0x9bdcff, 0xfff0d6);
+    cloud(this, 200, 110);
+    cloud(this, 760, -230);
+    art(this, 90, 90, 'sol', 120);
+    const g = this.add.graphics();
+    hill(g, 120, 600, 800, 190, 0x9fdd7a);
+    hill(g, 1100, 600, 800, 230, 0x9fdd7a);
+    band(g, 0xd8b989, 540);
+    // O lugar marcado da obra, com as pedras que esperam.
+    g.fillStyle(0xc4a271).fillEllipse(TEMPLE.x, 645, 660, 70);
+    for (const [x, y, size] of [
+      [380, 640, 120],
+      [920, 650, 130],
+      [640, 615, 110],
+    ])
+      art(this, x, y, 'pedra', size);
+
+    person(this, 190, 720, 'salomao', 1.5).setDepth(5);
+    const david = person(this, 370, 730, 'daviIdoso', 1.5).setDepth(5);
+    const workers = [
+      person(this, 830, 750, 'irmao1', 1.15),
+      person(this, 960, 735, 'irmao3', 1.15),
+      person(this, 55, 750, 'levita', 1.1),
+    ];
+    for (const worker of workers) worker.setDepth(6);
+
+    this.sequence(
+      PARTS.map(({ id, crop, spot: [x, y, radius] }) => ({
+        id,
+        x,
+        y,
+        radius,
+        run: () => {
+          david.setVisible(false);
+          this.raise(crop);
+        },
+      })),
+    );
+  }
+
+  /** Uma parte sobe até o lugar; com "reduzir movimento", aparece pronta. */
+  private raise([x, y, width, height]: readonly number[]): void {
+    const part = art(
+      this,
+      TEMPLE.x,
+      TEMPLE.y + 40,
+      'templo',
+      TEMPLE.size,
+      0.5,
+      0.93,
+    )
+      .setCrop(x, y, width, height)
+      .setDepth(2)
+      .setAlpha(0);
+    this.slide(part, { y: TEMPLE.y, alpha: 1 }, 900);
+  }
+}
+
 /** As cenas de alvos; a de buscar o povo está em procession.ts. */
 export const SCENES: Record<
   Exclude<DaviSceneId, 'rei'>,
@@ -509,4 +590,5 @@ export const SCENES: Record<
   saul: SaulScene,
   perdao: ForgivenessScene,
   materiais: MaterialsScene,
+  templo: TempleScene,
 };

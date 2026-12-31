@@ -29,7 +29,7 @@ import { reload } from './reload';
 test.use({ serviceWorkers: 'block' });
 
 const { story, questionsOf } = episodes.davi;
-const [pastor, golias, saul, rei, perdao, materiais] = story.scenes;
+const [pastor, golias, saul, rei, perdao, materiais, templo] = story.scenes;
 
 const DRAFT = 'Rascunho – aguardando revisão bíblica';
 const GIFT = 'Um presente: uma ovelha do rebanho que Davi cuidava.';
@@ -274,9 +274,10 @@ test('a fase 3 toca a harpa, acha a caverna e dá a harpa', async ({ page }) => 
   await expect(page.locator('.level-confetti')).toHaveCount(1);
   await button(page, 'Continuar').click();
   await expect(node(page, 3)).toHaveAccessibleName(/concluída/);
-  // A harpa não ocupa lugar no caminho.
-  await expect(page.locator('.level-gift')).toHaveCount(1);
+  // A harpa não ocupa lugar no caminho: os dois são a ovelha e a coroa.
+  await expect(page.locator('.level-gift')).toHaveCount(2);
   await expect(button(page, 'Presente: A ovelha')).toBeVisible();
+  await expect(button(page, 'Presente fechado')).toBeVisible();
 });
 
 test('a fase 4 reúne o povo, toca e leva a arca a Jerusalém', async ({
@@ -378,6 +379,40 @@ test('a fase 6 separa os materiais, monta o desenho e dá o templo', async ({
   for (const index of PIECES) await slot(page, index).click();
   await expect(page.getByText(game.done)).toBeVisible();
   await expect(page.getByText(gift)).toHaveCount(0);
+});
+
+test('a fase 7 ergue o templo em três toques e dá a coroa', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await startAfter(page, 6);
+  await node(page, 7).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await told(page, templo.narratorText);
+
+  const spots = templo.activity!.hotspots;
+  for (const [i, [x, y]] of [
+    [640, 600],
+    [800, 380],
+    [465, 410],
+  ].entries()) {
+    await tapUntil(page, x, y, i + 1, spots.length);
+    await told(page, spots[i].say!);
+  }
+  await told(page, templo.activity!.done);
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+
+  await answerQuiz(page, 6, 'davi');
+  await expect(card(page)).toContainText(
+    'Você chegou ao fim da história. Deus cumpre o que promete.',
+  );
+  await expect(card(page)).toContainText(
+    'Um presente: a coroa. Ela lembra que Jesus é o Rei para sempre.',
+  );
+  await expect(page.locator('.level-confetti')).toHaveCount(1);
+  await button(page, 'Continuar').click();
+  await expect(node(page, 7)).toHaveAccessibleName(/concluída/);
+  await expect(button(page, 'Presente: A coroa')).toBeVisible();
 });
 
 /** 0,05 s de silêncio em WAV: uma voz que termina logo. */
