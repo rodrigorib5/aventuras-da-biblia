@@ -31,7 +31,7 @@ Não mude sem escrever a migração e testá-la a partir de dados antigos:
 | Manifesto            | `id`, `start_url` e `scope` iguais a `/aventuras-da-biblia/`; mudar cria outro app                                                                                                                  |
 | Figuras dos perfis   | Os ids de `AVATAR_IDS` ([profileService.ts](../src/services/profileService.ts))                                                                                                                     |
 | Fases                | O progresso é a quantidade concluída (Noé 0 a 6, Moisés 0 a 7): inserir, tirar ou reordenar fases muda o sentido                                                                                    |
-| Atividades           | Noé: `monte-arca` e `pares`; Moisés: `monte-arbusto` e `pares-saida`                                                                                                                                |
+| Atividades           | Noé: `monte-arca` e `pares`; Moisés: `monte-arbusto` e `pares-saida`; Davi: `monte-templo`                                                                                                          |
 
 **Arquivo de cópia.** Está no formato 2. Um campo, uma história, uma atividade
 ou uma figura nova aumenta o `formatVersion`
@@ -48,7 +48,9 @@ mas **não entra na cópia**, e restaurar uma cópia o apaga.
 ## Trocar um desenho provisório
 
 Em Davi, ainda são provisórios Jessé, Samuel, os irmãos, o soldado de Israel,
-Jônatas, o levita, Natã e os objetos em SVG. Para trocar:
+Jônatas, o levita, Natã, Davi idoso e os objetos em SVG. Salomão e o templo vêm
+das folhas do responsável pelo projeto (os pés de Salomão são emendados, por
+`make-art-davi-0904.py`, na pasta da fase). Para trocar:
 
 - **Pessoa:** substitua o arquivo de mesmo nome em `public/art/` (WebP de
   400 x 400, fundo transparente, pés a 93,5% da altura). Nada mais muda.

@@ -13,6 +13,8 @@ import type {
   StoryId,
 } from '../src/content/episode.ts';
 import { touchLine } from '../src/content/episode.ts';
+import * as davi from '../src/content/davi.ts';
+import { quizLines as daviQuizLines } from '../src/content/davi-quiz.ts';
 import * as moises from '../src/content/moises.ts';
 import { quizLines as moisesQuizLines } from '../src/content/moises-quiz.ts';
 import * as noe from '../src/content/noe.ts';
@@ -31,6 +33,8 @@ interface Book {
   file: string;
   review: string;
   play: string;
+  /** Mais uma linha sobre o estado, quando há o que distinguir da revisão. */
+  approval?: string;
   /** Como o documento apresenta uma fala encenada. */
   drama: string;
   memory: string;
@@ -78,10 +82,26 @@ function moisesPoints(): string[] {
   ];
 }
 
-// Davi ainda não tem documento: o texto não está completo.
-type Reviewed = Exclude<StoryId, 'davi'>;
+function daviPoints(): string[] {
+  const { scenes, sensitivityNotes } = davi.daviStory;
+  const scene = (id: davi.DaviSceneId) =>
+    scenes.find((item) => item.id === id)!;
+  const forgiveness = scene('perdao');
+  const death = sensitivityNotes.find((note) =>
+    note.includes('2 Samuel 12.13–14'),
+  )!;
+  return [
+    `**A frase da fase 5 sobre a esposa e o homem que morreu.** A criança ouve: "${forgiveness.narratorText}" (2 Samuel 11). Ela é dita assim por decisão do responsável pelo projeto. Está adequada para 4 a 6 anos?`,
+    `**A morte do filho.** Entra na narração, em poucas palavras, por decisão do responsável pelo projeto: "${forgiveness.activity!.hotspots.at(-1)!.say}" (2 Samuel 12.13–23). Fica assim, ou vai só para o adulto?`,
+    '**A fase 5 não tem desafio.** Também não tem brincadeira, música, festa nem presente: só se ouve, com Natã e Davi na tela. A escolha é boa?',
+    `**A nota sobre 2 Samuel 12.13–14.** O adulto tem esta orientação: "${death}" Ela está certa e basta?`,
+    `**A promessa de 2 Samuel 7 aplicada a Jesus.** A criança ouve, na fase 4: "${scene('rei').meeting!.closing}" E no fim da fase 7: "${scene('templo').activity!.done}" (2 Samuel 7.12–16; Lucas 1.32–33). As duas frases estão certas e cabem para esta idade?`,
+    '**Falas acrescentadas ao roteiro.** O roteiro trazia a narração de cada fase. Foram acrescentadas as instruções, as contagens, os dois convites encenados de Davi, os desafios, as descrições das pessoas e as falas dos presentes. Todas estão neste documento e pedem a mesma conferência.',
+    '**"Não fez isso", na caverna (1 Samuel 24).** A criança ouve que Davi pôde ferir Saul, mas não fez isso. A narração deixa de fora que ele cortou a ponta do manto do rei (1 Samuel 24.4–5). Pode ficar assim?',
+  ];
+}
 
-const BOOKS: Record<Reviewed, Book> = {
+const BOOKS: Record<StoryId, Book> = {
   noe: {
     file: 'revisao-noe.md',
     review: 'noe-review.ts',
@@ -150,9 +170,50 @@ const BOOKS: Record<Reviewed, Book> = {
       [noe.cueLine, noe.levelMap, noe.collectionLine, almostLine, showLine],
     ],
   },
+  davi: {
+    file: 'revisao-davi.md',
+    review: 'davi-review.ts',
+    play: `Os desenhos e a voz só aparecem no app. A história ainda não é oferecida no início: abra <${APP}#davi>. Vale a pena jogar as sete fases além de ler.`,
+    approval:
+      'O roteiro foi aprovado pelo responsável pelo projeto, para o app poder ser construído. **Isso não é revisão bíblico-teológica.** O registro continua vazio até um revisor ler este documento.',
+    drama: 'fala criada para Davi',
+    memory: 'Achar os pares',
+    puzzle: 'Montar o desenho do templo',
+    build: 'montar o desenho',
+    gather: {
+      people: 'Buscar as pessoas',
+      gathered: 'Com todos reunidos',
+      closing: 'Ao terminar',
+    },
+    check: [],
+    opening: [
+      `Ao abrir o mapa desta história (só falado): ${davi.nameLine.text}`,
+    ],
+    storyLine: davi.storyLine,
+    peopleLine: davi.peopleLine,
+    closedGiftLine: davi.closedGiftLine,
+    notes: {
+      golias:
+        'A queda de Golias é só narrada: a cena não desenha o golpe nem o ferimento.',
+      saul: 'As três cordas da harpa só soam, sem fala. Saul não é tocado, e não há lança nem faca no desenho.',
+      rei: 'Depois dos instrumentos, a criança toca no povo três vezes, sem fala, e ele sobe até Jerusalém. A arca vai nos ombros dos levitas, por varas. A promessa é só narrada: não há figura do rei que vem.',
+      perdao:
+        'Sem brincadeira, música, desafio, festa nem presente. Cada passo espera a voz terminar. Só Natã e Davi aparecem: o pecado e as mortes não são desenhados.',
+      templo:
+        'Davi, idoso, está na cena só no começo, com Salomão. No primeiro toque ele já não está: a sua morte é narrada e não desenhada.',
+    },
+    decide: daviPoints,
+    allLines: davi.allLines,
+    quizLines: daviQuizLines,
+    alsoInCode: () => [
+      davi.celebrations,
+      davi.gifts,
+      [noe.cueLine, noe.levelMap, noe.collectionLine, almostLine, showLine],
+    ],
+  },
 };
 
-const bookOf = (episode: Episode) => BOOKS[episode.id as Reviewed];
+const bookOf = (episode: Episode) => BOOKS[episode.id];
 
 export const reviewFile = (episode: Episode) => bookOf(episode).file;
 
@@ -325,6 +386,7 @@ export function reviewDocument(episode: Episode): string {
     '',
     `- **Código deste texto:** \`${code}\``,
     `- **Estado:** fica registrado no arquivo \`src/content/${book.review}\`. Enquanto não for \`approved\` (aprovado) ou \`published\` (publicado), o app mostra "Rascunho – aguardando revisão bíblica".`,
+    ...(book.approval ? [`- ${book.approval}`] : []),
     '',
     '## 2. O que conferir',
     '',

@@ -11,6 +11,15 @@ explica. Só isso tira o aviso daquela história.
 | ---------------- | -------------------------------------- | --------------- |
 | Noé e a arca     | [revisao-noe.md](revisao-noe.md)       | `cf5e3e2dbfba`  |
 | Moisés e o êxodo | [revisao-moises.md](revisao-moises.md) | `be4a4eda3c94`  |
+| Davi             | [revisao-davi.md](revisao-davi.md)     | `ec61119fd441`  |
+
+**Davi está não revisado** e ainda não é oferecido no início: as sete fases se
+abrem só pelo endereço `#davi`. O roteiro dele foi aprovado pelo responsável pelo
+projeto, o que não é revisão bíblico-teológica. O texto está completo, e a voz
+definitiva já pode ser gravada: um mp3 por fala em `public/audio/davi`, um para
+cada id de [davi-audio.json](../src/content/davi-audio.json), com o texto que o
+app mostra. Se o revisor pedir uma mudança de texto, a fala tem de ser gravada
+de novo.
 
 As fases 1 e 4 de Noé ganharam três toques cada, e a voz pode pedir o toque:
 o documento de Noé passou a dizer isso, e o código dele mudou. Quem for aprovar
@@ -39,7 +48,7 @@ Cada item tem um destes estados:
 | Perfis e progresso continuam depois de atualizar            | No ar        | Perfis criados em uma versão e conferidos na seguinte, em um Chromium de teste; mais [update.spec.ts](../tests/e2e/pwa/update.spec.ts) no build local |
 | Aparelhos reais (Android, iPhone ou iPad, Windows, teclado) | **Pendente** | Roteiro em [aparelhos.md](aparelhos.md)                                                                                                               |
 | Uso com crianças de 4 a 6 anos, nas duas histórias          | **Pendente** | Parte "Com a criança" do [roteiro](aparelhos.md)                                                                                                      |
-| Revisão bíblico-teológica                                   | **Pendente** | Os dois documentos e códigos acima                                                                                                                    |
+| Revisão bíblico-teológica                                   | **Pendente** | Os três documentos e códigos acima                                                                                                                    |
 | Acessibilidade e linguagem revistas com adultos             | **Pendente** | Inclui leitor de tela na proteção de adulto, nunca testado                                                                                            |
 | Direção visual, nome do mundo, arte e voz finais            | **Pendente** | Os desenhos e a voz atuais são provisórios                                                                                                            |
 

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Scene } from '../../src/content/episode';
 import { episodes } from '../../src/content/episodes';
@@ -25,7 +26,7 @@ import {
   solved,
   START,
 } from '../../src/features/episode/quizLogic';
-import { reviewDocument } from '../../scripts/review-doc';
+import { reviewDocument, textCode } from '../../scripts/review-doc';
 
 // O maior texto que um painel mostra, e que cabe em 320x568.
 const PANEL = 334;
@@ -534,5 +535,85 @@ describe('episódio de Davi', () => {
     expect(
       openGifts(gifts, { completed: 7, activities: [] }).map((gift) => gift.id),
     ).toEqual(['ovelha', 'harpa', 'coroa']);
+  });
+});
+
+describe('documento do revisor de Davi', () => {
+  const episode = episodes.davi;
+  const doc = reviewDocument(episode);
+
+  it('está em dia (rode npm run review-doc)', () => {
+    expect(readFileSync('docs/revisao-davi.md', 'utf8')).toBe(doc);
+  });
+
+  it('traz cada texto, cada referência e o código', () => {
+    const written = [
+      ...lines().map((line) => line.text),
+      ...daviStory.biblicalReferences,
+      ...daviStory.scenes.flatMap((scene) => [scene.reference, scene.picture]),
+      ...daviStory.characters.flatMap((person) => person.references),
+      ...quiz.map((question) => question.reference),
+      ...daviStory.talk.flatMap((entry) => [entry.question, entry.reference]),
+      ...daviStory.parentNotes,
+      ...daviStory.sensitivityNotes,
+      textCode(episode),
+    ];
+    for (const text of written) expect(doc).toContain(text);
+    expect(doc).toContain('src/content/davi-review.ts');
+    expect(doc).not.toContain('undefined');
+  });
+
+  it('pede as decisões do revisor e diz que o roteiro não é revisão', () => {
+    const points = doc.slice(doc.indexOf('Pontos para o revisor decidir'));
+    for (const text of [
+      'esposa de outro homem',
+      'ficou doente e morreu',
+      'não tem desafio',
+      '2 Samuel 12.13–14',
+      '2 Samuel 7',
+      'acrescentadas ao roteiro',
+      'não fez isso',
+      '1 Samuel 24.4–5',
+    ]) {
+      expect(points).toContain(text);
+    }
+    expect(doc).toContain('Isso não é revisão bíblico-teológica.');
+    expect(doc).not.toMatch(/noe-review|moises-review|para o Noé/);
+  });
+
+  it('o código muda com texto, referência ou resposta, e não com o registro', () => {
+    const before = textCode(episode);
+    const [scene] = daviStory.scenes;
+    const { narratorText, reference } = scene;
+    const { answer: right } = quiz[0];
+    const changes: [() => void, () => void][] = [
+      [
+        () => (scene.narratorText = `${narratorText} Outra frase.`),
+        () => (scene.narratorText = narratorText),
+      ],
+      [
+        () => (scene.reference = '1 Samuel 1'),
+        () => (scene.reference = reference),
+      ],
+      [() => (quiz[0].answer = ['um-boi']), () => (quiz[0].answer = right)],
+    ];
+    for (const [change, undo] of changes) {
+      change();
+      expect(textCode(episode)).not.toBe(before);
+      undo();
+      expect(textCode(episode)).toBe(before);
+    }
+    const approved = {
+      editorialStatus: 'approved',
+      reviewer: 'Alguém',
+      approvedAt: '2026-01-01',
+      textCode: before,
+    } as const;
+    const signed = {
+      ...episode,
+      story: { ...episode.story, review: approved },
+    };
+    expect(textCode(signed)).toBe(before);
+    expect(reviewDocument(signed)).toBe(doc);
   });
 });

@@ -261,8 +261,8 @@ fora dos alvos.
 
 ## Montar o desenho
 
-Na fase 2 de cada história, depois da cena, a criança monta um desenho (a arca,
-ou o arbusto que pegava fogo): um quadro de 3 por 2, com uma peça por vez, e um toque no lugar dela. Errar só convida a tentar de
+Na fase 2 de Noé e de Moisés e na fase 6 de Davi, depois da cena, a criança monta
+um desenho (a arca, o arbusto que pegava fogo ou o templo): um quadro de 3 por 2, com uma peça por vez, e um toque no lugar dela. Errar só convida a tentar de
 novo; depois de dois erros o lugar certo fica destacado. Não há tempo, vidas nem
 pontos, e "Mapa" sai sem perder a fase já concluída.
 
@@ -307,10 +307,11 @@ jogar de novo uma fase funciona e não repete o presente. O mapa mostra os dois
 presentes do caminho, que podem ser tocados e ouvidos quantas vezes a criança
 quiser.
 
-Davi, ainda em construção, já entrega dois: a ovelha, depois da fase 1, e a
-harpa, depois da fase 3. A harpa não aparece no caminho do mapa
-(`trail: false`, em [davi.ts](src/content/davi.ts)), e "Presentes" ainda não
-oferece a história.
+Davi, que ainda não é oferecido no início, também entrega quatro: a ovelha,
+depois da fase 1; a harpa, depois da fase 3; o desenho do templo, ao montá-lo na
+fase 6; e a coroa, depois da fase 7. No caminho do mapa ficam a ovelha e a coroa
+(a harpa tem `trail: false`, em [davi.ts](src/content/davi.ts)), e "Presentes"
+ainda não oferece a história.
 
 As atividades feitas ficam, por perfil, nas chaves `noeActivities:<id>` e
 `moisesActivities:<id>` do depósito `settings` (um JSON como
@@ -343,6 +344,11 @@ Há um documento e um registro por história:
 | ---------------- | ------------------------------------------------ | ------------------------------------------------------------ |
 | Noé e a arca     | [docs/revisao-noe.md](docs/revisao-noe.md)       | [src/content/noe-review.ts](src/content/noe-review.ts)       |
 | Moisés e o êxodo | [docs/revisao-moises.md](docs/revisao-moises.md) | [src/content/moises-review.ts](src/content/moises-review.ts) |
+| Davi             | [docs/revisao-davi.md](docs/revisao-davi.md)     | [src/content/davi-review.ts](src/content/davi-review.ts)     |
+
+Davi tem o código `ec61119fd441` e **não foi revisado**. O roteiro foi aprovado
+pelo responsável pelo projeto para o app ser construído: isso não é revisão
+bíblica, e o registro continua vazio.
 
 O estado de cada episódio fica só no registro dele. Enquanto não for `approved`
 ou `published`, o app mostra "Rascunho – aguardando revisão bíblica" nas telas
@@ -351,9 +357,9 @@ história. **Só um revisor humano
 muda esses arquivos.**
 
 1. O revisor recebe o documento da história, que traz textos, falas, perguntas,
-   respostas, referências, um **código do texto** e os passos do registro. O de
-   Moisés tem ainda os pontos que só ele decide. Os dois se leem direto no
-   GitHub.
+   respostas, referências, um **código do texto** e os passos do registro. Os
+   de Moisés e de Davi têm ainda os pontos que só ele decide. Todos se leem
+   direto no GitHub.
 2. Se aprovar, registra no arquivo o estado, o nome que pode ser público, a data
    (AAAA-MM-DD) e o código do documento que leu.
 3. O `npm run check` recusa uma aprovação sem nome, sem data, com data futura ou
@@ -418,10 +424,15 @@ As falas de Noé e de Moisés foram geradas no ElevenLabs, uma por arquivo. O
 `narration` só refaz um arquivo quando o texto dele muda ou o arquivo falta, e
 aí a fala sai na voz do Piper: regrave-a no ElevenLabs.
 
-A história de Davi está em construção: só abre pelo endereço `#davi`, e nenhuma
-tela a oferece. Hoje vão até a fase 5, de sete. A voz dela é **provisória**,
-toda do Piper, e será regravada no ElevenLabs pelo responsável pelo projeto
-quando o texto fechar. As notas da harpa não são gravações: o app as sintetiza
+A história de Davi tem as sete fases, mas só abre pelo endereço `#davi`: nenhuma
+tela a oferece ainda. A voz dela é **provisória**, toda do Piper. O texto está
+completo, e o responsável pelo projeto já pode gravar a voz definitiva no
+ElevenLabs: um mp3 por fala em `public/audio/davi`, com o nome do id de
+[davi-audio.json](src/content/davi-audio.json), que lista os ids (ele guarda só a
+assinatura de cada texto; o texto está em [davi.ts](src/content/davi.ts),
+[davi-quiz.ts](src/content/davi-quiz.ts) e
+[docs/revisao-davi.md](docs/revisao-davi.md)). Uma mudança de texto pedida pelo
+revisor exige regravar a fala. As notas da harpa não são gravações: o app as sintetiza
 na hora, assim como o tamborim e os címbalos, e "Efeitos" as desliga.
 
 A fase 5, "O pecado e o perdão", não tem brincadeira, desafio, música, festa nem
