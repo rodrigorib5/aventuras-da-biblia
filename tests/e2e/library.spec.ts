@@ -44,6 +44,7 @@ const STORIES = [
   { story: 'noe', phases: 6 },
   { story: 'moises', phases: 7 },
   { story: 'davi', phases: 7 },
+  { story: 'daniel', phases: 6 },
 ] as const;
 
 for (const { story: id, phases } of STORIES) {
@@ -131,7 +132,9 @@ for (const { story: id, phases } of STORIES) {
     await expect.poll(() => asked(peopleLine)).toBe(true);
 
     const group = page.getByRole('group', { name: 'Pessoas da história' });
-    await expect(group.getByRole('button')).toHaveCount(6);
+    await expect(group.getByRole('button')).toHaveCount(
+      story.characters.length,
+    );
     const card = page.locator('.person-card');
     // Começa pela primeira, sem a criança tocar em nada.
     await expect(card.getByRole('heading', { level: 2 })).toHaveText(

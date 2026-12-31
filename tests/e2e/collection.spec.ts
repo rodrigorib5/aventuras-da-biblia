@@ -203,6 +203,7 @@ for (const { story, name, activity, locked } of [
     locked: 'arbusto',
   },
   { story: 'davi', name: 'Davi', activity: undefined, locked: 'templo' },
+  { story: 'daniel', name: 'Daniel', activity: undefined, locked: 'pedra' },
 ] as const) {
   test(`em ${name}, os quatro presentes dela: fechados, e abertos pelo progresso`, async ({
     page,
@@ -234,7 +235,7 @@ for (const { story, name, activity, locked } of [
 
     await writeRecord(page, 'settings', {
       key: `${story}Progress:${id}`,
-      value: '7',
+      value: String(episode.story.scenes.length),
     });
     await writeRecord(page, 'settings', {
       key: `${story}Activities:${id}`,

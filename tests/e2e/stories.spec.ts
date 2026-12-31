@@ -45,7 +45,7 @@ for (const story of STORIES) {
   }) => {
     const asked = watchAudio(page);
     await page.goto('./');
-    await expect(page.getByRole('button', { name: /^Jogar: / })).toHaveCount(3);
+    await expect(page.getByRole('button', { name: /^Jogar: / })).toHaveCount(4);
     const draft = STORIES.some((id) => !isApproved(episodes[id].story.review));
     await expect(page.getByText('Rascunho', { exact: true })).toHaveCount(
       draft ? 1 : 0,
@@ -182,7 +182,7 @@ test('o aviso de rascunho acompanha a história escolhida em cada tela', async (
   }
 });
 
-for (const story of ['moises', 'davi'] as const) {
+for (const story of ['moises', 'davi', 'daniel'] as const) {
   test(`o endereço "#${story}" não abre mais nada`, async ({ page }) => {
     await page.goto(`./#${story}`);
     await expect(storyButton(page, story)).toBeVisible();
@@ -221,9 +221,9 @@ test('jogar uma fase de Moisés pelo início não mexe em Noé', async ({
   await expect(node(page, 1)).toHaveAccessibleName(/aberta/);
 });
 
-const SOON = ['Daniel', 'Ester', 'Jesus'];
+const SOON = ['Ester', 'Jesus'];
 
-test('o mapa de "Histórias" tem seis paradas em ordem, e três se jogam', async ({
+test('o mapa de "Histórias" tem seis paradas em ordem, e quatro se jogam', async ({
   page,
 }) => {
   const asked = watchAudio(page);
@@ -236,9 +236,10 @@ test('o mapa de "Histórias" tem seis paradas em ordem, e três se jogam', async
     'Noé',
     'Moisés',
     'Davi',
+    'Daniel',
     ...SOON.map((name) => `${name} Em breve`),
   ]);
-  await expect(map.getByRole('button')).toHaveCount(3);
+  await expect(map.getByRole('button')).toHaveCount(4);
   for (const story of STORIES) {
     await expect(pickStory(page, story).locator('img')).toBeVisible();
   }
@@ -247,7 +248,7 @@ test('o mapa de "Histórias" tem seis paradas em ordem, e três se jogam', async
   // "Em breve": sem figura, e o toque não escolhe nem fala nada.
   asked.length = 0;
   for (const [index, name] of SOON.entries()) {
-    const stop = stops.nth(index + 3);
+    const stop = stops.nth(index + 4);
     await expect(stop.locator('img')).toHaveCount(0);
     await stop.getByText(name).click();
     await expect(pickStory(page, 'noe')).toHaveAttribute(
@@ -265,13 +266,13 @@ for (const [width, height] of [
   [568, 320],
   [844, 390],
 ]) {
-  test(`os três desenhos cabem inteiros em ${width}x${height}`, async ({
+  test(`os quatro desenhos cabem inteiros em ${width}x${height}`, async ({
     page,
   }) => {
     test.skip(test.info().project.name !== 'retrato', 'define os tamanhos');
     await page.setViewportSize({ width, height });
     await page.goto('./');
-    await expect(page.getByRole('button', { name: /^Jogar: / })).toHaveCount(3);
+    await expect(page.getByRole('button', { name: /^Jogar: / })).toHaveCount(4);
     await expectLayout(page, 'início');
     await expectNoScroll(page, 'início');
     for (const story of STORIES) {

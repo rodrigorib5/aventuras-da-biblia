@@ -95,6 +95,7 @@ test('de cada tela aberta pelo início, voltar leva ao início', async ({
     'Jogar: Noé e a arca',
     'Jogar: Moisés e o êxodo',
     'Jogar: Davi, pastor e rei',
+    'Jogar: Daniel, fiel a Deus',
     'Histórias',
     'Pessoas',
     'Presentes',

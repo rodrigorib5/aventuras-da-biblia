@@ -1578,11 +1578,13 @@
   display: flex;
   flex-shrink: 0;
   justify-content: center;
-  gap: var(--space-3);
+  align-self: stretch;
+  gap: var(--space-2);
 }
 
 .story-picker button {
-  width: 4.5rem;
+  flex: 0 1 4.5rem;
+  min-width: 60px;
   min-height: 60px;
   height: 60px;
   padding: 2px;
@@ -1631,6 +1633,11 @@
     align-self: center;
   }
 
+  /* Na coluna, a base flexível valeria para a altura. */
+  .library > .story-picker button {
+    flex: none;
+  }
+
   .library > :is(.story-card, .person-card) {
     grid-column: 2;
     align-self: stretch;
@@ -1640,6 +1647,23 @@
   .library > .people {
     grid-column: 2;
     justify-self: center;
+  }
+}
+
+/* Na menor altura deitada a coluna de quatro não cabe: duas de dois. */
+@media (orientation: landscape) and (max-height: 359px) {
+  .library > .story-picker {
+    display: grid;
+    grid-template-columns: repeat(2, 60px);
+  }
+
+  /* A coluna a mais estreita o cartão: o desenho cede largura ao texto. */
+  .library > .person-card {
+    gap: var(--space-2);
+  }
+
+  .library > .person-card .person-art {
+    flex: 1 1 0;
   }
 }
 

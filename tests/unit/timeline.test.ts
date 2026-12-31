@@ -19,10 +19,9 @@ describe('mapa da cronologia', () => {
     expect(TIMELINE.flatMap((stop) => stop.story ?? [])).toEqual(STORY_IDS);
   });
 
-  it('três se jogam, e três esperam "Em breve"', () => {
-    expect(TIMELINE.filter((stop) => stop.story)).toHaveLength(3);
+  it('quatro se jogam, e duas esperam "Em breve"', () => {
+    expect(TIMELINE.filter((stop) => stop.story)).toHaveLength(4);
     expect(TIMELINE.filter((stop) => !stop.story).map((s) => s.name)).toEqual([
-      'Daniel',
       'Ester',
       'Jesus',
     ]);

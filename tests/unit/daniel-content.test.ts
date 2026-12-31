@@ -139,11 +139,11 @@ describe('episódio de Daniel', () => {
     expect(isApproved(danielReview)).toBe(false);
   });
 
-  it('ainda não é oferecido por nenhuma tela nem entra na cópia', () => {
-    expect(STORY_IDS).toEqual(['noe', 'moises', 'davi']);
+  it('é a quarta história das telas e tem a parada no mapa', () => {
+    expect(STORY_IDS).toEqual(['noe', 'moises', 'davi', 'daniel']);
     expect(BACKUP_STORIES).not.toContain('daniel');
     const stop = TIMELINE.find((item) => item.name === 'Daniel')!;
-    expect(stop.story).toBeUndefined();
+    expect(stop.story).toBe('daniel');
     expect(PHASES.daniel).toBe(6);
   });
 

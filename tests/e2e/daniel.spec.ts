@@ -1,4 +1,4 @@
-/** A história de Daniel, por enquanto aberta só pelo endereço (#daniel). */
+/** A história de Daniel, aberta pelo desenho do início e pelo mapa. */
 import { expect, test, type Page } from '@playwright/test';
 import { episodes } from '../../src/content/episodes';
 import { PIECES } from '../../src/features/episode/puzzleLogic';
@@ -8,6 +8,7 @@ import {
   clickUntilGone,
   openStory,
   passGame,
+  pickStory,
   playPhase,
   playScene,
   slot,
@@ -90,12 +91,10 @@ async function openDaniel(page: Page): Promise<void> {
   await expect(title(page)).toBeVisible();
 }
 
-test('#daniel abre o mapa em rascunho, e o "#" sai do endereço', async ({
+test('o desenho de Daniel no início abre o mapa em rascunho', async ({
   page,
 }) => {
-  await page.goto('./#daniel');
-  await expect(title(page)).toBeVisible();
-  await expect.poll(() => new URL(page.url()).hash).toBe('');
+  await openDaniel(page);
   await expect(page.getByText(DRAFT)).toBeVisible();
   await expect(node(page, 1)).toHaveAccessibleName(
     'Fase 1: Daniel na Babilônia (aberta)',
@@ -104,38 +103,44 @@ test('#daniel abre o mapa em rascunho, e o "#" sai do endereço', async ({
   await expect(storyButton(page, 'noe')).toBeVisible();
 });
 
-test('nenhuma tela do app oferece Daniel', async ({ page }) => {
+test('o endereço "#daniel" abre o início, e não a história', async ({
+  page,
+}) => {
+  await page.goto('./#daniel');
+  await expect(storyButton(page, 'daniel')).toBeVisible();
+  await expect(title(page)).toHaveCount(0);
+  await expect(node(page, 1)).toHaveCount(0);
+  await expect.poll(() => new URL(page.url()).hash).toBe('');
+});
+
+test('tocar em Daniel no mapa de "Histórias" diz o nome e abre o mapa dele', async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(request.url()));
   await page.goto('./');
-  const offered = () =>
-    page.getByRole('button', { name: /Daniel, fiel a Deus/ });
-  await expect(storyButton(page, 'noe')).toBeVisible();
-  await expect(offered()).toHaveCount(0);
-  for (const screen of ['Histórias', 'Pessoas', 'Presentes']) {
-    await button(page, screen).click();
-    await expect(button(page, 'Início')).toBeVisible();
-    await expect(
-      page.getByRole('group', { name: 'Escolher a história' }),
-    ).toBeVisible();
-    await expect(offered()).toHaveCount(0);
-    if (screen === 'Histórias') {
-      await expect(page.getByText('Daniel Em breve')).toBeVisible();
-    }
-    await button(page, 'Início').click();
-  }
-  // Nem depois de aberta pelo endereço: as telas voltam para Noé.
-  await openStory(page, 'daniel');
+  await button(page, 'Histórias').click();
+  await pickStory(page, 'daniel').click();
+  await expect(pickStory(page, 'daniel')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByText(DRAFT)).toBeVisible();
+  await expect(page.locator('.story-card h2')).toHaveText(story.title);
+  const spoken = episodes.daniel.storyLine.id;
+  await expect
+    .poll(() => asked.some((url) => url.endsWith(`daniel/${spoken}.mp3`)))
+    .toBe(true);
+  await button(page, 'Jogar').click();
   await expect(title(page)).toBeVisible();
-  await button(page, 'Início').click();
-  await button(page, 'Pessoas').click();
-  await expect(
-    page.getByRole('button', {
-      name: episodes.noe.story.title,
-      exact: true,
-    }),
-  ).toHaveAttribute('aria-pressed', 'true');
-  await button(page, 'Início').click();
-  await openParents(page);
-  await expect(page.locator('.progress-panel')).not.toContainText(story.title);
+
+  // O voltar do aparelho anda um passo por vez.
+  await node(page, 1).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await page.goBack();
+  await expect(node(page, 1)).toBeVisible();
+  await page.goBack();
+  await expect(storyButton(page, 'daniel')).toBeVisible();
 });
 
 test('"Para o adulto" no mapa traz a nota de Daniel', async ({ page }) => {

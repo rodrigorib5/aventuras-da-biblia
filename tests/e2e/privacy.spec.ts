@@ -164,6 +164,7 @@ test('um passeio por todas as telas só busca os arquivos do app e não envia na
   for (const [story, of] of [
     ['moises', 'de Moisés'],
     ['davi', 'de Davi'],
+    ['daniel', 'de Daniel'],
   ] as const) {
     await openStory(page, story);
     await expect(page.getByRole('button', { name: /^Fase 1:/ })).toBeVisible();

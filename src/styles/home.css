@@ -108,8 +108,8 @@
   margin: 0;
 }
 
-/* Os três desenhos grandes, em uma fileira: cada um é o botão da sua
-   história. */
+/* Os quatro desenhos grandes, em uma fileira deitado e em duas em pé: cada
+   um é o botão da sua história. */
 .home-stories {
   grid-area: stories;
   display: flex;
@@ -169,7 +169,7 @@
   background: var(--sun);
 }
 
-/* Sempre duas linhas de altura: os três desenhos ficam do mesmo tamanho. */
+/* Sempre duas linhas de altura: os quatro desenhos ficam do mesmo tamanho. */
 .story-name {
   display: flex;
   align-items: center;
@@ -194,6 +194,27 @@
 @media (max-width: 359px) {
   .story-name {
     font-size: 0.8125rem;
+  }
+}
+
+/* Em pé não cabem quatro lado a lado: duas linhas de duas. */
+@media (orientation: portrait) {
+  .home-stories {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 19rem));
+    grid-template-rows: repeat(2, minmax(0, 17rem));
+    align-content: center;
+  }
+
+  .story-button {
+    max-width: none;
+    max-height: none;
+    min-height: 6rem;
+  }
+
+  /* Em duas colunas os nomes cabem em uma linha, e o desenho ganha a outra. */
+  .story-name {
+    min-height: 0;
   }
 }
 
@@ -231,18 +252,54 @@
   min-height: 100dvh;
 }
 
-/* Em pé e baixo, o que é de cima e de baixo encolhe para os desenhos caberem. */
-@media (orientation: portrait) and (max-height: 599px) {
+/* Em pé, o que é de cima e de baixo encolhe para as duas linhas de desenhos:
+   no celular, os botões do adulto ficam lado a lado. */
+@media (orientation: portrait) {
+  .home-screen .logo img {
+    height: clamp(3.5rem, min(48vw, 18vh), 15rem);
+  }
+}
+
+@media (orientation: portrait) and (max-width: 599px) {
+  .home-screen .home-adults {
+    justify-self: stretch;
+    margin-top: 0;
+  }
+
+  .home-adults > div {
+    flex-wrap: nowrap;
+    align-self: stretch;
+  }
+
+  .home-adults button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: var(--space-2);
+    font-size: var(--text-xs);
+    line-height: 1.15;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 699px) {
   .home-screen .logo {
     margin: 0;
   }
 
   .home-screen .logo img {
-    height: clamp(4.5rem, 17vh, 7.5rem);
+    height: clamp(3.5rem, 12vh, 7.5rem);
   }
 
-  .home-screen .home-adults {
+  .home-screen .home-shortcuts {
     margin-top: 0;
+  }
+
+  .home-shortcuts button {
+    min-height: 60px;
+  }
+
+  .home-shortcuts .art {
+    width: 32px;
+    height: 32px;
   }
 }
 
@@ -361,17 +418,25 @@
   }
 }
 
+/* Deitado e estreito: os quatro cartões cedem a borda ao desenho e ao nome. */
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 639px) {
+  .home-screen .story-button {
+    padding: 2px;
+    border-width: 4px;
+  }
+}
+
 /* Deitado: título à esquerda, os desenhos à direita. */
 @media (orientation: landscape) and (max-height: 600px) {
   .home-screen {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
     grid-template-areas:
       'top top'
       'logo stories'
       'warn stories'
       'adults adults';
-    column-gap: var(--space-4);
+    column-gap: var(--space-2);
     min-height: 20rem;
   }
 

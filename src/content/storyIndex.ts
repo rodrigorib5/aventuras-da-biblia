@@ -16,8 +16,5 @@ export const STORIES: Record<StoryId, { name: string; review: Review }> = {
   daniel: { name: 'Daniel, fiel a Deus', review: danielReview },
 };
 
-/**
- * As histórias que as telas oferecem, na ordem da Bíblia. Daniel existe, mas só
- * abre pelo endereço até ficar completo: entra aqui no plano 10-03.
- */
-export const STORY_IDS: StoryId[] = ['noe', 'moises', 'davi'];
+/** As histórias que as telas oferecem, na ordem da Bíblia. */
+export const STORY_IDS = Object.keys(STORIES) as StoryId[];

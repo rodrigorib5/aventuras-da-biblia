@@ -28,8 +28,8 @@ const phase1 = (page: Page) => page.getByRole('button', { name: /^Fase 1:/ });
 
 for (const [width, height] of SIZES) {
   test(`cabe e dá para tocar em ${width}x${height}`, async ({ page }) => {
-    // Passa por todas as telas das três histórias: perto de 45 s.
-    test.setTimeout(150_000);
+    // Passa por todas as telas das quatro histórias: perto de 1 minuto.
+    test.setTimeout(210_000);
     await page.setViewportSize({ width, height });
     await page.goto('./');
     await expect(button(page, 'Criar perfil')).toBeVisible();
