@@ -30,6 +30,8 @@ export interface StaticServer {
   hold: (pattern: RegExp) => () => void;
   /** Faz os caminhos que casam responderem 404. */
   remove: (pattern: RegExp) => void;
+  /** Os pedidos do Service Worker (sec-fetch-dest "empty"), e quantos juntos. */
+  workerRequests: () => { paths: string[]; peak: number };
   /** Enlace lento, dividido entre todas as respostas, com gzip nos textos. */
   slow: (bitsPerSecond: number, latencyMs: number) => void;
   close: () => Promise<void>;
@@ -85,9 +87,17 @@ export async function startStaticServer(root: string): Promise<StaticServer> {
   const removed: RegExp[] = [];
   let link: ReturnType<typeof sharedLink> | undefined;
   let latency = 0;
+  const paths: string[] = [];
+  let open = 0;
+  let peak = 0;
 
   const server = createServer(async (request, response) => {
     const { pathname } = new URL(request.url ?? '/', 'http://localhost');
+    if (request.headers['sec-fetch-dest'] === 'empty') {
+      paths.push(pathname);
+      peak = Math.max(peak, ++open);
+      response.once('close', () => open--);
+    }
     await Promise.all(
       held
         .filter(({ pattern }) => pattern.test(pathname))
@@ -145,6 +155,7 @@ export async function startStaticServer(root: string): Promise<StaticServer> {
     remove: (pattern) => {
       removed.push(pattern);
     },
+    workerRequests: () => ({ paths: [...paths], peak }),
     slow: (bitsPerSecond, latencyMs) => {
       link = sharedLink(bitsPerSecond / 8);
       latency = latencyMs;

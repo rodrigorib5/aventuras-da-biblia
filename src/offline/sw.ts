@@ -2,9 +2,8 @@
 import { clientsClaim } from 'workbox-core';
 import {
   cleanupOutdatedCaches,
-  createHandlerBoundToURL,
-  getCacheKeyForURL,
-  precacheAndRoute,
+  PrecacheController,
+  PrecacheRoute,
 } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import type { CacheReport } from './serviceWorker';
@@ -14,10 +13,53 @@ declare const self: ServiceWorkerGlobalScope;
 // O build troca este nome pela lista de arquivos: só pode aparecer uma vez.
 const manifest = self.__WB_MANIFEST;
 
-// Guarda o build inteiro. Se um arquivo falhar, a instalação falha toda.
-precacheAndRoute(manifest);
+// Quantos arquivos descem ao mesmo tempo. Um a um, o app inteiro levava 90 s
+// pelo endereço público.
+const PARALLEL = 6;
+
+const precache = new PrecacheController();
+precache.addToCacheList(manifest);
+
+/**
+ * Guarda o build inteiro, alguns arquivos por vez. Cada um passa pela mesma
+ * estratégia do Workbox: o que já está guardado não desce de novo, e uma
+ * resposta ruim reprova. Se um arquivo falhar, a instalação falha toda.
+ */
+async function install(event: ExtendableEvent): Promise<void> {
+  const queue = [...precache.getURLsToCacheKeys()];
+  let failure: unknown;
+  const lane = async () => {
+    for (let next = queue.pop(); next && !failure; next = queue.pop()) {
+      const [url, cacheKey] = next;
+      const request = new Request(url, {
+        // Sem hash no nome, o cache do navegador poderia dar a versão antiga.
+        cache: cacheKey === url ? 'default' : 'reload',
+        credentials: 'same-origin',
+      });
+      try {
+        await Promise.all(
+          precache.strategy.handleAll({
+            params: { cacheKey },
+            request,
+            event,
+          }),
+        );
+      } catch (error) {
+        failure = error;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL }, lane));
+  if (failure) throw failure;
+}
+
+self.addEventListener('install', (event) => event.waitUntil(install(event)));
+self.addEventListener('activate', precache.activate);
+registerRoute(new PrecacheRoute(precache));
 cleanupOutdatedCaches();
-registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
+registerRoute(
+  new NavigationRoute(precache.createHandlerBoundToURL('index.html')),
+);
 // A primeira visita já fica controlada. Uma versão nova espera o app ser fechado
 // ou o toque em "Atualizar" (SKIP_WAITING), e nunca recarrega a tela sozinha.
 clientsClaim();
@@ -29,7 +71,7 @@ async function cacheReport(): Promise<CacheReport> {
   );
   const stored = await Promise.all(
     urls.map(async (url) => {
-      const key = getCacheKeyForURL(url);
+      const key = precache.getCacheKeyForURL(url);
       return !!key && !!(await caches.match(key));
     }),
   );

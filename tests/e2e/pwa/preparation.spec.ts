@@ -36,6 +36,22 @@ test('só diz "Pronto" depois de guardar o último arquivo', async ({ page }) =>
   await expect(status).toHaveText(READY);
 });
 
+// Um a um, o app inteiro levava 90 s pelo endereço público.
+test('baixa vários arquivos juntos, sem passar de seis, e cada um uma vez', async ({
+  page,
+}) => {
+  // A demora faz os pedidos se sobreporem.
+  server.slow(1e9, 30);
+  await page.goto(server.url);
+  await expect(page.getByRole('status')).toHaveText(READY, { timeout: 60_000 });
+
+  const { paths, peak } = server.workerRequests();
+  expect(paths.length).toBeGreaterThan(400);
+  expect(new Set(paths).size).toBe(paths.length);
+  expect(peak).toBeGreaterThan(1);
+  expect(peak).toBeLessThanOrEqual(6);
+});
+
 test('avisa quando um arquivo não pode ser guardado', async ({ page }) => {
   server.remove(PHASER);
   const seen: string[] = [];

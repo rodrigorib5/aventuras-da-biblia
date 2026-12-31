@@ -15,7 +15,7 @@ const ALL_STORED = /^Arquivos guardados: ([1-9]\d*) de \1$/;
 
 async function openApp(page: Page, url: string): Promise<void> {
   await page.goto(url);
-  // Do site publicado, os arquivos descem um a um: já passou de 90 s.
+  // Do site publicado, o app inteiro demora a descer: um a um, passava de 90 s.
   await expect(page.getByRole('status')).toHaveText(READY, {
     timeout: 180_000,
   });
