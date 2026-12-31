@@ -247,6 +247,73 @@ const ABEDENEGO: Youth = {
   right: [236, 240],
 };
 
+/** Daniel orando: de joelhos, de mãos juntas e olhos fechados. */
+function praying(): string {
+  const y = DANIEL;
+  const [light, dark] = y.robe;
+  const closed = (x: number) => line(`M${x - 11} 122Q${x} 132 ${x + 11} 122`);
+  // A cabeça de Daniel, com os olhos fechados no lugar dos abertos.
+  const head = youth(y)
+    .split(oval(140, 126, 11, 15, y.skin, `stroke="${LINE}" stroke-width="4"`))
+    .at(-1)!
+    // Orando, a boca fica fechada.
+    .replace(face(120, y.brows), face(120, y.brows, false))
+    .replace(eye(177, 120), closed(177))
+    .replace(eye(223, 120), closed(223));
+  return [
+    // Os pés, atrás, e a túnica espalhada em volta dos joelhos.
+    path('M252 356Q290 350 292 368Q286 376 258 374Z', y.skin),
+    path('M284 352Q298 360 292 374H276Q270 362 284 352Z', '#8a5128'),
+    path(
+      'M165 250Q200 238 235 250L252 316Q286 330 282 360Q270 374 200 374Q122 374 118 358Q116 326 148 316Z',
+      light,
+    ),
+    path('M222 250L235 250L252 316Q282 330 280 352Q252 368 236 368Z', dark, ''),
+    line('M134 362Q200 372 268 362', y.trim, 8),
+    line('M150 324Q196 312 204 344', dark, 5),
+    path('M157 308Q200 320 243 308L246 324Q200 336 154 324Z', y.belt),
+    path('M185 224H215V256Q200 266 185 256Z', y.skin),
+    line('M183 250L200 280L217 250', y.trim, 7),
+    // Os braços, com as mãos juntas no peito.
+    ...[-1, 1].flatMap((side) => {
+      const sleeve = `M${200 + side * 33} 264Q${200 + side * 68} 316 ${200 + side * 14} 300`;
+      return [line(sleeve, LINE, 34), line(sleeve, light, 26)];
+    }),
+    path(
+      'M200 260Q214 268 214 300Q208 310 200 306Q192 310 186 300Q186 268 200 260Z',
+      y.skin,
+    ),
+    line('M200 266V304', LINE, 3),
+    `<g transform="translate(0 60)">${oval(140, 126, 11, 15, y.skin, `stroke="${LINE}" stroke-width="4"`)}${head}</g>`,
+  ].join('');
+}
+
+/** Alguém curvado até o chão, de lado. */
+function bowed(): string {
+  const skin = '#d99a68';
+  return [
+    path('M92 350Q70 352 72 374H110Z', '#8a5128'),
+    // As costas dobradas sobre os joelhos.
+    path(
+      'M88 374Q78 290 150 268Q226 250 268 316Q282 340 270 362L262 374Z',
+      '#a58a63',
+    ),
+    path('M96 374Q96 330 140 322Q190 340 200 374Z', '#8a7050', ''),
+    line('M168 268Q196 310 190 372', '#c96b3a', 14),
+    // A cabeça, com o pano, quase no chão.
+    circle(294, 342, 31, skin, `stroke="${LINE}" stroke-width="4"`),
+    path(
+      'M262 336Q262 300 302 304Q332 310 326 340Q302 322 282 330Q278 350 284 372Q262 366 262 336Z',
+      '#7d5a3a',
+    ),
+    line('M305 345q8 5 14 0', LINE, 4),
+    // O braço estendido no chão.
+    line('M232 316Q262 372 344 362', LINE, 30),
+    line('M232 316Q262 372 344 362', '#a58a63', 22),
+    circle(354, 361, 13, skin, `stroke="${LINE}" stroke-width="4"`),
+  ].join('');
+}
+
 /** O rei Nabucodonosor: coroa alta, barba longa em cachos, manto e cetro. */
 function king(): string {
   const skin = '#d2915f';
@@ -332,6 +399,8 @@ const at = (x: number, y: number, scale: number, drawing: string) =>
 
 const drawings: Record<string, string> = {
   daniel: youth(DANIEL),
+  danielOrando: praying(),
+  curvado: bowed(),
   sadraque: youth(SADRAQUE),
   mesaque: youth(MESAQUE),
   abedenego: youth(ABEDENEGO),

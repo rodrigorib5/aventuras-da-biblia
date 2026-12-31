@@ -23,15 +23,15 @@ a anterior precisa saber lê-los: veja a seção seguinte.
 
 Não mude sem escrever a migração e testá-la a partir de dados antigos:
 
-| O quê                | Valor atual                                                                                                                                                                                         |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Banco                | `aventuras-da-biblia`, versão 1 ([db.ts](../src/database/db.ts)); mudar pede uma nova `version()`                                                                                                   |
-| Tabelas              | `profiles` (`id`, `createdAt`) e `settings` (`key`)                                                                                                                                                 |
-| Chaves de `settings` | `activeProfileId`, `sound`, `noeProgress:<id>`, `noeActivities:<id>`, `moisesProgress:<id>`, `moisesActivities:<id>`, `daviProgress:<id>`, `daviActivities:<id>`; sem perfil, `<id>` é `sem-perfil` |
-| Manifesto            | `id`, `start_url` e `scope` iguais a `/aventuras-da-biblia/`; mudar cria outro app                                                                                                                  |
-| Figuras dos perfis   | Os ids de `AVATAR_IDS` ([profileService.ts](../src/services/profileService.ts))                                                                                                                     |
-| Fases                | O progresso é a quantidade concluída (Noé 0 a 6, Moisés 0 a 7, Davi 0 a 7): inserir, tirar ou reordenar fases muda o sentido                                                                        |
-| Atividades           | Noé: `monte-arca` e `pares`; Moisés: `monte-arbusto` e `pares-saida`; Davi: `monte-templo`                                                                                                          |
+| O quê                | Valor atual                                                                                                                                                                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Banco                | `aventuras-da-biblia`, versão 1 ([db.ts](../src/database/db.ts)); mudar pede uma nova `version()`                                                                                                                                                   |
+| Tabelas              | `profiles` (`id`, `createdAt`) e `settings` (`key`)                                                                                                                                                                                                 |
+| Chaves de `settings` | `activeProfileId`, `sound`, `noeProgress:<id>`, `noeActivities:<id>`, `moisesProgress:<id>`, `moisesActivities:<id>`, `daviProgress:<id>`, `daviActivities:<id>`, `danielProgress:<id>`, `danielActivities:<id>`; sem perfil, `<id>` é `sem-perfil` |
+| Manifesto            | `id`, `start_url` e `scope` iguais a `/aventuras-da-biblia/`; mudar cria outro app                                                                                                                                                                  |
+| Figuras dos perfis   | Os ids de `AVATAR_IDS` ([profileService.ts](../src/services/profileService.ts))                                                                                                                                                                     |
+| Fases                | O progresso é a quantidade concluída (Noé 0 a 6, Moisés 0 a 7, Davi 0 a 7, Daniel 0 a 6): inserir, tirar ou reordenar fases muda o sentido                                                                                                          |
+| Atividades           | Noé: `monte-arca` e `pares`; Moisés: `monte-arbusto` e `pares-saida`; Davi: `monte-templo`; Daniel: `monte-estatua`                                                                                                                                 |
 
 **Arquivo de cópia.** Está no formato 3 (Noé, Moisés e Davi). Um campo, uma
 história, uma atividade ou uma figura nova aumenta o `formatVersion`
@@ -57,6 +57,15 @@ das folhas do responsável pelo projeto (os pés de Salomão são emendados, por
 - **Objeto em SVG** ([davi.ts](../src/art/davi.ts)): ponha o WebP em
   `public/art/` e mude o nome de `DAVI_ART` para `PICTURES.davi`, em
   [art.ts](../src/art/art.ts).
+
+Em Daniel, os desenhos são feitos em código:
+
+- **Pessoa:** substitua o WebP de mesmo nome em `public/art/` (o mesmo formato
+  acima). Para mexer no desenho em código, edite
+  [make-art-daniel.ts](../scripts/make-art-daniel.ts) e rode
+  `node scripts/make-art-daniel.ts <nome>`; sem nome, ele refaz todos e apaga o
+  que foi substituído à mão.
+- **Objeto em SVG:** [daniel.ts](../src/art/daniel.ts).
 
 ## Alvo sem fala, som e presente fora do caminho
 
@@ -126,7 +135,8 @@ história pede redesenhar as duas telas.
 A voz de cada história é um mp3 por fala em `public/audio/<pasta>`, com o nome do
 id da fala. Regrave e substitua o arquivo de mesmo nome: nada mais muda. O
 manifesto `<historia>-audio.json` guarda a assinatura do texto, e não o áudio.
-Confira o tamanho com `npm run check` (o áudio tem limite de 10240 KiB).
+Confira o tamanho com `npm run check` (o áudio tem limite de 12288 KiB: passou
+de 10240 quando entrou Daniel).
 
 ## Narração e documento do revisor
 

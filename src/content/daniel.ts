@@ -14,7 +14,7 @@ import {
 } from './episode.ts';
 import { danielReview } from './daniel-review.ts';
 
-export type DanielSceneId = 'babilonia';
+export type DanielSceneId = 'babilonia' | 'sonho' | 'fornalha';
 
 export interface DanielScene extends Scene {
   id: DanielSceneId;
@@ -153,6 +153,71 @@ export const danielStory = {
           'Depois de dez dias, eles estavam fortes e saudáveis. Deus lhes deu sabedoria.',
       },
     },
+    {
+      id: 'sonho',
+      title: 'O sonho do rei',
+      reference: 'Daniel 2',
+      picture:
+        'Um quarto à noite, com Daniel e os amigos, e o sonho do rei: uma grande estátua e uma pedra.',
+      narratorText: 'O rei teve um sonho e ninguém sabia explicar.',
+      activity: {
+        instruction: 'Toque em Daniel para orar, depois na estátua e na pedra.',
+        order: 'sequencia',
+        hotspots: [
+          {
+            id: 'sonho-orar',
+            say: 'Daniel orou com os amigos. Deus mostrou o sonho a Daniel.',
+          },
+          {
+            id: 'sonho-estatua',
+            say: 'Era uma grande estátua: ouro, prata, bronze, ferro e barro.',
+          },
+          {
+            id: 'sonho-pedra',
+            say: 'Uma pedra a derrubou e virou uma montanha.',
+          },
+        ],
+        done: 'Daniel disse: foi Deus quem mostrou. O reino de Deus nunca terá fim.',
+      },
+      game: {
+        id: 'monte-estatua',
+        type: 'puzzle',
+        reference: 'Daniel 2.31–33',
+        instruction: 'Monte a estátua que o rei viu no sonho.',
+        right: 'Isso! Encaixou.',
+        done: 'Muito bem! Você montou a estátua do sonho.',
+      },
+    },
+    // Ninguém é jogado no fogo no desenho, e não há soldados. Quem era o quarto
+    // homem, a narração não diz.
+    {
+      id: 'fornalha',
+      title: 'Os três amigos e a fornalha',
+      reference: 'Daniel 3',
+      picture:
+        'Uma planície com uma estátua de ouro e pessoas curvadas. Três amigos estão de pé. Depois, uma fornalha de fogo.',
+      narratorText: 'O rei fez uma estátua de ouro e mandou todos se curvarem.',
+      activity: {
+        instruction: 'Toque em quem ficou de pé.',
+        order: 'sequencia',
+        // Depois do primeiro toque, a fala pede a contagem.
+        instructionTaps: 1,
+        hotspots: [
+          {
+            id: 'fornalha-de-pe',
+            say: 'Sadraque, Mesaque e Abede-Nego não se curvaram. Eles adoravam só a Deus. O rei mandou jogá-los numa fornalha de fogo. Agora conte os homens no fogo.',
+          },
+          { id: 'fornalha-homem1', say: 'Um.' },
+          { id: 'fornalha-homem2', say: 'Dois.' },
+          { id: 'fornalha-homem3', say: 'Três.' },
+          {
+            id: 'fornalha-homem4',
+            say: 'Quatro! O rei viu quatro homens andando no fogo.',
+          },
+        ],
+        done: 'Os três saíram sem se queimar. Deus os protegeu.',
+      },
+    },
   ] satisfies DanielScene[] as DanielScene[],
 };
 
@@ -174,6 +239,8 @@ export const phaseLine = (index: number) =>
 /** `sober`: partes sobre o juízo se concluem sem festa. */
 export const celebrations: Celebration[] = [
   { sober: false, text: 'Muito bem! Daniel e os amigos ficaram fiéis a Deus.' },
+  { sober: false, text: 'Muito bem! O reino de Deus nunca terá fim.' },
+  { sober: false, text: 'Muito bem! Deus protegeu os três amigos.' },
 ];
 
 export const celebrationLine = (index: number) =>
@@ -188,6 +255,17 @@ export const gifts: Gift[] = [
     line: voice.narration(
       'presente-verduras',
       'Um presente: as verduras que Daniel e os amigos pediram.',
+    ),
+  },
+  // Uma pedra, e não a estátua, para não parecer um ídolo.
+  {
+    id: 'pedra',
+    afterGame: 'monte-estatua',
+    phase: 2,
+    name: 'A pedra do sonho',
+    line: voice.narration(
+      'presente-pedra',
+      'Um presente: a pedra do sonho. O reino de Deus nunca terá fim.',
     ),
   },
 ];

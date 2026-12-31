@@ -4,7 +4,7 @@
   "cssGzip": 20,
   "images": 4096,
   "spritesheets": 4096,
-  "audio": 10240,
+  "audio": 12288,
   "other": 64,
   "total": 20480
 }

@@ -47,6 +47,62 @@ export const quiz: QuizQuestion[] = [
     answer: ['daniel'],
     right: 'Sim. Daniel decidiu continuar fiel a Deus.',
   },
+  {
+    id: 'sonhou',
+    phase: 1,
+    reference: 'Daniel 2.1',
+    prompt: 'Quem teve o sonho? Toque nele.',
+    backdrop: 'ceu',
+    options: [
+      option('um-leao', 'leao', 'Um leão'),
+      option('o-rei', 'nabucodonosor', 'O rei'),
+      option('daniel', 'daniel', 'Daniel'),
+    ],
+    answer: ['o-rei'],
+    right: 'Sim. O rei teve o sonho.',
+  },
+  {
+    id: 'derrubou',
+    phase: 1,
+    reference: 'Daniel 2.34',
+    prompt: 'Toque no que derrubou a estátua.',
+    backdrop: 'ceu',
+    options: [
+      option('uma-flor', 'flor', 'Uma flor'),
+      option('uma-pedra', 'pedra', 'Uma pedra'),
+      option('a-coroa', 'coroa', 'A coroa'),
+    ],
+    answer: ['uma-pedra'],
+    right: 'Sim. Uma pedra derrubou a estátua.',
+  },
+  {
+    id: 'de-pe',
+    phase: 2,
+    reference: 'Daniel 3.12',
+    prompt: 'Toque em um amigo que não se curvou.',
+    backdrop: 'campo',
+    options: [
+      option('o-rei', 'nabucodonosor', 'O rei'),
+      option('um-curvado', 'curvado', 'Um homem curvado'),
+      option('sadraque', 'sadraque', 'Sadraque'),
+    ],
+    answer: ['sadraque'],
+    right: 'Sim. Sadraque e os amigos adoravam só a Deus.',
+  },
+  {
+    id: 'fogo',
+    phase: 2,
+    reference: 'Daniel 3.25',
+    prompt: 'Toque no que havia na fornalha.',
+    backdrop: 'campo',
+    options: [
+      option('a-agua', 'agua', 'A água'),
+      option('o-fogo', 'chamas', 'O fogo'),
+      option('uma-flor', 'flor', 'Uma flor'),
+    ],
+    answer: ['o-fogo'],
+    right: 'Sim. Havia fogo, e Deus os protegeu.',
+  },
 ];
 
 export const questionsOf = (phase: number) =>

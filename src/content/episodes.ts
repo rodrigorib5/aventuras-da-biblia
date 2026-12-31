@@ -204,16 +204,29 @@ export const episodes: Record<StoryId, Episode> = {
     look: {
       walker: 'daniel',
       goal: { art: 'leao', size: 120 },
-      // Os das fases 2 a 4 ainda não têm desenho.
+      // O da fase 4 ainda não tem desenho.
       parties: [
         'verduras',
-        'verduras',
-        'verduras',
+        'estatuaSonho',
+        'fornalha',
         'verduras',
         'janela',
         'leao',
       ],
-      gifts: { verduras: 'verduras' },
+      gifts: { verduras: 'verduras', pedra: 'pedra' },
+      // A estátua ocupa os dois lugares do meio: em cima e embaixo diferem.
+      puzzle: {
+        title: 'Montar a estátua',
+        ground: '#e6cf9a',
+        horizon: 130,
+        sprites: [
+          ['sol', 48, 46, 70],
+          ['palmeira', 252, 54, 96],
+          ['estatuaSonho', 150, 100, 196],
+          ['nabucodonosor', 48, 150, 98],
+          ['daniel', 252, 150, 98],
+        ],
+      },
       // Os mesmos lugares dos enfeites do caminho, sem os bichos de Noé.
       deco: {
         portrait: [

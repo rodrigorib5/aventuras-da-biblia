@@ -1,6 +1,7 @@
 /** A história de Daniel, por enquanto aberta só pelo endereço (#daniel). */
 import { expect, test, type Page } from '@playwright/test';
 import { episodes } from '../../src/content/episodes';
+import { PIECES } from '../../src/features/episode/puzzleLogic';
 import { openParents, passAdultGate } from './adult';
 import {
   answerQuiz,
@@ -10,16 +11,24 @@ import {
   playScene,
   slot,
   storyButton,
+  tapHand,
+  tapScene,
+  told,
 } from './engine';
 import { expectLayout, expectNoScroll } from './layout';
-import { createProfile, storedKeys, waitForStored } from './profiles';
+import {
+  createProfile,
+  storedKeys,
+  waitForStored,
+  writeRecord,
+} from './profiles';
 import { reload } from './reload';
 
 // Sem o Service Worker, os testes veem e cortam os pedidos de áudio.
 test.use({ serviceWorkers: 'block' });
 
 const { story, gifts, questionsOf, gatherOf } = episodes.daniel;
-const [babilonia] = story.scenes;
+const [babilonia, sonho, fornalha] = story.scenes;
 
 const DRAFT = 'Rascunho – aguardando revisão bíblica';
 const gift = (id: string) => gifts.find((item) => item.id === id)!.line.text;
@@ -31,6 +40,47 @@ const button = (page: Page, name: string) =>
 const card = (page: Page) => page.getByRole('dialog');
 const title = (page: Page) =>
   page.getByRole('heading', { level: 1, name: story.title });
+
+/** Abre o mapa com as `done` primeiras fases já concluídas. */
+async function startAfter(page: Page, done: number): Promise<void> {
+  await page.goto('./');
+  await expect(storyButton(page, 'noe')).toBeVisible();
+  // O banco nasce com a primeira leitura do app.
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await indexedDB.databases()).map((db) => db.name),
+      ),
+    )
+    .toContain('aventuras-da-biblia');
+  await writeRecord(page, 'settings', {
+    key: 'danielProgress:sem-perfil',
+    value: String(done),
+  });
+  await openStory(page, 'daniel');
+}
+
+/** Toca no desenho até a contagem de toques chegar a `count`. */
+async function tapUntil(
+  page: Page,
+  x: number,
+  y: number,
+  count: number,
+  total: number,
+): Promise<void> {
+  await expect(async () => {
+    await tapScene(page, x, y);
+    const done =
+      count === total
+        ? expect(
+            page.getByRole('button', { name: 'Concluir fase' }),
+          ).toHaveAttribute('aria-disabled', 'false', { timeout: 500 })
+        : expect(
+            page.getByText(`${count} de ${total}`, { exact: true }),
+          ).toBeVisible({ timeout: 500 });
+    await done;
+  }).toPass({ timeout: 30_000 });
+}
 
 async function openDaniel(page: Page): Promise<void> {
   await page.goto('./');
@@ -143,6 +193,100 @@ test('a fase 1 busca os amigos, pede a comida e dá o presente', async ({
   await reload(page);
   await openStory(page, 'daniel');
   await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
+});
+
+test('a fase 2 ora, toca na estátua e na pedra, e monta a estátua', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await startAfter(page, 1);
+  await node(page, 2).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await expect(page.getByText(DRAFT)).toBeVisible();
+  await told(page, sonho.narratorText);
+
+  const spots = sonho.activity!.hotspots;
+  const buildStatue = async () => {
+    await expect(page.getByText(sonho.game!.instruction)).toBeVisible();
+    for (const index of PIECES) await slot(page, index).click();
+    await expect(page.getByText(sonho.game!.done)).toBeVisible();
+  };
+  // A estátua ainda não é alvo: o toque no lugar dela não conta.
+  await tapScene(page, 745, 260);
+  await expect(page.getByText(`0 de ${spots.length}`)).toBeVisible();
+  await tapHand(page);
+  await told(page, spots[0].say!);
+  await tapUntil(page, 745, 260, 2, spots.length);
+  await told(page, spots[1].say!);
+  await tapUntil(page, 575, 430, 3, spots.length);
+  await told(page, spots[2].say!);
+  await told(page, sonho.activity!.done);
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+
+  // O presente vem da montagem, e não do cartão da fase.
+  await buildStatue();
+  await expect(page.getByText(gift('pedra'))).toBeVisible();
+  await button(page, 'Continuar').click();
+  await answerQuiz(page, 1, 'daniel');
+  await expect(card(page)).toContainText(
+    'Muito bem! O reino de Deus nunca terá fim.',
+  );
+  await button(page, 'Continuar').click();
+  await expect(node(page, 3)).toHaveAccessibleName(/aberta/);
+
+  // Jogada de novo, a fase não repete o presente.
+  await node(page, 2).click();
+  await clickUntilGone(page, 'Ajudar');
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+  await buildStatue();
+  await expect(page.getByText(gift('pedra'))).toHaveCount(0);
+});
+
+test('a fase 3 acha quem ficou de pé e conta quatro no fogo', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await startAfter(page, 2);
+  await node(page, 3).click();
+  await expect(page.locator('.noe-stage[data-state=ready]')).toBeVisible();
+  await told(page, fornalha.narratorText);
+
+  const spots = fornalha.activity!.hotspots;
+  await tapHand(page);
+  await told(page, spots[0].say!);
+  await expect(page.locator('.noe-panel')).not.toContainText(
+    fornalha.activity!.instruction,
+  );
+  for (const [i, x] of [236, 418, 600, 790].entries()) {
+    await tapUntil(page, x, 535, i + 2, spots.length);
+    await told(page, spots[i + 1].say!);
+  }
+  await told(page, fornalha.activity!.done);
+  await page.getByRole('button', { name: 'Concluir fase' }).click();
+
+  await answerQuiz(page, 2, 'daniel');
+  await expect(card(page)).toContainText(
+    'Muito bem! Deus protegeu os três amigos.',
+  );
+  await expect(card(page)).not.toContainText('Um presente');
+  await button(page, 'Continuar').click();
+  await expect(node(page, 3)).toHaveAccessibleName(/concluída/);
+});
+
+test('com movimento reduzido, as fases 2 e 3 vão até o fim por "Ajudar"', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await startAfter(page, 1);
+  await playScene(page, 1, 'daniel');
+  await passGame(page, 1, 'daniel');
+  await answerQuiz(page, 1, 'daniel');
+  await button(page, 'Continuar').click();
+  await playScene(page, 2, 'daniel');
+  await expect(
+    page.getByRole('heading', { name: questionsOf(2)[0].prompt }),
+  ).toBeVisible();
 });
 
 test('"Ajudar" não é preciso: os botões levam a fase 1 até o fim', async ({

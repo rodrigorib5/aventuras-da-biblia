@@ -34,6 +34,18 @@ const SCRIPT: string[][] = [
     'Daniel e três amigos não quiseram a comida do rei. Pediram verduras e água.',
     'Depois de dez dias, eles estavam fortes e saudáveis. Deus lhes deu sabedoria.',
   ],
+  [
+    'O rei teve um sonho e ninguém sabia explicar.',
+    'Daniel orou com os amigos. Deus mostrou o sonho a Daniel.',
+    'Era uma grande estátua: ouro, prata, bronze, ferro e barro. Uma pedra a derrubou e virou uma montanha.',
+    'Daniel disse: foi Deus quem mostrou. O reino de Deus nunca terá fim.',
+  ],
+  [
+    'O rei fez uma estátua de ouro e mandou todos se curvarem.',
+    'Sadraque, Mesaque e Abede-Nego não se curvaram. Eles adoravam só a Deus.',
+    'O rei mandou jogá-los numa fornalha de fogo.',
+    'O rei viu quatro homens andando no fogo. Os três saíram sem se queimar. Deus os protegeu.',
+  ],
 ];
 
 /** A "Nota para o adulto" do roteiro. */
@@ -190,6 +202,59 @@ describe('episódio de Daniel', () => {
       ['agua', 'jarro'],
     ]);
     expect(gather.follow).toBeUndefined();
+  });
+
+  it('a fase 2 ora, mostra a estátua e a pedra, e monta a estátua', () => {
+    const scene = danielStory.scenes[1] as Scene;
+    expect(scene.activity!.order).toBe('sequencia');
+    expect(scene.activity!.hotspots.map((spot) => spot.id)).toEqual([
+      'sonho-orar',
+      'sonho-estatua',
+      'sonho-pedra',
+    ]);
+    expect(scene.game).toMatchObject({ id: 'monte-estatua', type: 'puzzle' });
+    expect(gifts.map((gift) => [gift.id, gift.phase])).toEqual([
+      ['verduras', 1],
+      ['pedra', 2],
+    ]);
+  });
+
+  it('cada lugar do desenho de montar mostra algo diferente', () => {
+    const { sprites } = episodes.daniel.look.puzzle!;
+    // A estátua pega os dois lugares do meio, com partes diferentes.
+    expect(sprites.map(([name]) => name)).toEqual([
+      'sol',
+      'palmeira',
+      'estatuaSonho',
+      'nabucodonosor',
+      'daniel',
+    ]);
+  });
+
+  it('a fase 3 acha quem ficou de pé e conta quatro', () => {
+    const scene = danielStory.scenes[2] as Scene;
+    expect(scene.activity!.hotspots.map((spot) => spot.id)).toEqual([
+      'fornalha-de-pe',
+      'fornalha-homem1',
+      'fornalha-homem2',
+      'fornalha-homem3',
+      'fornalha-homem4',
+    ]);
+    expect(scene.activity!.instructionTaps).toBe(1);
+  });
+
+  it('nenhuma fala da fase 3 diz quem era o quarto homem', () => {
+    const scene = danielStory.scenes[2] as Scene;
+    const said = [
+      scene.title,
+      scene.picture,
+      sceneText(scene),
+      celebrations[2].text,
+      ...quizLines()
+        .filter((line) => /quiz-(op-)?(de-pe|fogo)/.test(line.id))
+        .map((line) => line.text),
+    ].join(' ');
+    expect(said).not.toMatch(/Jesus|anjo|[Ff]ilho de Deus/);
   });
 
   it('cada fase tem celebração, e desafios com a resposta entre as figuras', () => {

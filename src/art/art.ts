@@ -77,7 +77,15 @@ export const PICTURES = {
     'templo',
   ],
   /** Desenhos originais, feitos em código por scripts/make-art-daniel.ts. */
-  daniel: ['daniel', 'sadraque', 'mesaque', 'abedenego', 'nabucodonosor'],
+  daniel: [
+    'daniel',
+    'danielOrando',
+    'sadraque',
+    'mesaque',
+    'abedenego',
+    'nabucodonosor',
+    'curvado',
+  ],
   /** Só nas telas: as cenas não as carregam. */
   telas: [
     'animais',
