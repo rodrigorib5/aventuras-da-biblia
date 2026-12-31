@@ -1,0 +1,65 @@
+{
+  "app": "aventuras-da-biblia",
+  "formatVersion": 3,
+  "exportedAt": "2026-12-31T09:37:30.673Z",
+  "activeProfileId": "de11b69a-393e-4cd9-b1be-9669de9a356c",
+  "profiles": [
+    {
+      "id": "b3ce0262-b42b-43c6-995d-e89bf4ef355c",
+      "nickname": "Lia",
+      "avatar": "lion",
+      "createdAt": 1798709843925,
+      "noe": {
+        "progress": 6,
+        "activities": ["monte-arca", "pares"]
+      },
+      "moises": {
+        "progress": 4,
+        "activities": ["monte-arbusto"]
+      },
+      "davi": {
+        "progress": 7,
+        "activities": ["monte-templo"]
+      }
+    },
+    {
+      "id": "de11b69a-393e-4cd9-b1be-9669de9a356c",
+      "nickname": "Teo",
+      "avatar": "fish",
+      "createdAt": 1798709845058,
+      "noe": {
+        "progress": 3,
+        "activities": ["monte-arca"]
+      },
+      "moises": {
+        "progress": 7,
+        "activities": ["monte-arbusto", "pares-saida"]
+      },
+      "davi": {
+        "progress": 2,
+        "activities": []
+      }
+    }
+  ],
+  "withoutProfile": {
+    "noe": {
+      "progress": 1,
+      "activities": []
+    },
+    "moises": {
+      "progress": null,
+      "activities": []
+    },
+    "davi": {
+      "progress": 1,
+      "activities": []
+    }
+  },
+  "settings": {
+    "sound": {
+      "narration": true,
+      "music": false,
+      "effects": true
+    }
+  }
+}

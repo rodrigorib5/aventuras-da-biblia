@@ -31,11 +31,15 @@ const HEROES: Record<BackupStory, string> = {
   noe: 'Noé',
   moises: 'Moisés',
   davi: 'Davi',
+  daniel: 'Daniel',
 };
 
-/** "de Moisés" ou "de Moisés e de Davi". */
-const ofThem = (stories: BackupStory[]) =>
-  stories.map((story) => `de ${HEROES[story]}`).join(' e ');
+/** "de Daniel"; "de Davi e de Daniel"; "de Moisés, de Davi e de Daniel". */
+const ofThem = (stories: BackupStory[]) => {
+  const names = stories.map((story) => `de ${HEROES[story]}`);
+  const last = names.pop();
+  return names.length > 0 ? `${names.join(', ')} e ${last}` : last;
+};
 
 const PROBLEMS: Record<BackupProblem | 'too-big' | 'unreadable', string> = {
   'too-big': 'Este arquivo é grande demais para ser uma cópia deste app.',

@@ -33,17 +33,18 @@ Não mude sem escrever a migração e testá-la a partir de dados antigos:
 | Fases                | O progresso é a quantidade concluída (Noé 0 a 6, Moisés 0 a 7, Davi 0 a 7, Daniel 0 a 6): inserir, tirar ou reordenar fases muda o sentido                                                                                                          |
 | Atividades           | Noé: `monte-arca` e `pares`; Moisés: `monte-arbusto` e `pares-saida`; Davi: `monte-templo`; Daniel: `monte-estatua`                                                                                                                                 |
 
-**Arquivo de cópia.** Está no formato 3 (Noé, Moisés e Davi). Um campo, uma
-história, uma atividade ou uma figura nova aumenta o `formatVersion`
+**Arquivo de cópia.** Está no formato 4 (Noé, Moisés, Davi e Daniel). Um campo,
+uma história, uma atividade ou uma figura nova aumenta o `formatVersion`
 ([backupService.ts](../src/services/backupService.ts)), e o app continua lendo as
 versões antigas, cada uma com a sua lista fixa de histórias
 (`FORMAT_STORIES`) e a mesma conferência campo a campo. Sem isso, um app
 antigo diria que o arquivo novo está estragado, em vez de dizer que é de uma
 versão mais nova. Os arquivos
 [copia-formato-1.json](../tests/fixtures/copia-formato-1.json), baixado do app no
-ar antes de Moisés, e
-[copia-formato-2.json](../tests/fixtures/copia-formato-2.json), antes de Davi, são
-o que as famílias têm guardado: não os edite nem os refaça.
+ar antes de Moisés,
+[copia-formato-2.json](../tests/fixtures/copia-formato-2.json), antes de Davi, e
+[copia-formato-3.json](../tests/fixtures/copia-formato-3.json), antes de Daniel,
+são o que as famílias têm guardado: não os edite nem os refaça.
 
 ## Trocar um desenho provisório
 

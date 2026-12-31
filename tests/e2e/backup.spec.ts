@@ -94,14 +94,20 @@ const OLDER = /^Esta cópia é de uma versão anterior/;
 const PREVIOUS = 'Esta cópia é de uma versão anterior e não traz';
 
 /** Uma linha do resumo: o nome e até onde chegou em cada história. */
-const line = (name: string, noe: string, moises: string, davi: string) =>
-  `${name} Noé e a arca: ${noe} Moisés e o êxodo: ${moises} Davi, pastor e rei: ${davi}`;
+const line = (
+  name: string,
+  noe: string,
+  moises: string,
+  davi: string,
+  daniel: string,
+) =>
+  `${name} Noé e a arca: ${noe} Moisés e o êxodo: ${moises} Davi, pastor e rei: ${davi} Daniel, fiel a Deus: ${daniel}`;
 const NOTHING = 'Ainda não começou. Nenhum presente.';
 
 const copy = (profiles: { id: string; nickname: string }[]) =>
   JSON.stringify({
     app: 'aventuras-da-biblia',
-    formatVersion: 3,
+    formatVersion: 4,
     exportedAt: '2026-12-20T12:00:00.000Z',
     activeProfileId: profiles[0]?.id ?? null,
     profiles: profiles.map(({ id, nickname }, index) => ({
@@ -112,8 +118,9 @@ const copy = (profiles: { id: string; nickname: string }[]) =>
       noe: { progress: 2, activities: ['monte-arca'] },
       moises: NONE,
       davi: NONE,
+      daniel: NONE,
     })),
-    withoutProfile: { noe: NONE, moises: NONE, davi: NONE },
+    withoutProfile: { noe: NONE, moises: NONE, davi: NONE, daniel: NONE },
     settings: { sound: { narration: true, music: true, effects: true } },
   });
 
@@ -140,6 +147,9 @@ test('guardar, apagar tudo e restaurar devolve o que havia', async ({
     [`daviProgress:${ids.Ana}`, '6'],
     [`daviActivities:${ids.Ana}`, '["monte-templo"]'],
     ['daviProgress:sem-perfil', '2'],
+    [`danielProgress:${ids.Ana}`, '5'],
+    [`danielActivities:${ids.Ana}`, '["monte-estatua"]'],
+    ['danielProgress:sem-perfil', '2'],
   ]) {
     await writeRecord(page, 'settings', { key, value });
   }
@@ -157,7 +167,7 @@ test('guardar, apagar tudo e restaurar devolve o que havia', async ({
   const file = await saveCopy(page);
   expect(file.name).toMatch(/^aventuras-da-biblia-\d{4}-\d{2}-\d{2}\.json$/);
   const written = JSON.parse(file.text);
-  expect(written.formatVersion).toBe(3);
+  expect(written.formatVersion).toBe(4);
   expect(written.profiles).toHaveLength(3);
   expect(written.profiles[0].moises).toEqual({
     progress: 7,
@@ -172,6 +182,14 @@ test('guardar, apagar tudo e restaurar devolve o que havia', async ({
     activities: ['monte-templo'],
   });
   expect(written.withoutProfile.davi).toEqual({
+    progress: 2,
+    activities: [],
+  });
+  expect(written.profiles[0].daniel).toEqual({
+    progress: 5,
+    activities: ['monte-estatua'],
+  });
+  expect(written.withoutProfile.daniel).toEqual({
     progress: 2,
     activities: [],
   });
@@ -192,6 +210,7 @@ test('guardar, apagar tudo e restaurar devolve o que havia', async ({
       NOTHING,
       'Concluiu a história. 4 presentes.',
       'Começou: 6 de 7 fases. 3 presentes.',
+      'Começou: 5 de 6 fases. 3 presentes.',
     ),
     line(
       'Bia',
@@ -199,13 +218,21 @@ test('guardar, apagar tudo e restaurar devolve o que havia', async ({
       // O arbusto depende da montagem: só o cesto.
       'Começou: 2 de 7 fases. 1 presente.',
       NOTHING,
+      NOTHING,
     ),
-    line('Caio', 'Concluiu a história. 4 presentes.', NOTHING, NOTHING),
+    line(
+      'Caio',
+      'Concluiu a história. 4 presentes.',
+      NOTHING,
+      NOTHING,
+      NOTHING,
+    ),
     line(
       'Sem perfil',
       'Começou: 2 de 6 fases. 1 presente.',
       'Começou: 1 de 7 fases. 1 presente.',
       'Começou: 2 de 7 fases. 1 presente.',
+      'Começou: 2 de 6 fases. 1 presente.',
     ),
   ]);
   await expect(page.getByText(OLDER)).toHaveCount(0);
@@ -257,7 +284,13 @@ test('em um aparelho com outros perfis, o resumo diz o que sai; desistir não mu
   await chooseFile(page, text);
   await expect(summary(page)).toContainText('20/12/2026');
   await expect(incoming(page)).toHaveText([
-    line('Lia', 'Começou: 2 de 6 fases. 1 presente.', NOTHING, NOTHING),
+    line(
+      'Lia',
+      'Começou: 2 de 6 fases. 1 presente.',
+      NOTHING,
+      NOTHING,
+      NOTHING,
+    ),
   ]);
   await expect(page.getByText(OLDER)).toHaveCount(0);
   await expect(erased(page)).toHaveText(['Duda', 'Edu']);
@@ -330,7 +363,7 @@ test('cada arquivo recusado diz o motivo e nada muda', async ({ page }) => {
   for (const [text, message] of [
     ['uma foto', NOT_BACKUP],
     ['{"app":"outro"}', NOT_BACKUP],
-    [JSON.stringify({ ...good, formatVersion: 4 }), NEWER],
+    [JSON.stringify({ ...good, formatVersion: 5 }), NEWER],
     [JSON.stringify({ ...good, extra: true }), DAMAGED],
     [JSON.stringify(good).replace('"dove"', '"dragon"'), DAMAGED],
   ]) {
@@ -488,6 +521,8 @@ test('o que está estranho no aparelho sai arrumado na cópia', async ({
     ['moisesActivities:velho', '["pares","pares-saida","pares-saida"]'],
     ['daviProgress:velho', '99'],
     ['daviActivities:velho', '["pares","monte-templo","monte-templo"]'],
+    ['danielProgress:velho', '99'],
+    ['danielActivities:velho', '["pares","monte-estatua","monte-estatua"]'],
     ['noeProgress:apagado', '2'],
     ['sound', 'nada'],
     ['activeProfileId', 'sumiu'],
@@ -506,6 +541,7 @@ test('o que está estranho no aparelho sai arrumado na cópia', async ({
       noe: { progress: 6, activities: ['pares'] },
       moises: { progress: 7, activities: ['pares-saida'] },
       davi: { progress: 7, activities: ['monte-templo'] },
+      daniel: { progress: 6, activities: ['monte-estatua'] },
     },
     expect.objectContaining({ id, noe: { progress: 4, activities: [] } }),
   ]);
@@ -513,6 +549,7 @@ test('o que está estranho no aparelho sai arrumado na cópia', async ({
     noe: { progress: null, activities: [] },
     moises: { progress: null, activities: [] },
     davi: { progress: null, activities: [] },
+    daniel: { progress: null, activities: [] },
   });
   expect(saved.settings.sound).toEqual({
     narration: true,
@@ -586,19 +623,26 @@ test('apelido com marcação aparece escrito', async ({ page }) => {
   await expect(summary(page).locator('b')).toHaveCount(0);
 });
 
-/** As cópias que o app gravava antes de Moisés e de Davi. Não se editam. */
-const oldCopy = (version: 1 | 2) =>
+/** As cópias que o app gravava antes de cada história nova. Não se editam. */
+const oldCopy = (version: 1 | 2 | 3) =>
   readFileSync(`tests/fixtures/copia-formato-${version}.json`, 'utf8');
 
 /** O que cada arquivo antigo traz, como o resumo diz. */
 const INCOMING = {
   1: [
-    line('Ana', 'Concluiu a história. 4 presentes.', NOTHING, NOTHING),
-    line('Bia', 'Começou: 2 de 6 fases. 1 presente.', NOTHING, NOTHING),
-    line('Leo', NOTHING, NOTHING, NOTHING),
+    line('Ana', 'Concluiu a história. 4 presentes.', NOTHING, NOTHING, NOTHING),
+    line(
+      'Bia',
+      'Começou: 2 de 6 fases. 1 presente.',
+      NOTHING,
+      NOTHING,
+      NOTHING,
+    ),
+    line('Leo', NOTHING, NOTHING, NOTHING, NOTHING),
     line(
       'Sem perfil',
       'Começou: 1 de 6 fases. Nenhum presente.',
+      NOTHING,
       NOTHING,
       NOTHING,
     ),
@@ -609,11 +653,13 @@ const INCOMING = {
       'Concluiu a história. 4 presentes.',
       'Começou: 3 de 7 fases. 2 presentes.',
       NOTHING,
+      NOTHING,
     ),
     line(
       'Bia',
       'Começou: 2 de 6 fases. 1 presente.',
       'Concluiu a história. 4 presentes.',
+      NOTHING,
       NOTHING,
     ),
     line(
@@ -621,38 +667,89 @@ const INCOMING = {
       'Começou: 1 de 6 fases. Nenhum presente.',
       'Começou: 1 de 7 fases. 1 presente.',
       NOTHING,
+      NOTHING,
+    ),
+  ],
+  3: [
+    line(
+      'Lia',
+      'Concluiu a história. 4 presentes.',
+      'Começou: 4 de 7 fases. 2 presentes.',
+      'Concluiu a história. 4 presentes.',
+      NOTHING,
+    ),
+    line(
+      'Teo',
+      'Começou: 3 de 6 fases. 1 presente.',
+      'Concluiu a história. 4 presentes.',
+      'Começou: 2 de 7 fases. 1 presente.',
+      NOTHING,
+    ),
+    line(
+      'Sem perfil',
+      'Começou: 1 de 6 fases. Nenhum presente.',
+      NOTHING,
+      'Começou: 1 de 7 fases. 1 presente.',
+      NOTHING,
     ),
   ],
 };
 
-const BOTH = `${PREVIOUS} as histórias de Moisés e de Davi.`;
-const DAVID_ONLY = `${PREVIOUS} a história de Davi.`;
+/** As histórias que cada formato antigo não traz. */
+const MISSING = {
+  1: ['moises', 'davi', 'daniel'],
+  2: ['davi', 'daniel'],
+  3: ['daniel'],
+};
+
+const ALL_THREE = `${PREVIOUS} as histórias de Moisés, de Davi e de Daniel.`;
+const LAST_TWO = `${PREVIOUS} as histórias de Davi e de Daniel.`;
+const DANIEL_ONLY = `${PREVIOUS} a história de Daniel.`;
+const lost = (who: string) =>
+  ` O progresso ${who} neste aparelho será apagado.`;
 
 for (const [name, version, records, warning] of [
-  ['1, sem nada a perder', 1, [], BOTH],
+  ['1, sem nada a perder', 1, [], ALL_THREE],
   [
     '1, com Moisés no aparelho',
     1,
     [['moisesProgress', '3']],
-    `${BOTH} O progresso de Moisés neste aparelho será apagado.`,
+    ALL_THREE + lost('de Moisés'),
   ],
   [
-    '1, com as duas no aparelho',
+    '1, com as três no aparelho',
     1,
     [
       ['moisesProgress', '3'],
       ['daviProgress', '2'],
+      ['danielProgress', '1'],
     ],
-    `${BOTH} O progresso de Moisés e de Davi neste aparelho será apagado.`,
+    ALL_THREE + lost('de Moisés, de Davi e de Daniel'),
   ],
-  ['2, sem Davi no aparelho', 2, [['moisesProgress', '3']], DAVID_ONLY],
+  ['2, sem nada a perder', 2, [['moisesProgress', '3']], LAST_TWO],
   [
     '2, com Davi no aparelho',
     2,
     [['daviActivities', '["monte-templo"]']],
-    `${DAVID_ONLY} O progresso de Davi neste aparelho será apagado.`,
+    LAST_TWO + lost('de Davi'),
   ],
-] as [string, 1 | 2, [string, string][], string][]) {
+  [
+    '2, com Davi e Daniel no aparelho',
+    2,
+    [
+      ['daviProgress', '2'],
+      ['danielProgress', '1'],
+    ],
+    LAST_TWO + lost('de Davi e de Daniel'),
+  ],
+  ['3, sem Daniel no aparelho', 3, [['daviProgress', '3']], DANIEL_ONLY],
+  [
+    '3, com Daniel no aparelho',
+    3,
+    [['danielActivities', '["monte-estatua"]']],
+    DANIEL_ONLY + lost('de Daniel'),
+  ],
+] as [string, 1 | 2 | 3, [string, string][], string][]) {
   test(`cópia do formato ${name}: avisa antes e entra inteira`, async ({
     page,
   }) => {
@@ -672,10 +769,9 @@ for (const [name, version, records, warning] of [
     await confirmRestore(page);
     await expect(restored(page)).toBeVisible();
     // Do que o arquivo não traz, nada fica no aparelho.
-    const missing = version === 1 ? ['moises', 'davi'] : ['davi'];
     expect(
       (await storedKeys(page, 'settings')).filter((key) =>
-        missing.some((story) => String(key).startsWith(story)),
+        MISSING[version].some((story) => String(key).startsWith(story)),
       ),
     ).toEqual([]);
   });
