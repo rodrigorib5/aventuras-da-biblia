@@ -15,7 +15,10 @@ const ALL_STORED = /^Arquivos guardados: ([1-9]\d*) de \1$/;
 
 async function openApp(page: Page, url: string): Promise<void> {
   await page.goto(url);
-  await expect(page.getByRole('status')).toHaveText(READY, { timeout: 60_000 });
+  // Do site publicado, os arquivos descem um a um: já passou de 90 s.
+  await expect(page.getByRole('status')).toHaveText(READY, {
+    timeout: 180_000,
+  });
 }
 
 const prepareAgain = (page: Page) =>
@@ -56,7 +59,7 @@ test('pronto: mostra os arquivos guardados e a situação dos dados', async ({
   page,
 }) => {
   // Guardar o app inteiro pelo site publicado passa do prazo comum de um teste.
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   await openApp(page, './');
   await openParents(page);
 
