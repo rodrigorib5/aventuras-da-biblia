@@ -47,7 +47,8 @@ mas **não entra na cópia**, e restaurar uma cópia o apaga.
 
 ## Trocar um desenho provisório
 
-Os desenhos de Davi são provisórios. Para trocar:
+Em Davi, ainda são provisórios Jessé, Samuel, os irmãos, o soldado de Israel,
+Jônatas e os objetos em SVG. Para trocar:
 
 - **Pessoa:** substitua o arquivo de mesmo nome em `public/art/` (WebP de
   400 x 400, fundo transparente, pés a 93,5% da altura). Nada mais muda.
