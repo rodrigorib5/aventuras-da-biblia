@@ -91,7 +91,7 @@ cortar a narração.
 
 ## Acrescentar um episódio
 
-Os passos que os episódios de Moisés e de Davi usaram:
+Os passos que os episódios de Moisés, de Davi e de Daniel usaram:
 
 1. Conteúdo em `src/content/<historia>.ts` e desafios em `<historia>-quiz.ts`,
    no tipo [episode.ts](../src/content/episode.ts), com o registro
@@ -110,7 +110,13 @@ Os passos que os episódios de Moisés e de Davi usaram:
    as chaves saem do id, sem mexer nas que já existem.
 5. Cena em `src/game/modules/<historia>/`, carregada só ao abrir uma fase. Fase
    sem desafio: veja [acima](#fase-sem-desafio). Presente fora do caminho:
-   `trail: false`.
+   `trail: false`. Os enfeites do mapa das fases são os de Noé; outra história
+   traz os seus em `look.deco`, em [episodes.ts](../src/content/episodes.ts).
+   Sem desenhos do responsável pelo projeto, faça-os em código, como em Daniel:
+   um WebP por pessoa ([make-art-daniel.ts](../scripts/make-art-daniel.ts)) e os
+   objetos em SVG ([daniel.ts](../src/art/daniel.ts)). Confira por captura de
+   tela: um teste pode passar com o desenho coberto, porque os alvos respondem
+   por baixo.
 6. A parada no mapa da cronologia ([timeline.ts](../src/features/stories/timeline.ts)),
    o desenho do início em [TitleArt.tsx](../src/features/home/TitleArt.tsx), o da
    escolha em [StoryPicker.tsx](../src/features/episode/StoryPicker.tsx) e os das
@@ -127,9 +133,11 @@ Os passos que os episódios de Moisés e de Davi usaram:
    passar de 10 minutos, aumente o número de partes de `e2e` e `smoke` (hoje 12).
 10. Revisão bíblico-teológica humana antes de tirar o aviso de rascunho.
 
-O início e a escolha de história foram desenhados para **três**: uma fileira, com
-alvos de pelo menos 60 px, sem rolar em 320x568 nem em 568x320. Uma quarta
-história pede redesenhar as duas telas.
+O início e a escolha de história foram medidos com **quatro**, com alvos de pelo
+menos 60 px e sem rolar em 320x568 nem em 568x320. No início, em pé são duas
+linhas de duas (e os botões do adulto, lado a lado no celular); deitado, uma
+fileira. Na escolha, na menor altura deitada a coluna vira duas de dois. Uma
+quinta história pede medir e redesenhar as duas telas.
 
 ## Trocar uma voz
 

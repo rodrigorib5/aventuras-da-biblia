@@ -60,7 +60,7 @@ function watch(page: Page, origin: string, problems: string[]): void {
 test('o fluxo principal roda do começo ao fim, com e sem servidor', async ({
   context,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(360_000);
   const server = await startStaticServer(DIST);
   const origin = new URL(server.url).origin;
   const problems: string[] = [];
@@ -107,11 +107,13 @@ test('o fluxo principal roda do começo ao fim, com e sem servidor', async ({
     await playPhase(page, 0, 'moises');
     await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
     await button(page, 'Início').click();
-    // E Davi.
-    await openStory(page, 'davi');
-    await playPhase(page, 0, 'davi');
-    await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
-    await button(page, 'Início').click();
+    // E Davi e Daniel.
+    for (const story of ['davi', 'daniel'] as const) {
+      await openStory(page, story);
+      await playPhase(page, 0, story);
+      await expect(node(page, 1)).toHaveAccessibleName(/concluída/);
+      await button(page, 'Início').click();
+    }
 
     // Guardar uma cópia, apagar tudo e restaurar.
     await openParents(page);
@@ -139,10 +141,14 @@ test('o fluxo principal roda do começo ao fim, com e sem servidor', async ({
     await expect(page.locator('.progress-list')).toContainText(
       'Começou: 2 de 6 fases',
     );
-    for (const story of ['moises', 'davi']) {
+    for (const [story, phases] of [
+      ['moises', 7],
+      ['davi', 7],
+      ['daniel', 6],
+    ]) {
       await expect(
         page.locator(`.progress-story[data-story="${story}"]`),
-      ).toContainText('Começou: 1 de 7 fases');
+      ).toContainText(`Começou: 1 de ${phases} fases`);
     }
 
     // O voltar do aparelho leva ao início.

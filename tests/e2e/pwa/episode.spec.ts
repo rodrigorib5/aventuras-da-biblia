@@ -2,6 +2,8 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import * as daniel from '../../../src/content/daniel';
+import { quizLines as danielQuizLines } from '../../../src/content/daniel-quiz';
 import { episodes } from '../../../src/content/episodes';
 import * as davi from '../../../src/content/davi';
 import { quizLines as davidQuizLines } from '../../../src/content/davi-quiz';
@@ -373,6 +375,78 @@ test('a história de Davi inteira roda sem internet', async ({ baseURL }) => {
       }
       await home(page);
       await expectDavidGifts(page);
+      expect(problems).toEqual([]);
+    });
+  });
+});
+
+test('a história de Daniel inteira roda sem internet', async ({ baseURL }) => {
+  test.setTimeout(900_000);
+  const { story, gifts: danielGifts } = episodes.daniel;
+  const last = story.scenes.length;
+  const home = (page: Page) =>
+    page.getByRole('button', { name: 'Início' }).click();
+  const draft = (page: Page) =>
+    expect(
+      page.getByText('Rascunho – aguardando revisão bíblica'),
+    ).toBeVisible();
+  const expectDanielGifts = async (page: Page) => {
+    await page.getByRole('button', { name: 'Presentes' }).click();
+    await pickStory(page, 'daniel').click();
+    await expect(page.locator('.gift-card[data-open="true"]')).toHaveCount(
+      danielGifts.length,
+    );
+    await draft(page);
+    await expectVoice(page);
+    await home(page);
+  };
+
+  await withOfflineApp(baseURL!, [['Ana', 'Leão']], async (session) => {
+    await session(async (page, problems) => {
+      await expect(page.getByRole('status')).toHaveText(READY);
+      await openStory(page, 'daniel');
+      await draft(page);
+      // A montagem da estátua está na fase 2.
+      for (const phase of story.scenes.keys()) {
+        await playPhase(page, phase, 'daniel');
+        await expect(node(page, phase + 1)).toHaveAccessibleName(/concluída/);
+      }
+      await expectAllVoices(page, [...daniel.allLines(), ...danielQuizLines()]);
+      await home(page);
+      expect(danielGifts).toHaveLength(4);
+      await expectDanielGifts(page);
+
+      await page.getByRole('button', { name: 'Histórias' }).click();
+      await pickStory(page, 'daniel').click();
+      await expect(page.locator('.story-card')).toContainText(
+        'Concluiu a história',
+      );
+      await draft(page);
+      await expectVoice(page);
+      await home(page);
+      await page.getByRole('button', { name: 'Pessoas' }).click();
+      await pickStory(page, 'daniel').click();
+      const person = story.characters.at(-1)!;
+      await page
+        .getByRole('button', { name: person.name, exact: true })
+        .click();
+      await expect(page.locator('.person-card')).toContainText(person.say);
+      await expectVoice(page);
+      await home(page);
+      await openParents(page);
+      const progress = page.locator('.progress-story[data-story="daniel"]');
+      await expect(progress).toContainText('Concluiu a história');
+      await expect(progress).toContainText('montar a estátua');
+      expect(problems).toEqual([]);
+    });
+
+    await session(async (page, problems) => {
+      await openStory(page, 'daniel');
+      for (let n = 1; n <= last; n++) {
+        await expect(node(page, n)).toHaveAccessibleName(/concluída/);
+      }
+      await home(page);
+      await expectDanielGifts(page);
       expect(problems).toEqual([]);
     });
   });

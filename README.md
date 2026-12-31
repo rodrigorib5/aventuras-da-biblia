@@ -5,31 +5,26 @@ Aventuras bíblicas em 2D para crianças de 4 a 6 anos, usadas com um adulto.
 Endereço público: <https://rodrigorib5.github.io/aventuras-da-biblia/>
 
 Hoje o app pode ser instalado e abre sem internet. Tem perfis locais (apelido e
-avatar) e três histórias: "Noé e a arca", em seis fases, "Moisés e o êxodo" e
-"Davi, pastor e rei", em sete cada uma, todas com atividades, quatro presentes e
-o progresso guardado por perfil. A criança vê as histórias e as pessoas delas em
-telas próprias, e a área dos responsáveis, protegida, mostra o que cada perfil já
-fez e como conversar sobre cada história.
+avatar) e quatro histórias: "Noé e a arca" e "Daniel, fiel a Deus", em seis
+fases cada uma, "Moisés e o êxodo" e "Davi, pastor e rei", em sete cada uma,
+todas com atividades, quatro presentes e o progresso guardado por perfil. A
+criança vê as histórias e as pessoas delas em telas próprias, e a área dos
+responsáveis, protegida, mostra o que cada perfil já fez e como conversar sobre
+cada história.
 
-**Nenhuma das três histórias passou por revisão bíblica** nem está aprovada; as
-telas delas dizem isso. Os desenhos são provisórios; a narração é gravada no
-ElevenLabs. Veja [Revisão bíblica](#revisão-bíblica).
-
-**Em construção:** "Daniel, fiel a Deus" (Daniel 1 a 6) abre só pelo endereço,
-com `#daniel` no fim, e nenhuma tela do app a oferece. As seis fases estão
-prontas. A voz é provisória (Piper) e os desenhos das pessoas são originais,
-feitos em código por [make-art-daniel.ts](scripts/make-art-daniel.ts). Também é
-um rascunho sem revisão bíblica. Até a história ser oferecida pelas telas, o
-progresso dela não entra na cópia de segurança, e restaurar uma cópia o apaga.
-Com ela, o limite de áudio passou de 10240 para 12288 KiB e o de JS total
-(gzip), de 520 para 525 KiB ([size-budget.json](size-budget.json)): o texto e as
-seis cenas de Daniel somam cerca de 16 KiB.
+**Nenhuma das quatro histórias passou por revisão bíblica** nem está aprovada; as
+telas delas dizem isso. Os desenhos são provisórios. A narração de Noé, Moisés e
+Davi é gravada no ElevenLabs; a de Daniel é provisória (Piper). O roteiro de
+Daniel foi escrito com o responsável pelo projeto ausente e ainda não foi
+confirmado por ele. Veja [Revisão bíblica](#revisão-bíblica).
 
 A tela inicial tem um desenho grande para cada história, "Noé e a arca",
-"Moisés e o êxodo" (Êxodo 1–14) e "Davi, pastor e rei" (1 Samuel 16 a 1 Reis
-8), que leva ao mapa das fases dela, e três botões menores, cada um com o seu
-desenho: "Histórias", "Pessoas" e "Presentes". A antiga cena de teste do motor
-saiu do menu e só abre pelo endereço, com `#teste-motor` no fim.
+"Moisés e o êxodo" (Êxodo 1–14), "Davi, pastor e rei" (1 Samuel 16 a 1 Reis 8)
+e "Daniel, fiel a Deus" (Daniel 1 a 6), que leva ao mapa das fases dela, e três
+botões menores, cada um com o seu desenho: "Histórias", "Pessoas" e
+"Presentes". Em pé os desenhos ficam em duas linhas de duas; deitado, em uma
+fileira. A antiga cena de teste do motor saiu do menu e só abre pelo endereço,
+com `#teste-motor` no fim.
 
 **Estado:** publicado como rascunho. Os testes automáticos passam; aparelhos
 reais, uso com crianças e revisão bíblico-teológica ainda dependem de uma pessoa.
@@ -121,14 +116,14 @@ No protótipo, isso deixou o app sem abrir quando estava sem internet.
 
 ## Histórias e Pessoas
 
-No início, em "Pessoas" e em "Presentes" a história se escolhe pelo desenho: a
-arca, o mar aberto ou a harpa. O nome é falado ao abrir o mapa e ao trocar, e as telas
+No início, em "Pessoas" e em "Presentes" a história se escolhe pelo desenho (nas
+duas últimas: a arca, o mar aberto, a harpa ou o leão). O nome é falado ao abrir o mapa e ao trocar, e as telas
 abrem na última história jogada desde que o app foi aberto (a escolha não é
 gravada).
 
 **Histórias** é um mapa da cronologia bíblica, com um caminho e seis paradas em
-ordem: Noé, Moisés, Davi, Daniel, Ester e Jesus. Noé, Moisés e Davi têm o
-personagem ilustrado e se escolhem pelo toque; as outras três mostram um cadeado e "Em
+ordem: Noé, Moisés, Davi, Daniel, Ester e Jesus. Noé, Moisés, Davi e Daniel têm o
+personagem ilustrado e se escolhem pelo toque; Ester e Jesus mostram um cadeado e "Em
 breve", sem figura de pessoa. Embaixo do mapa (deitado, ao lado) aparecem, da
 história escolhida, o resumo (escrito e narrado), a referência e até onde o
 perfil chegou, em uma marca por fase e em palavras. O botão leva ao mapa e diz "Jogar de novo" depois de concluída; as
@@ -136,7 +131,8 @@ fases continuam abertas. A tela só lê.
 
 **Pessoas** mostra, em Noé: Noé, sua esposa, Sem, Cam, Jafé e as esposas dos
 três; em Moisés: Moisés, Arão, Miriã, Joquebede, a filha do faraó e o faraó; em
-Davi: Davi, Samuel, Saul, Jônatas, Natã e Salomão. Ao
+Davi: Davi, Samuel, Saul, Jônatas, Natã e Salomão; em Daniel: Daniel, os três
+amigos e os reis Nabucodonosor, Belsazar e Dario. Ao
 tocar em uma figura aparecem e se ouvem o nome e uma descrição curta, com a
 referência. As descrições são paráfrases só do que as passagens dizem; a
 aparência é ilustrativa, e nenhuma figura representa Deus. Em telas baixas a
@@ -163,11 +159,12 @@ Depois da proteção, além de perfis, sons e diagnóstico:
   referências, objetivo, ideia central, a passagem de cada fase, a orientação,
   perguntas para conversar com a criança, o resumo e as notas de sensibilidade.
   Em Davi, a nota da fase 5, a da morte do filho e a de Urias ficam à vista na
-  orientação e também em "Para o adulto", no mapa.
+  orientação e também em "Para o adulto", no mapa. Em Daniel, o mesmo vale para
+  a nota de que Deus nem sempre livra do sofrimento.
 
-Esses textos saem de [noe.ts](src/content/noe.ts) e
-[moises.ts](src/content/moises.ts) e [davi.ts](src/content/davi.ts), os mesmos
-que vão para os documentos do
+Esses textos saem de [noe.ts](src/content/noe.ts),
+[moises.ts](src/content/moises.ts), [davi.ts](src/content/davi.ts) e
+[daniel.ts](src/content/daniel.ts), os mesmos que vão para os documentos do
 revisor, e levam o aviso de rascunho até a aprovação de cada história. As perguntas
 são só para o adulto ler: não têm áudio.
 
@@ -178,7 +175,7 @@ o que há no aparelho e o traz de volta, neste ou em outro.
 
 - **O que vai no arquivo** (`aventuras-da-biblia-AAAA-MM-DD.json`): os perfis,
   **com os apelidos** e avatares, o perfil escolhido, o progresso e as
-  atividades de cada um nas três histórias (e de quem jogou sem perfil) e as
+  atividades de cada um nas quatro histórias (e de quem jogou sem perfil) e as
   três chaves de som. Os
   presentes não vão porque saem do progresso e das atividades. O arquivo não tem
   senha: guarde em um lugar seu.
@@ -196,9 +193,10 @@ o que há no aparelho e o traz de volta, neste ou em outro.
 - **Nada vai para a rede.** O arquivo é criado e lido no aparelho, e funciona sem
   internet.
 
-O formato tem número de versão (`formatVersion`, hoje 3) e fica com as famílias:
-o app grava o 3 e precisa continuar lendo o 1, anterior a Moisés, e o 2,
-anterior a Davi ([backupService.ts](src/services/backupService.ts)). Um arquivo
+O formato tem número de versão (`formatVersion`, hoje 4) e fica com as famílias:
+o app grava o 4 e precisa continuar lendo o 1, anterior a Moisés, o 2, anterior
+a Davi, e o 3, anterior a Daniel
+([backupService.ts](src/services/backupService.ts)). Um arquivo
 antigo entra inteiro, com as histórias que ele não traz não começadas; um app
 antigo recusa um arquivo mais novo dizendo que ele é de uma versão mais nova.
 
@@ -214,7 +212,8 @@ o app. Começam ligadas, e "Apagar todos os dados" as liga de novo.
   ([music.ts](src/features/episode/music.ts)); não há arquivo nem música de
   terceiros. Toca no mapa e nas fases alegres, mais baixa enquanto a voz fala, e
   cala nas partes sobre o juízo (em Noé, fases 1 e 4) e nas partes sérias de
-  Moisés (fases 1, 4, 5 e 7) e de Davi (fases 2 e 5): cena, desafio e cartão.
+  Moisés (fases 1, 4, 5 e 7), de Davi (fases 2 e 5) e de Daniel (fase 4): cena,
+  desafio e cartão.
 - **Efeitos:** os sons dos bichos.
 
 Se um arquivo de narração falhar, a voz de reserva só fala com uma voz em
@@ -277,8 +276,8 @@ fora dos alvos.
 
 ## Montar o desenho
 
-Na fase 2 de Noé e de Moisés e na fase 6 de Davi, depois da cena, a criança monta
-um desenho (a arca, o arbusto que pegava fogo ou o templo): um quadro de 3 por 2, com uma peça por vez, e um toque no lugar dela. Errar só convida a tentar de
+Na fase 2 de Noé, de Moisés e de Daniel e na fase 6 de Davi, depois da cena, a criança monta
+um desenho (a arca, o arbusto que pegava fogo, a estátua do sonho ou o templo): um quadro de 3 por 2, com uma peça por vez, e um toque no lugar dela. Errar só convida a tentar de
 novo; depois de dois erros o lugar certo fica destacado. Não há tempo, vidas nem
 pontos, e "Mapa" sai sem perder a fase já concluída.
 
@@ -319,6 +318,10 @@ comparação entre perfis.
 | Davi     | A harpa             | concluir a fase 3            | 3       |
 | Davi     | O desenho do templo | montar o templo              | 6       |
 | Davi     | A coroa             | concluir a fase 7 (história) | 7       |
+| Daniel   | As verduras         | concluir a fase 1            | 1       |
+| Daniel   | A pedra do sonho    | montar a estátua             | 2       |
+| Daniel   | A janela aberta     | concluir a fase 5            | 5       |
+| Daniel   | O leão quietinho    | concluir a fase 6 (história) | 6       |
 
 Os presentes **não são gravados**: saem do progresso e das atividades por essas
 regras fixas ([rewards.ts](src/services/rewards.ts)), então quem terminou Noé em
@@ -328,10 +331,12 @@ presentes do caminho, que podem ser tocados e ouvidos quantas vezes a criança
 quiser.
 
 Em Davi, o caminho do mapa mostra a ovelha e a coroa; a harpa tem
-`trail: false`, em [davi.ts](src/content/davi.ts).
+`trail: false`, em [davi.ts](src/content/davi.ts). Em Daniel, mostra as verduras
+e o leão; a janela fica fora do caminho.
 
 As atividades feitas ficam, por perfil, nas chaves `noeActivities:<id>`,
-`moisesActivities:<id>` e `daviActivities:<id>` do depósito `settings` (um JSON como
+`moisesActivities:<id>`, `daviActivities:<id>` e `danielActivities:<id>` do
+depósito `settings` (um JSON como
 `["monte-arca","pares"]`). "Recomeçar o mapa" apaga a chave da história do mapa e
 zera o progresso dela, sem tocar nas outras: as fases se fecham e os quatro
 presentes voltam a ficar fechados. Remover o perfil ou apagar todos os dados
@@ -441,9 +446,10 @@ npm ci
 | `npm run review-doc`    | Gera os documentos do revisor, um por história           |
 | `npm run narration`     | Gera os áudios que faltam das histórias                  |
 
-As falas de Noé, de Moisés e de Davi foram geradas no ElevenLabs, uma por arquivo. O
-`narration` só refaz um arquivo quando o texto dele muda ou o arquivo falta, e
-aí a fala sai na voz do Piper: regrave-a no ElevenLabs.
+As falas de Noé, de Moisés e de Davi foram geradas no ElevenLabs, uma por arquivo.
+As de Daniel são todas do Piper, até serem gravadas. O `narration` só refaz um
+arquivo quando o texto dele muda ou o arquivo falta, e aí a fala sai na voz do
+Piper: regrave-a no ElevenLabs.
 
 As notas da harpa, o tamborim e os címbalos não são gravações: o app os
 sintetiza na hora, e "Efeitos" os desliga. Os ids das falas de Davi estão em
@@ -460,7 +466,7 @@ O `narration` usa o [Piper](https://github.com/OHF-Voice/piper1-gpl) com a voz
 `pt_BR-cadu-medium` e exige duas variáveis: `PIPER_VENV`, um ambiente Python com
 `piper-tts` e `lameenc`, e `PIPER_MODEL`, o arquivo `.onnx` da voz (com o
 `.onnx.json` ao lado). Os dois ficam fora do repositório. Cada história tem a
-sua pasta (`public/audio/noe`, `moises` e `davi`) e o seu manifesto em
+sua pasta (`public/audio/noe`, `moises`, `davi` e `daniel`) e o seu manifesto em
 `src/content`; as falas comuns ficam com as de Noé:
 
 ```sh
@@ -528,7 +534,7 @@ src/art/         nomes das figuras e os desenhos em SVG
 src/content/     textos, falas e desafios de cada história
 src/database/    banco Dexie (só os serviços o usam)
 src/features/    telas (home, episode, stories, characters, collection, parents, ...)
-src/game/        Phaser: adapter, eventos e cenas (modules/noe, moises e davi)
+src/game/        Phaser: adapter, eventos e cenas (modules/noe, moises, davi e daniel)
 src/offline/     Service Worker e registro
 src/services/    regras e persistência de perfis, progresso, presentes e cópia
 src/stores/      estado compartilhado (Zustand)
@@ -567,7 +573,11 @@ isso ([eslint.config.js](eslint.config.js)), barrando em `src/game`:
 
 ## Orçamento de tamanho
 
-Os limites ficam em [size-budget.json](size-budget.json), em KiB:
+Com as quatro histórias, o app tem cerca de 14,8 MiB sem compressão (limite de
+20 MiB), a maior parte narração. Daniel pediu dois limites maiores: o de áudio
+passou de 10240 para 12288 KiB e o de JS total (gzip), de 520 para 525 KiB,
+porque o texto e as seis cenas dele somam cerca de 16 KiB. Os limites ficam em
+[size-budget.json](size-budget.json), em KiB:
 
 | Chave          | O que mede                                                        |
 | -------------- | ----------------------------------------------------------------- |
